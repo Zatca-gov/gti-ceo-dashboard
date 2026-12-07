@@ -1,0 +1,44 @@
+# Proposed Firestore rules for the GTI Dashboard (project gti-dashboard-86fc5).
+#
+# This file is documentation — the live rules live in the Firebase console
+# (Firestore Database > Rules). The CEO must add the `employees` block there
+# before the first employee login can be created (see Team & accounts in
+# the CEO dashboard, which shows the exact snippet). Do NOT paste this file
+# over the live rules without checking the records/todos blocks match what
+# is already live.
+#
+# With `firebase login` + `firebase init firestore` this file can be
+# deployed with: firebase deploy --only firestore:rules
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public certificate verification reads single records by id.
+    match /records/{id} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    // Todo list: only signed-in users.
+    match /todos/{id} {
+      allow read, write: if request.auth != null;
+    }
+    // Employee logins (GTI dashboard Team & accounts). Created and
+    // checked by the GTI server only; the browser never sees password
+    // hashes. Signed-in access is needed because the server reads/writes
+    // with an anonymous token.
+    //
+    // Honest caveat: with this rule, any signed-in (anonymous) caller
+    // can read/write `employees` through the public API key, because
+    // Firestore rules cannot tell the server's anonymous token from
+    // anyone else's. The proper hardening is a Firebase service account
+    // + Admin SDK on the server (a later step). Until then, use strong
+    // passwords for employee logins.
+    match /employees/{email} {
+      allow read, write: if request.auth != null;
+    }
+    // Everything else stays closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

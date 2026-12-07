@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, sans-serif;
+}
+
+@theme {
+  --color-navy: #0b2a4a;
+  --color-navy-deep: #071e36;
+  --color-sky: #3ba8d8;
+  --color-sky-soft: #e8f6fc;
+  --color-amber: #e0892f;
+  --color-amber-soft: #fff3e6;
+  --color-ink: #0b2a4a;
+  --color-muted: #4a6578;
+  --color-sea: #0b2a4a;
+  --color-foam: #e8f6fc;
+  --color-sand: #e0892f;
+  --color-mist: #f3f8fc;
+}
+
+.glass {
+  background-color: rgb(255 255 255 / 0.92);
+  border: 1px solid rgb(11 42 74 / 0.08);
+  box-shadow: 0 14px 40px rgb(11 42 74 / 0.08);
+}
+
+.mesh {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgb(59 168 216 / 0.18), transparent 38%),
+    radial-gradient(circle at 88% 8%, rgb(224 137 47 / 0.12), transparent 34%),
+    radial-gradient(circle at 70% 90%, rgb(11 42 74 / 0.1), transparent 40%);
+}
+
+::selection {
+  background: #cfeaf7;
+  color: #0b2a4a;
+}
+
+body {
+  font-weight: 500;
+  color: var(--color-ink);
+  background:
+    radial-gradient(1100px 480px at 0% -10%, #d7eef8 0%, transparent 55%),
+    radial-gradient(900px 420px at 100% 0%, #ffe8d0 0%, transparent 48%),
+    var(--color-mist);
+  line-height: 1.65;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+}
+
+input,
+textarea,
+button,
+select {
+  font-family: inherit;
+}
+
+body {
+  overflow-x: clip;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  #main > section {
+    animation: rise-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 18%;
+  }
+}
+
+a.glass,
+article.glass,
+li.glass,
+.lift {
+  transition:
+    opacity 0.75s ease,
+    transform 0.35s ease,
+    box-shadow 0.35s ease,
+    background-color 0.35s ease;
+}
+
+a.glass:hover,
+article.glass:hover,
+li.glass:hover,
+.lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 44px rgb(11 42 74 / 0.12);
+}
+
+.menu-panel,
+.swap {
+  animation: menu-in 0.35s ease both;
+}
+
+.drift {
+  animation: drift 22s ease-in-out alternate infinite;
+  transform-origin: center;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-copy {
+  animation: hero-fade 0.9s ease both;
+  /* White hero text must stay readable over bright video frames
+     (pale sky and sand in the inspection video, welding arc flash),
+     so every hero line carries a dark shadow as well as the overlay. */
+  text-shadow:
+    0 2px 14px rgb(2 12 28 / 0.75),
+    0 1px 3px rgb(2 12 28 / 0.9);
+}
+
+.hero-copy-delay {
+  animation: hero-fade 1s ease 0.12s both;
+  text-shadow:
+    0 2px 14px rgb(2 12 28 / 0.75),
+    0 1px 3px rgb(2 12 28 / 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #main > section,
+  .menu-panel,
+  .swap,
+  .drift,
+  .hero-copy,
+  .hero-copy-delay,
+  a.glass,
+  article.glass,
+  li.glass,
+  .lift {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
