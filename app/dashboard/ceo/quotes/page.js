@@ -1,8 +1,4 @@
-// CEO — Quotes. GTI keeps no quotes in this dashboard: a real empty
-// state, no invented figures.
+// CEO — Quotes. Real list + add/edit, Firestore collection `quotes`.
 'use client';
-import CeoBillingEmpty from '../../../../components/dashboard/CeoBillingEmpty';
-
-export default function CeoQuotes() {
-  return <CeoBillingEmpty title="Quotes" what="Quotes" dashHref="/dashboard/ceo" />;
-}
+import CeoBilling from '../../../../components/dashboard/CeoBilling';
+export default function Page() { return <CeoBilling kind="quotes" />; }
