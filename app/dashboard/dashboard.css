@@ -573,3 +573,168 @@
   .dash-scope .ceo-main { padding:18px 16px 30px; }
 }
 @media print { .dash-scope .ceo-sidebar { display:none !important; } .dash-scope .ceo-main { padding:0; max-width:none; } }
+
+/* --- Dark UI everywhere (2026-12-15): fix white cards + light invisible
+   text (Inspectors screenshot). Whole dashboard app = one dark IES-style
+   theme. Scoped to dashboard shell / CEO scope / login ONLY, so the
+   public verification page and printable card/certificate surfaces
+   (.idcard*, .cert*, .card-print) stay white/print-correct. --- */
+.dash-scope .shell, .dash-scope .ceo-scope {
+  --bg:#0d1319; --card:#161e27; --text:#e8eef4; --muted:#a7b6c4; --border:#26313d;
+  background:#0d1319; color:#e8eef4; min-height:100vh;
+}
+.dash-scope .shell .main, .dash-scope .ceo-main { color:#e8eef4; }
+.dash-scope .shell h1, .dash-scope .shell .main > h2, .dash-scope .ceo-page h1 { color:#f4f8fb; }
+.dash-scope .shell .lead, .dash-scope .shell .panel-note, .dash-scope .shell .stat-note,
+.dash-scope .shell .filter-count, .dash-scope .shell .empty-state { color:#a7b6c4; }
+
+/* Sidebar (employee shell) same dark as CEO sidebar */
+.dash-scope .shell .sidebar { background:#111820; border-right:1px solid #26313d; color:#e8eef4; }
+.dash-scope .shell .nav-link { color:#c9d4df; }
+.dash-scope .shell .nav-link:hover { background:#1a232e; color:#fff; }
+.dash-scope .shell .nav-group-label { color:#93a3b3; }
+.dash-scope .shell .sidebar-foot { color:#93a3b3; }
+
+/* Panels / cards / forms / tables: dark, never white */
+.dash-scope .shell .panel, .dash-scope .shell .form, .dash-scope .shell .stat,
+.dash-scope .shell .table-card, .dash-scope .shell table.list,
+.dash-scope .ceo-scope .panel, .dash-scope .ceo-scope .form,
+.dash-scope .ceo-scope .stat, .dash-scope .ceo-scope .table-card,
+.dash-scope .ceo-scope table.list {
+  background:#161e27; border:1px solid #26313d; color:#e8eef4; box-shadow:none;
+}
+.dash-scope .shell .panel h2, .dash-scope .shell .stat b,
+.dash-scope .ceo-scope .panel h2, .dash-scope .ceo-scope .stat b { color:#f0f6fc; }
+.dash-scope .shell .stat span, .dash-scope .ceo-scope .stat span { color:#a7b6c4; }
+.dash-scope .shell .row, .dash-scope .ceo-scope .row { border-bottom-color:#232f3b; color:#e8eef4; }
+.dash-scope .shell .row span:last-child, .dash-scope .ceo-scope .row span:last-child { color:#a7b6c4; }
+.dash-scope .shell .row a, .dash-scope .ceo-scope .row a { color:#7fd6bd; }
+.dash-scope .shell .list th, .dash-scope .ceo-scope .list th {
+  background:#1a232e; color:#a7b6c4; border-bottom:1px solid #26313d;
+}
+.dash-scope .shell .list td, .dash-scope .ceo-scope .list td {
+  color:#e8eef4; border-bottom-color:#232f3b; background:transparent;
+}
+.dash-scope .shell .list tbody tr:hover, .dash-scope .ceo-scope .list tbody tr:hover { background:#1a232e; }
+.dash-scope .shell .list tr.total-row td, .dash-scope .ceo-scope .list tr.total-row td {
+  background:#1d2a24; color:#f0f6fc; border-top-color:#0e8a6d;
+}
+.dash-scope .shell .list td a, .dash-scope .ceo-scope .list td a { color:#7fd6bd; }
+
+/* Inputs everywhere in dashboard */
+.dash-scope .shell input, .dash-scope .shell select, .dash-scope .shell textarea,
+.dash-scope .ceo-scope input, .dash-scope .ceo-scope select, .dash-scope .ceo-scope textarea {
+  background:#0b1016; border:1px solid #2c3844; border-radius:9px; color:#e8eef4;
+}
+.dash-scope .shell input::placeholder, .dash-scope .shell textarea::placeholder,
+.dash-scope .ceo-scope input::placeholder, .dash-scope .ceo-scope textarea::placeholder { color:#8496a8; opacity:1; }
+.dash-scope .shell input:focus, .dash-scope .shell select:focus, .dash-scope .shell textarea:focus,
+.dash-scope .ceo-scope input:focus, .dash-scope .ceo-scope select:focus, .dash-scope .ceo-scope textarea:focus {
+  border-color:#10a37f; outline:2px solid rgba(16,163,127,.35); outline-offset:0;
+}
+.dash-scope .shell .form label, .dash-scope .shell .filters-grid label,
+.dash-scope .ceo-scope .form label, .dash-scope .ceo-scope .filters-grid label { color:#dbe6f0; }
+.dash-scope .shell input[type="checkbox"], .dash-scope .ceo-scope input[type="checkbox"] { accent-color:#0e8a6d; }
+.dash-scope .shell input[type="file"], .dash-scope .ceo-scope input[type="file"] { color:#a7b6c4; }
+
+/* Buttons: one style, same as CEO buttons */
+.dash-scope .shell .btn, .dash-scope .ceo-scope .btn {
+  background:#0e8a6d; color:#fff; border:1px solid #0e8a6d; border-radius:9px;
+}
+.dash-scope .shell .btn:hover, .dash-scope .ceo-scope .btn:hover { background:#10a37f; border-color:#10a37f; }
+.dash-scope .shell .btn.ghost, .dash-scope .ceo-scope .btn.ghost {
+  background:#1a232e; color:#e8eef4; border:1px solid #26313d;
+}
+.dash-scope .shell .btn.ghost:hover, .dash-scope .ceo-scope .btn.ghost:hover { background:#222e3b; border-color:#3a4a5a; }
+.dash-scope .shell .btn.danger, .dash-scope .ceo-scope .btn.danger {
+  background:transparent; color:#ff8a80; border:1px solid #5a2b27;
+}
+.dash-scope .shell .btn.danger:hover, .dash-scope .ceo-scope .btn.danger:hover { background:#c0392b; color:#fff; border-color:#c0392b; }
+.dash-scope .shell .link-btn, .dash-scope .ceo-scope .link-btn { color:#ff8a80; }
+.dash-scope .shell .btn-icon-edit, .dash-scope .shell .btn-icon-delete,
+.dash-scope .shell .btn-icon-print { background:#1a232e; border-color:#2c3844; }
+.dash-scope .shell .btn-icon-edit { color:#dbe6f0; }
+.dash-scope .shell .btn-icon-edit:hover { background:#222e3b; border-color:#3a4a5a; }
+.dash-scope .shell .btn-icon-delete { color:#ff8a80; }
+.dash-scope .shell .btn-icon-delete:hover { background:#3a1f1c; border-color:#c0392b; }
+.dash-scope .shell .btn-icon-print { color:#e8c87a; }
+.dash-scope .shell .btn-icon-print:hover { background:#2a2417; }
+.dash-scope .shell .btn-icon-view { background:#0e8a6d; color:#fff; }
+
+/* Home tiles / gauge / tabs / pills / misc legacy surfaces */
+.dash-scope .shell .dash-home .tile, .dash-scope .shell .tile {
+  background:#161e27; color:#e8eef4; border:1px solid #26313d; box-shadow:none;
+}
+.dash-scope .shell .dash-home .tile-body b { color:#f4f8fb; }
+.dash-scope .shell .dash-home .tile-label, .dash-scope .shell .tile-label { color:#a7b6c4; }
+.dash-scope .shell .dash-home .tile-more, .dash-scope .shell .tile-more {
+  background:#1a232e; color:#7fd6bd; border-top:1px solid #26313d;
+}
+.dash-scope .shell .dash-home .tile:hover .tile-more { background:#1d2a36; }
+.dash-scope .shell .dash-home .panel { background:#161e27; border-color:#26313d; box-shadow:none; }
+.dash-scope .shell .dash-home .panel h2 { color:#f0f6fc; }
+.dash-scope .shell .dash-home .grid2 .panel .row a { color:#7fd6bd; }
+.dash-scope .shell .dash-home .grid2 .panel .row span:last-child { color:#a7b6c4; }
+.dash-scope .shell .dash-home .gauge-legend > div {
+  background:#1a232e; border-color:#26313d; color:#e8eef4;
+}
+.dash-scope .shell .dash-home .gauge-legend > div:nth-child(1),
+.dash-scope .shell .dash-home .gauge-legend > div:nth-child(2),
+.dash-scope .shell .dash-home .gauge-legend > div:nth-child(3) { background:#1a232e; border-color:#26313d; }
+.dash-scope .shell .gauge-centre b, .dash-scope .shell .gauge-legend b { color:#f4f8fb; }
+.dash-scope .shell .gauge-centre span, .dash-scope .shell .gauge-legend span { color:#a7b6c4; }
+.dash-scope .shell .progress-track, .dash-scope .shell .expiry-bar,
+.dash-scope .shell .mini-bar-track { background:#232f3b; }
+.dash-scope .shell .check-mark { background:#1a232e; color:#a7b6c4; border:1px solid #2c3844; }
+.dash-scope .shell .check-list li.done { color:#a7b6c4; }
+.dash-scope .shell .period-tabs, .dash-scope .shell .dash-home .period-tabs { background:#1a232e; }
+.dash-scope .shell .period-tabs button, .dash-scope .shell .dash-home .period-tabs button {
+  background:transparent; color:#a7b6c4; border-color:#2c3844;
+}
+.dash-scope .shell .period-tabs button:hover, .dash-scope .shell .dash-home .period-tabs button:hover { color:#fff; }
+.dash-scope .shell .period-tabs button.active, .dash-scope .shell .dash-home .period-tabs button.active {
+  background:#0e8a6d; color:#fff; border-color:#0e8a6d; box-shadow:none;
+}
+.dash-scope .shell .pill-valid { background:#123528; color:#7fd6bd; }
+.dash-scope .shell .pill-expiring { background:#38300f; color:#f2c94c; }
+.dash-scope .shell .pill-expired { background:#3a1f1c; color:#ff8a80; }
+.dash-scope .shell .trade-pill { background:#1a232e; color:#dbe6f0; border-color:#2c3844; }
+.dash-scope .shell .person-name { color:#f0f6fc; }
+.dash-scope .shell .person-sub { color:#a7b6c4; }
+.dash-scope .shell .cell-company, .dash-scope .shell .company-name { color:#e8eef4; }
+.dash-scope .shell .count-pill { background:#0e8a6d; color:#fff; }
+.dash-scope .shell .success-panel { background:#17251f; border-color:#0e8a6d; color:#e8eef4; }
+.dash-scope .shell .success-panel h2, .dash-scope .shell .success-panel .verify-link { color:#7fd6bd; }
+.dash-scope .shell .login-error, .dash-scope .ceo-scope .login-error {
+  background:#3a1f1c; color:#ffb4ab; border-color:#5a2b27;
+}
+.dash-scope .shell a, .dash-scope .ceo-scope a { color:#7fd6bd; }
+.dash-scope .shell .nav-link, .dash-scope .shell .tile, .dash-scope .shell .btn,
+.dash-scope .ceo-scope .ceo-fav-link, .dash-scope .ceo-scope .ceo-sub-link,
+.dash-scope .ceo-scope .ceo-btn { color:inherit; }
+.dash-scope .shell .btn, .dash-scope .ceo-scope .btn { color:#fff; }
+.dash-scope .shell .btn.ghost, .dash-scope .ceo-scope .btn.ghost { color:#e8eef4; }
+.dash-scope .shell .btn.danger, .dash-scope .ceo-scope .btn.danger { color:#ff8a80; }
+.dash-scope .shell .btn.danger:hover, .dash-scope .ceo-scope .btn.danger:hover { color:#fff; }
+
+/* Login: dark card, readable text */
+.dash-scope .login-wrap { background:#0d1319; }
+.dash-scope .login-card {
+  background:#161e27; color:#e8eef4; border:1px solid #26313d; border-top:5px solid #0e8a6d;
+}
+.dash-scope .login-title { color:#f4f8fb; }
+.dash-scope .login-sub { color:#7fd6bd; }
+.dash-scope .login-note, .dash-scope .login-foot { color:#a7b6c4; }
+.dash-scope .login-form label { color:#dbe6f0; }
+.dash-scope .login-form input { background:#0b1016; border:1px solid #2c3844; color:#e8eef4; }
+.dash-scope .login-form input::placeholder { color:#8496a8; opacity:1; }
+.dash-scope .login-form input:focus { border-color:#10a37f; outline:2px solid rgba(16,163,127,.35); }
+.dash-scope .login-btn { background:#0e8a6d; color:#fff; border:1px solid #0e8a6d; }
+.dash-scope .login-btn:hover { background:#10a37f; }
+.dash-scope .login-error { background:#3a1f1c; color:#ffb4ab; border-color:#5a2b27; }
+
+/* Print stays white: only documents print, dark shell never does */
+@media print {
+  .dash-scope .shell, .dash-scope .ceo-scope { background:#fff !important; color:#000; }
+  .dash-scope .shell .sidebar { display:none !important; }
+}

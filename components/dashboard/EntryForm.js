@@ -152,12 +152,12 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
       )}
       <label className="full">Operator photo (optional)
         <span style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          {form.photo && <img src={form.photo} alt="Operator photo preview" style={{ width: 72, height: 90, objectFit: 'cover', borderRadius: 8, border: '1px solid #cbd5e1' }} />}
+          {form.photo && <img src={form.photo} alt="Operator photo preview" style={{ width: 72, height: 90, objectFit: 'cover', borderRadius: 8, border: '1px solid #2c3844' }} />}
           <input type="file" accept="image/*" onChange={onPhoto} style={{ border: 0, padding: 0 }} />
           {form.photo && <button type="button" className="btn ghost" onClick={() => { set('photo', null); setPhotoMsg(''); }}>Remove photo</button>}
         </span>
-        {photoMsg && <span style={{ fontWeight: 400, color: '#667085' }}>{photoMsg}</span>}
-        {!form.photo && <span style={{ fontWeight: 400, color: '#667085' }}>If no photo is added, the card shows the silhouette placeholder.</span>}
+        {photoMsg && <span style={{ fontWeight: 400, color: '#a7b6c4' }}>{photoMsg}</span>}
+        {!form.photo && <span style={{ fontWeight: 400, color: '#a7b6c4' }}>If no photo is added, the card shows the silhouette placeholder.</span>}
       </label>
       <label>Certificate / IRC No. *
         <input type="text" required value={form.certNo} onChange={(e) => set('certNo', e.target.value)} />
@@ -229,8 +229,8 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
       <label>Created by (your name)
         <input type="text" value={form.createdBy} placeholder="e.g. Mehtab" disabled={!!lockedBy} onChange={(e) => set('createdBy', e.target.value)} />
         {lockedBy
-          ? <span style={{ fontWeight: 400, color: '#667085' }}>Signed in as {lockedBy} — new cards are saved under your name.</span>
-          : <span style={{ fontWeight: 400, color: '#667085' }}>So the dashboard can show how many cards and certificates you created.</span>}
+          ? <span style={{ fontWeight: 400, color: '#a7b6c4' }}>Signed in as {lockedBy} — new cards are saved under your name.</span>
+          : <span style={{ fontWeight: 400, color: '#a7b6c4' }}>So the dashboard can show how many cards and certificates you created.</span>}
       </label>
 
       <div className="full"><button className="btn" type="submit" disabled={saving}>{saving ? 'Saving\u2026' : (submitLabel || 'Save')}</button></div>

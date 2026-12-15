@@ -160,7 +160,7 @@ export default function Dashboard() {
           <h2>Certificates Valid</h2>
           <div className="gauge-wrap">
             <svg className="gauge" viewBox="0 0 180 100" width="180" height="100" aria-label={validPct + '% of certificates valid'}>
-              <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="#e4e8ee" strokeWidth="16" strokeLinecap="round" />
+              <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="#232f3b" strokeWidth="16" strokeLinecap="round" />
               <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="#c6a15b" strokeWidth="16" strokeLinecap="round" strokeDasharray={gaugeFill + ' ' + arcLen} />
             </svg>
             <div className="gauge-centre"><b>{validPct}%</b><span>valid</span></div>
