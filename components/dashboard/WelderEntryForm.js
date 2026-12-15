@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadCompanies, loadInspectors, addCompany, addInspector } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
+import { FormHeader, FormTabs, FormSection, Checklist, ValidityPills, FormFooter, missingFields } from './FormChrome';
 
 /**
  * Welder-only entry form — separate from the operator EntryForm, modelled
@@ -41,7 +42,7 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
     positionsQualified: 'F.H OH - FILLET', electrodeClass: 'E7018 R',
     fNo: '4', jointType: 'T (Plate To Pipe)', testMethod: 'Mechanical',
     placeOfIssue: '', issueDate: todayStr(), expiryDate: addMonthsStr(todayStr(), 6),
-    status: 'Enabled', photo: null, createdBy: '',
+    status: 'Enabled', checklist: {}, photo: null, createdBy: '',
   };
   const [form, setForm] = useState(() => {
     const remembered = typeof window !== 'undefined' ? (window.localStorage.getItem('gti-created-by') || '') : '';
@@ -62,6 +63,10 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
   // locked to that name, so their cards always land under them in the CEO
   // dashboard. The CEO still types the name by hand.
   const [lockedBy, setLockedBy] = useState(null);
+  const [errors, setErrors] = useState([]);
+  const [checked, setChecked] = useState(false);
+  const photoRef = useRef(null);
+  const cameraRef = useRef(null);
 
   useEffect(() => {
     getSession().then((s) => {
@@ -81,7 +86,7 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
 
   // Expiry auto-follows Issue date (+ 6 months) until the user edits it.
   useEffect(() => {
-    if (!expiryTouched && form.issueDate) set('expiryDate', addMonthsStr(form.issueDate, 6));
+    if (form.issueDate) set('expiryDate', addMonthsStr(form.issueDate, 6));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.issueDate]);
 
@@ -114,9 +119,23 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
     reader.readAsDataURL(file);
   }
 
+  function checkEntries() {
+    const errs = missingFields(form, [
+      ['name', 'Welder Name'], ['iqama', 'Iqama / ID No.'],
+      ['company', 'Company Name'], ['examiner', 'Examiner / Inspector Name'],
+      ['symbolId', 'Symbol / I.D No.'], ['awsStandard', 'AWS Standard'],
+      ['testingWoNo', 'Testing W.O No.'], ['weldingProcess', 'Welding Process'],
+      ['welderType', 'Type'], ['wpsNo', 'WPS No.'], ['placeOfIssue', 'Place of Issue'],
+      ['issueDate', 'Date of Issue'],
+    ]);
+    setErrors(errs); setChecked(true);
+    return errs;
+  }
+
   function submit(e) {
     e.preventDefault();
     if (saving) return;
+    if (checkEntries().length) return;
     setSaving(true);
     try { window.localStorage.setItem('gti-created-by', (form.createdBy || '').trim()); } catch { /* ignore */ }
     const symbol = String(form.symbolId || '').trim();
@@ -138,145 +157,205 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
   const cardNo = form.symbolId ? 'GTI-' + String(form.symbolId).trim() : 'GTI-…';
 
   return (
-    <form className="form" onSubmit={submit}>
-      <label>Welder Name *
-        <input type="text" required value={form.name} onChange={(e) => set('name', e.target.value)} />
-      </label>
-      <label>Iqama / ID No. *
-        <input type="text" required value={form.iqama} onChange={(e) => set('iqama', e.target.value)} />
-      </label>
+    <form className="form cf-form" onSubmit={submit} noValidate>
+      <FormHeader title="Welder Certificate" backHref="/dashboard/ceo/generate" />
+      <FormTabs items={[
+        { label: 'Client', href: '#cf-client', active: true },
+        { label: 'Welder Certificate', href: '#cf-particulars' },
+        { label: 'Bulk generate', href: '/dashboard/import' },
+        { label: 'Checklist', href: '#cf-checklist' },
+        { label: 'Owner & Examination', href: '#cf-owner' },
+        { label: 'Dates & Sign-off', href: '#cf-dates' },
+      ]} />
 
-      <label>Company Name *
-        <select required value={form.company} onChange={(e) => {
-          if (e.target.value === '__add__') { setShowCompany(true); return; }
-          setShowCompany(false); set('company', e.target.value);
-        }}>
-          <option value="">— Select company —</option>
-          {companies.map((c) => <option key={c} value={c}>{c}</option>)}
-          <option value="__add__">+ Add new company…</option>
-        </select>
-      </label>
-      {showCompany && (
-        <label>Add new company
-          <span className="inline-add">
-            <input type="text" value={newCompany} placeholder="Company name" onChange={(e) => setNewCompany(e.target.value)} />
-            <button type="button" className="btn ghost" onClick={() => {
-              if (!newCompany.trim()) return;
-              addCompany(newCompany).then((list) => { setCompanies(list); }); set('company', newCompany.trim());
-              setNewCompany(''); setShowCompany(false);
-            }}>Add</button>
-          </span>
+      <FormSection id="cf-client" title="Client">
+        <label>Client / Company Name *
+          <select required value={form.company} onChange={(e) => {
+            if (e.target.value === '__add__') { setShowCompany(true); return; }
+            setShowCompany(false); set('company', e.target.value);
+          }}>
+            <option value="">Select client…</option>
+            {companies.map((c) => <option key={c} value={c}>{c}</option>)}
+            <option value="__add__">+ Add new company…</option>
+          </select>
         </label>
-      )}
-
-      <label>Examiner / Inspector Name *
-        <select required value={form.examiner} onChange={(e) => {
-          if (e.target.value === '__add__') { setShowInspector(true); return; }
-          setShowInspector(false); set('examiner', e.target.value);
-        }}>
-          <option value="">— Select inspector —</option>
-          {inspectors.map((n) => <option key={n} value={n}>{n}</option>)}
-          <option value="__add__">+ Add new inspector…</option>
-        </select>
-      </label>
-      {showInspector && (
-        <label>Add new inspector
-          <span className="inline-add">
-            <input type="text" value={newInspector} placeholder="Inspector name" onChange={(e) => setNewInspector(e.target.value)} />
-            <button type="button" className="btn ghost" onClick={() => {
-              if (!newInspector.trim()) return;
-              addInspector(newInspector).then((list) => { setInspectors(list); }); set('examiner', newInspector.trim());
-              setNewInspector(''); setShowInspector(false);
-            }}>Add</button>
-          </span>
+        <label>Place of Issue *
+          <input type="text" required value={form.placeOfIssue} onChange={(e) => set('placeOfIssue', e.target.value)} />
         </label>
-      )}
+        {showCompany && (
+          <label>Add new company
+            <span className="inline-add">
+              <input type="text" value={newCompany} placeholder="Company name" onChange={(e) => setNewCompany(e.target.value)} />
+              <button type="button" className="btn ghost" onClick={() => {
+                if (!newCompany.trim()) return;
+                addCompany(newCompany).then((list) => { setCompanies(list); }); set('company', newCompany.trim());
+                setNewCompany(''); setShowCompany(false);
+              }}>Add</button>
+            </span>
+          </label>
+        )}
+      </FormSection>
 
-      <label>Symbol / I.D No. *
-        <input type="text" required value={form.symbolId} onChange={(e) => set('symbolId', e.target.value)} />
-      </label>
-      <label>Card No. (auto)
-        <input type="text" readOnly value={cardNo} aria-readonly="true" style={{ background: '#1a232e' }} />
-        <span style={{ fontWeight: 400, color: '#a7b6c4' }}>Auto — taken from the Symbol / I.D No. above.</span>
-      </label>
+      <FormSection id="cf-particulars" title="Welder particulars">
+        <label>Symbol / I.D No. *
+          <input type="text" required value={form.symbolId} onChange={(e) => set('symbolId', e.target.value)} />
+        </label>
+        <label>Card No. (auto)
+          <input type="text" readOnly value={cardNo} aria-readonly="true" />
+          <span className="cf-hint">Auto — taken from the Symbol / I.D No. above.</span>
+        </label>
+        <label>Welder Name *
+          <input type="text" required value={form.name} onChange={(e) => set('name', e.target.value)} />
+        </label>
+        <label>Iqama / ID No. *
+          <input type="text" required value={form.iqama} onChange={(e) => set('iqama', e.target.value)} />
+        </label>
+        <label>AWS Standard *
+          <input type="text" required value={form.awsStandard} onChange={(e) => set('awsStandard', e.target.value)} />
+        </label>
+        <label>Testing W.O No. *
+          <input type="text" required value={form.testingWoNo} onChange={(e) => set('testingWoNo', e.target.value)} />
+        </label>
+        <label>Welding Process *
+          <input type="text" required value={form.weldingProcess} onChange={(e) => set('weldingProcess', e.target.value)} />
+        </label>
+        <label>Type *
+          <input type="text" required value={form.welderType} onChange={(e) => set('welderType', e.target.value)} />
+        </label>
+        <label>WPS No. *
+          <input type="text" required value={form.wpsNo} onChange={(e) => set('wpsNo', e.target.value)} />
+        </label>
+        <label>P. No. *
+          <input type="text" required value={form.pNo} onChange={(e) => set('pNo', e.target.value)} />
+        </label>
+        <label>Dia &amp; Thickness *
+          <input type="text" required value={form.diaThickness} onChange={(e) => set('diaThickness', e.target.value)} />
+        </label>
+        <label>Range Qualified *
+          <input type="text" required value={form.rangeQualified} onChange={(e) => set('rangeQualified', e.target.value)} />
+        </label>
+        <label>Test Position *
+          <input type="text" required value={form.testPosition} onChange={(e) => set('testPosition', e.target.value)} />
+        </label>
+        <label>Positions Qualified *
+          <input type="text" required value={form.positionsQualified} onChange={(e) => set('positionsQualified', e.target.value)} />
+        </label>
+        <label>Electrode Class *
+          <input type="text" required value={form.electrodeClass} onChange={(e) => set('electrodeClass', e.target.value)} />
+        </label>
+        <label>F. No. *
+          <input type="text" required value={form.fNo} onChange={(e) => set('fNo', e.target.value)} />
+        </label>
+        <label>Joint Type *
+          <input type="text" required value={form.jointType} onChange={(e) => set('jointType', e.target.value)} />
+        </label>
+        <label>Test Method *
+          <input type="text" required value={form.testMethod} onChange={(e) => set('testMethod', e.target.value)} />
+        </label>
+        <label>Status *
+          <select required value={form.status} onChange={(e) => set('status', e.target.value)}>
+            <option>Enabled</option>
+            <option>Disabled</option>
+          </select>
+        </label>
+        <div className="full">
+          <div className="cf-actions">
+            <button type="button" className="cf-action" onClick={() => cameraRef.current && cameraRef.current.click()}>📷 Take photo</button>
+            <button type="button" className="cf-action" onClick={() => photoRef.current && photoRef.current.click()}>⬆ Upload photos</button>
+            <a className="cf-action" href="/dashboard/welder-cards">▤ Previous certificate</a>
+            <a className="cf-action" href="/dashboard/search">⌕ Look up specs</a>
+            {form.photo && <button type="button" className="cf-action" onClick={() => { set('photo', null); setPhotoMsg(''); }}>Remove photo</button>}
+          </div>
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} />
+          <input ref={photoRef} type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} />
+          <div className="cf-photo-row" style={{ marginTop: 12 }}>
+            {form.photo && <img src={form.photo} alt="Welder photo preview" className="cf-photo-preview" />}
+            <span className="cf-hint">{photoMsg || (form.photo ? 'Holder photo added.' : 'Holder photo (optional). If no photo is added, the card shows the silhouette placeholder.')}</span>
+          </div>
+        </div>
+      </FormSection>
 
-      <label>AWS Standard *
-        <input type="text" required value={form.awsStandard} onChange={(e) => set('awsStandard', e.target.value)} />
-      </label>
-      <label>Testing W.O No. *
-        <input type="text" required value={form.testingWoNo} onChange={(e) => set('testingWoNo', e.target.value)} />
-      </label>
-      <label>Welding Process *
-        <input type="text" required value={form.weldingProcess} onChange={(e) => set('weldingProcess', e.target.value)} />
-      </label>
-      <label>Type *
-        <input type="text" required value={form.welderType} onChange={(e) => set('welderType', e.target.value)} />
-      </label>
-      <label>WPS No. *
-        <input type="text" required value={form.wpsNo} onChange={(e) => set('wpsNo', e.target.value)} />
-      </label>
-      <label>P. No. *
-        <input type="text" required value={form.pNo} onChange={(e) => set('pNo', e.target.value)} />
-      </label>
-      <label>Dia &amp; Thickness *
-        <input type="text" required value={form.diaThickness} onChange={(e) => set('diaThickness', e.target.value)} />
-      </label>
-      <label>Range Qualified *
-        <input type="text" required value={form.rangeQualified} onChange={(e) => set('rangeQualified', e.target.value)} />
-      </label>
-      <label>Test Position *
-        <input type="text" required value={form.testPosition} onChange={(e) => set('testPosition', e.target.value)} />
-      </label>
-      <label>Positions Qualified *
-        <input type="text" required value={form.positionsQualified} onChange={(e) => set('positionsQualified', e.target.value)} />
-      </label>
-      <label>Electrode Class *
-        <input type="text" required value={form.electrodeClass} onChange={(e) => set('electrodeClass', e.target.value)} />
-      </label>
-      <label>F. No. *
-        <input type="text" required value={form.fNo} onChange={(e) => set('fNo', e.target.value)} />
-      </label>
-      <label>Joint Type *
-        <input type="text" required value={form.jointType} onChange={(e) => set('jointType', e.target.value)} />
-      </label>
-      <label>Test Method *
-        <input type="text" required value={form.testMethod} onChange={(e) => set('testMethod', e.target.value)} />
-      </label>
-      <label>Place of Issue *
-        <input type="text" required value={form.placeOfIssue} onChange={(e) => set('placeOfIssue', e.target.value)} />
-      </label>
-      <label>Status *
-        <select required value={form.status} onChange={(e) => set('status', e.target.value)}>
-          <option>Enabled</option>
-          <option>Disabled</option>
-        </select>
-      </label>
-      <label>Date of Issue *
-        <input type="date" required value={form.issueDate} onChange={(e) => set('issueDate', e.target.value)} />
-      </label>
-      <label>Expiry Date *
-        <input type="date" required value={form.expiryDate} onChange={(e) => { setExpiryTouched(true); set('expiryDate', e.target.value); }} />
-        <span style={{ fontWeight: 400, color: '#a7b6c4' }}>Auto — Issue date + 6 months. You can change it.</span>
-      </label>
+      <FormSection id="cf-checklist" title="Checklist" note="Every item is checked before the certificate is generated.">
+        <Checklist
+          items={[
+            'Identity document checked against the welder (name and ID number)',
+            'Holder photo matches the person named on the certificate',
+            'Welding process, WPS and test position confirmed',
+            'Test piece and range qualified recorded correctly',
+            'Symbol / I.D number checked digit by digit',
+            'Company and place of issue confirmed with the client',
+            'Issue date correct and expiry calculated (6 months)',
+          ]}
+          value={form.checklist}
+          onChange={(v) => set('checklist', v)}
+        />
+      </FormSection>
 
-      <label className="full">Welder photo (optional)
-        <span style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          {form.photo && <img src={form.photo} alt="Welder photo preview" style={{ width: 72, height: 90, objectFit: 'cover', borderRadius: 8, border: '1px solid #2c3844' }} />}
-          <input type="file" accept="image/*" onChange={onPhoto} style={{ border: 0, padding: 0 }} />
-          {form.photo && <button type="button" className="btn ghost" onClick={() => { set('photo', null); setPhotoMsg(''); }}>Remove photo</button>}
-        </span>
-        {photoMsg && <span style={{ fontWeight: 400, color: '#a7b6c4' }}>{photoMsg}</span>}
-        {!form.photo && <span style={{ fontWeight: 400, color: '#a7b6c4' }}>If no photo is added, the card shows the silhouette placeholder.</span>}
-      </label>
+      <FormSection id="cf-owner" title="Owner & Examination">
+        <label>Owner business name
+          <input type="text" readOnly value="Gulf Technical Inspection" />
+        </label>
+        <label>Business address
+          <input type="text" readOnly value={(form.placeOfIssue || 'Dammam') + ', Saudi Arabia'} />
+        </label>
+        <label>Examiner / Inspector Name *
+          <select required value={form.examiner} onChange={(e) => {
+            if (e.target.value === '__add__') { setShowInspector(true); return; }
+            setShowInspector(false); set('examiner', e.target.value);
+          }}>
+            <option value="">— Select inspector —</option>
+            {inspectors.map((n) => <option key={n} value={n}>{n}</option>)}
+            <option value="__add__">+ Add new inspector…</option>
+          </select>
+        </label>
+        <label>Verified / created by (your name)
+          <input type="text" value={form.createdBy} placeholder="e.g. Mehtab" disabled={!!lockedBy} onChange={(e) => set('createdBy', e.target.value)} />
+          <span className="cf-hint">{lockedBy
+            ? 'Signed in as ' + lockedBy + ' — new cards are saved under your name.'
+            : 'So the dashboard can show how many cards and certificates you created.'}</span>
+        </label>
+        {showInspector && (
+          <label>Add new inspector
+            <span className="inline-add">
+              <input type="text" value={newInspector} placeholder="Inspector name" onChange={(e) => setNewInspector(e.target.value)} />
+              <button type="button" className="btn ghost" onClick={() => {
+                if (!newInspector.trim()) return;
+                addInspector(newInspector).then((list) => { setInspectors(list); }); set('examiner', newInspector.trim());
+                setNewInspector(''); setShowInspector(false);
+              }}>Add</button>
+            </span>
+          </label>
+        )}
+      </FormSection>
 
-      <label>Created by (your name)
-        <input type="text" value={form.createdBy} placeholder="e.g. Mehtab" disabled={!!lockedBy} onChange={(e) => set('createdBy', e.target.value)} />
-        {lockedBy
-          ? <span style={{ fontWeight: 400, color: '#a7b6c4' }}>Signed in as {lockedBy} — new cards are saved under your name.</span>
-          : <span style={{ fontWeight: 400, color: '#a7b6c4' }}>So the dashboard can show how many cards and certificates you created.</span>}
-      </label>
+      <FormSection id="cf-dates" title="Dates & Sign-off">
+        <label>Date of Issue *
+          <input type="date" required value={form.issueDate} onChange={(e) => set('issueDate', e.target.value)} />
+        </label>
+        <label>Date of expiry (automatic)
+          <input type="date" readOnly value={form.expiryDate} />
+          <span className="cf-hint">Auto — issue date + 6 months. Never typed by hand.</span>
+        </label>
+        <div className="full">
+          <span className="cf-hint" style={{ display: 'block', marginBottom: 8 }}>Validity</span>
+          <ValidityPills months={6} />
+        </div>
+      </FormSection>
 
-      <div className="full"><button className="btn" type="submit" disabled={saving}>{saving ? 'Saving\u2026' : (submitLabel || 'Save')}</button></div>
+      <FormSection id="cf-file" title="File generate — optional" note="The Welder Card and the Certificate are generated from this saved record.">
+        <div className="full cf-actions">
+          <a className="cf-action" href="/dashboard/import">Bulk generate (CSV import)</a>
+          <a className="cf-action" href="/dashboard/welder-cards">Previous welder cards</a>
+        </div>
+      </FormSection>
+
+      <FormFooter
+        errors={errors}
+        checked={checked}
+        onCheck={checkEntries}
+        submitLabel={submitLabel || 'Generate certificate'}
+        saving={saving}
+      />
     </form>
   );
 }

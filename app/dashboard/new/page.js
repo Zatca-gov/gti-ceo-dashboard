@@ -9,11 +9,9 @@ function NewEntryInner() {
   const trade = useSearchParams().get('trade') || '';
   return (
     <div>
-      <h1>New Entry</h1>
-      <p className="lead">Enter the person&rsquo;s data once and save it. The Card and the Certificate are both generated from this saved information.</p>
       <EntryForm
         initial={{ name: '', iqama: '', employeeNo: 'NA', company: '', trade, certNo: '', stickerNo: '', referenceId: '', issueDate: '', expiryDate: '', examiner: 'Mehtab Ur Rahman', city: 'Dammam' }}
-        submitLabel="Save — create Card & Certificate"
+        submitLabel="Generate certificate"
         onSubmit={(form) => addRecord(form).then((rec) => router.push('/dashboard/records/' + rec.id + '?new=1'))}
       />
     </div>

@@ -39,6 +39,7 @@ export default function LoginPage() {
         <div className="login-logo"><img src="/card-logos/gti-shield.png" alt="GTI shield" className="login-logo-shield" /></div>
         <h1 className="login-title">Gulf Technical Inspection</h1>
         <p className="login-sub">Dashboard sign in</p>
+        <div className="cf-head" style={{ justifyContent: 'center', marginBottom: 18 }}><span className="cf-live">● GTI dashboard</span></div>
         <p className="login-note">Only the GTI team can sign in. There is no sign-up — accounts are created inside the dashboard.</p>
         <form onSubmit={submit} className="login-form">
           <label>Professional email

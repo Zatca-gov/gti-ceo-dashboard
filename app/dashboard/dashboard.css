@@ -855,3 +855,68 @@
   .dash-scope .gen-chips{justify-content:flex-start}
 }
 @media print{.dash-scope .ceo-topbar{display:none!important}}
+
+/* --- Certificate form design system (2026-12-15, Sameer's screenshots):
+   EVERY dashboard form same style — back button, teal header bar, tab
+   pills, teal-outlined section panels, dark 2-column fields, checklist
+   rows, validity pills, Check entries + big teal submit. --- */
+.dash-scope .cf-form{display:flex;flex-direction:column;gap:18px;width:100%;max-width:none;background:transparent;border:0;padding:0}
+.dash-scope .cf-back{display:inline-block;color:#c9d4df;text-decoration:none;font-weight:600;margin-bottom:12px}
+.dash-scope .cf-back:hover{color:#fff}
+.dash-scope .cf-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(90deg,#075e50,#0b7a66);color:#fff;border-radius:10px;padding:13px 18px}
+.dash-scope .cf-head-title{font-weight:700;font-size:16px}
+.dash-scope .cf-live{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700}
+.dash-scope .cf-head-right{margin-left:auto;font-size:12.5px;color:rgba(255,255,255,.85)}
+.dash-scope .cf-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.dash-scope .cf-tab{background:#161e27;border:1px solid #26313d;color:#c9d4df;border-radius:999px;padding:7px 15px;text-decoration:none;font-size:13px;font-weight:600}
+.dash-scope .cf-tab:hover{border-color:#0e8a6d;color:#fff}
+.dash-scope .cf-tab.active{background:#0e8a6d;border-color:#0e8a6d;color:#fff}
+.dash-scope .cf-section{background:#0d141c;border:1px solid #14473d;border-radius:12px;padding:18px 20px 20px;scroll-margin-top:90px}
+.dash-scope .cf-section-title{margin:0 0 14px;font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#2dd4bf}
+.dash-scope .cf-note{color:#93a3b3;font-size:13px;margin:-6px 0 14px;line-height:1.55}
+.dash-scope .cf-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dash-scope .cf-grid .full{grid-column:1/-1}
+.dash-scope .cf-form label,.dash-scope .cf-section label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;color:#a7b6c4}
+.dash-scope .cf-form input,.dash-scope .cf-form select,.dash-scope .cf-form textarea{padding:11px 12px;font-size:14px;width:100%}
+.dash-scope .cf-hint{font-weight:400;color:#8496a8;font-size:12.5px}
+.dash-scope .cf-actions{display:flex;gap:9px;flex-wrap:wrap}
+.dash-scope .cf-action{background:#0b3d34;border:1px solid #0e8a6d;color:#7fd6bd;border-radius:9px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+.dash-scope .cf-action:hover{background:#0e4a3f;color:#fff}
+.dash-scope .cf-photo-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.dash-scope .cf-photo-preview{width:72px;height:90px;object-fit:cover;border-radius:8px;border:1px solid #2c3844}
+.dash-scope .cf-checklist{display:flex;flex-direction:column;grid-column:1/-1}
+.dash-scope .cf-check-row{display:grid;grid-template-columns:1fr 220px;gap:16px;align-items:center;padding:9px 0;border-bottom:1px solid #1c2833;font-size:14px;color:#dbe6f0}
+.dash-scope .cf-check-row:last-child{border-bottom:0}
+.dash-scope .cf-check-row select{padding:9px 11px;font-size:13.5px}
+.dash-scope .cf-validity{display:flex;gap:8px;flex-wrap:wrap}
+.dash-scope .cf-validity-pill{background:#161e27;border:1px solid #26313d;color:#93a3b3;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700}
+.dash-scope .cf-validity-pill.on{background:#0e8a6d;border-color:#0e8a6d;color:#fff}
+.dash-scope .cf-status-pills{display:flex;gap:8px;flex-wrap:wrap}
+.dash-scope .cf-status-pill{background:#161e27;border:1px solid #26313d;color:#c9d4df;border-radius:999px;padding:9px 18px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.dash-scope .cf-status-pill:hover{border-color:#0e8a6d;color:#fff}
+.dash-scope .cf-status-pill.on{background:#0e8a6d;border-color:#0e8a6d;color:#fff}
+.dash-scope .cf-footer{display:flex;flex-direction:column;gap:12px}
+.dash-scope .cf-footer-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+.dash-scope .cf-check-btn{flex:0 0 auto}
+.dash-scope .cf-submit{flex:1;min-width:220px;padding:15px 22px;font-size:15.5px;text-align:center}
+.dash-scope .cf-errors{background:#3a1f1c;border:1px solid #5a2b27;color:#ffb4ab;border-radius:10px;padding:12px 16px;font-size:13.5px}
+.dash-scope .cf-errors ul{margin:6px 0 0;padding-left:18px}
+.dash-scope .cf-ok{color:#7fd6bd;font-weight:700;margin:0;font-size:14px}
+/* Same panels/inputs/buttons on every other form surface */
+.dash-scope .shell .panel,.dash-scope .ceo-panel{border-color:#14473d}
+.dash-scope .shell .panel>h2,.dash-scope .ceo-panel>h2{font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#2dd4bf}
+.dash-scope .shell .form,.dash-scope .ceo-form{background:#0d141c;border:1px solid #14473d;border-radius:12px}
+.dash-scope .shell .form label,.dash-scope .ceo-form label,.dash-scope .ceo-form-grid label{font-size:12.5px;font-weight:600;color:#a7b6c4}
+.dash-scope .ceo-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dash-scope .ceo-form-grid label{display:flex;flex-direction:column;gap:6px}
+.dash-scope .ceo-form-grid input,.dash-scope .ceo-form-grid select{padding:11px 12px;font-size:14px;width:100%}
+.dash-scope .login-card{border:1px solid #14473d;border-top:5px solid #0e8a6d}
+.dash-scope .login-form label{font-size:12.5px;color:#a7b6c4}
+.dash-scope .ceo-ask{border:1px solid #14473d!important;border-radius:12px}
+@media(max-width:800px){
+  .dash-scope .cf-grid,.dash-scope .ceo-form-grid{grid-template-columns:1fr}
+  .dash-scope .cf-check-row{grid-template-columns:1fr}
+  .dash-scope .cf-head-right{margin-left:0}
+  .dash-scope .cf-submit{flex:1 1 100%}
+}
+@media print{.dash-scope .cf-head-wrap,.dash-scope .cf-tabs,.dash-scope .cf-footer{display:none!important}}

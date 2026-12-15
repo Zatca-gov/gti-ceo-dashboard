@@ -26,6 +26,7 @@ export default function CompaniesPage() {
         setMsg('Company added: ' + newName.trim());
         setNewName('');
       }}>
+        <h2 className="cf-section-title">Add company / client</h2>
         <label>Add new company
           <span className="inline-add">
             <input type="text" value={newName} placeholder="Company name" onChange={(e) => setNewName(e.target.value)} />

@@ -15,6 +15,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { FormHeader, FormTabs, FormSection, FormFooter } from '../../../../components/dashboard/FormChrome';
 
 export default function CeoTeam() {
   const [employees, setEmployees] = useState(null);
@@ -27,6 +28,8 @@ export default function CeoTeam() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [errors, setErrors] = useState([]);
+  const [checked, setChecked] = useState(false);
 
   function load() {
     setLoadError('');
@@ -48,8 +51,19 @@ export default function CeoTeam() {
 
   useEffect(load, []);
 
+  function checkEntries() {
+    const errs = [];
+    if (!name.trim()) errs.push('Full name is required');
+    if (!email.trim()) errs.push('Email is required');
+    if (password.length < 8) errs.push('Password must be at least 8 characters');
+    if (password !== confirm) errs.push('The two passwords do not match');
+    setErrors(errs); setChecked(true);
+    return errs;
+  }
+
   async function create(e) {
     e.preventDefault();
+    if (checkEntries().length) return;
     setErr('');
     setMsg('');
     if (password !== confirm) {
@@ -133,22 +147,32 @@ export default function CeoTeam() {
           Enter the employee’s name, email and password. The password must be at least 8 characters —
           use 12 or more. Only the CEO can create a login; there is no sign-up page anywhere.
         </p>
-        <form className="ceo-form" onSubmit={create}>
-          <label>Full name
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ahmed Khan" required />
-          </label>
-          <label>Email (this is their login)
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. ahmed@gulftechnicalinspection.com" required />
-          </label>
-          <label>Password
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete="new-password" required />
-          </label>
-          <label>Repeat password
-            <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Repeat the password" autoComplete="new-password" required />
-          </label>
+        <form className="cf-form" onSubmit={create} noValidate>
+          <FormHeader title="Employee login" backHref="/dashboard/ceo" right="GTI · Team" />
+          <FormTabs items={[
+            { label: 'Employee', href: '#cf-employee', active: true },
+            { label: 'Sign-in', href: '#cf-signin' },
+          ]} />
+          <FormSection id="cf-employee" title="Employee">
+            <label>Full name
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ahmed Khan" required />
+            </label>
+            <label>Email (this is their login)
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. ahmed@gulftechnicalinspection.com" required />
+            </label>
+          </FormSection>
+          <FormSection id="cf-signin" title="Sign-in">
+            <label>Password
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete="new-password" required />
+            </label>
+            <label>Repeat password
+              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Repeat the password" autoComplete="new-password" required />
+            </label>
+          </FormSection>
           {err && <p className="ceo-form-error">{err}</p>}
           {msg && <p className="ceo-form-ok">{msg}</p>}
-          <button className="ceo-btn" type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create employee login'}</button>
+          <FormFooter errors={errors} checked={checked} onCheck={checkEntries}
+            submitLabel={busy ? 'Creating…' : 'Create employee login'} saving={busy} />
         </form>
       </div>
 

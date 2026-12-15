@@ -34,6 +34,7 @@ export default function TodosPage() {
       <h1>Todo List</h1>
       <p className="lead">Things to do for Gulf Technical Inspection — saved in Firebase, so the whole team sees the same list. {open.length} open, {done.length} done.</p>
       <form className="form" style={{ display: 'block', marginBottom: 20 }} onSubmit={onAdd}>
+        <h2 className="cf-section-title">Add todo</h2>
         <label>Add a todo
           <input type="text" value={title} placeholder="e.g. Call Energy Planet about the renewal" onChange={(e) => setTitle(e.target.value)} required />
         </label>

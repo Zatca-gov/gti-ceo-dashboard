@@ -23,6 +23,7 @@ export default function SearchPage() {
       <h1>Search</h1>
       <p className="lead">Search saved records by name, ID, certificate number, company, trade, examiner or city.</p>
       <form className="form" onSubmit={(e) => e.preventDefault()} style={{ display: 'block' }}>
+        <h2 className="cf-section-title">Search records</h2>
         <label>Search
           <input type="search" value={q} placeholder="e.g. Adil, 2566366080 or IRC2633456" onChange={(e) => setQ(e.target.value)} autoFocus />
         </label>

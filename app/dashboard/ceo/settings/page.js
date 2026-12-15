@@ -4,6 +4,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { EMPLOYEES_RULES_SNIPPET } from '../../../../lib/dashboard/employee-setup';
+import { FormHeader, FormTabs } from '../../../../components/dashboard/FormChrome';
 
 export default function CeoSettings() {
   const [session, setSession] = useState(null);
@@ -24,8 +25,14 @@ export default function CeoSettings() {
 
   return (
     <div className="ceo-page">
-      <h1>Settings</h1>
-      <p className="ceo-note">How this dashboard is set up. Nothing on this page spends money or changes the live site.</p>
+      <FormHeader title="Settings" backHref="/dashboard/ceo" right="GTI · CEO dashboard" />
+      <p className="ceo-note" style={{ marginTop: 14 }}>How this dashboard is set up. Nothing on this page spends money or changes the live site.</p>
+      <FormTabs items={[
+        { label: 'Signed in', href: '#signed-in', active: true },
+        { label: 'Dashboard', href: '#dashboard' },
+        { label: 'Employee accounts', href: '#employees' },
+        { label: 'Billing', href: '#billing' },
+      ]} />
 
       <div className="ceo-panel">
         <h2 id="signed-in">Signed in</h2>
@@ -72,7 +79,7 @@ export default function CeoSettings() {
       </div>
 
       <div className="ceo-panel">
-        <h2>Billing</h2>
+        <h2 id="billing">Billing</h2>
         <p className="ceo-note">
           Quotes, invoices, payments and orders are kept in this CEO dashboard — add and edit them
           from their pages in the sidebar.

@@ -26,6 +26,7 @@ export default function InspectorsPage() {
         setMsg('Inspector added: ' + newName.trim());
         setNewName('');
       }}>
+        <h2 className="cf-section-title">Add inspector</h2>
         <label>Add new inspector
           <span className="inline-add">
             <input type="text" value={newName} placeholder="Inspector name" onChange={(e) => setNewName(e.target.value)} />

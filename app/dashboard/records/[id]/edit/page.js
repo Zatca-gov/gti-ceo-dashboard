@@ -14,8 +14,6 @@ export default function EditRecord() {
   if (!rec) return <div><h1>Not found</h1><p>No saved record with this ID in the system.</p><Link href="/dashboard/cards">Back to Cards</Link></div>;
   return (
     <div>
-      <h1>Edit — {rec.name}</h1>
-      <p className="lead">Change any field and save. The Card and the Certificate are regenerated from the updated information.</p>
       <EntryForm
         initial={rec}
         submitLabel="Save changes"
