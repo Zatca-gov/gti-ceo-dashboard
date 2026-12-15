@@ -1,8 +1,4 @@
-// CEO — Invoices. GTI keeps no invoices in this dashboard: a real empty
-// state, no invented figures.
+// CEO — Invoices. Real list + add/edit, Firestore collection `invoices`.
 'use client';
-import CeoBillingEmpty from '../../../../components/dashboard/CeoBillingEmpty';
-
-export default function CeoInvoices() {
-  return <CeoBillingEmpty title="Invoices" what="Invoices" dashHref="/dashboard/ceo" />;
-}
+import CeoBilling from '../../../../components/dashboard/CeoBilling';
+export default function Page() { return <CeoBilling kind="invoices" />; }
