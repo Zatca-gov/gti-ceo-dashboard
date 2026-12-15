@@ -1,16 +1,20 @@
 // CEO billing page (Quotes / Invoices / Payments): real list + add/edit/
-// delete, backed by Firestore collections of the same name. Honest empty
-// state when nothing is recorded yet.
+// delete, backed by the server billing API. Honest empty state when
+// nothing is recorded yet.
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BILLING_KINDS, loadBilling, saveBilling, deleteBilling, fmtSAR } from '../../lib/dashboard/billing';
 import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
 
-const RULE_SNIPPET = `match /quotes/{id} { allow read, write: if request.auth != null; }
-match /invoices/{id} { allow read, write: if request.auth != null; }
-match /payments/{id} { allow read, write: if request.auth != null; }
-match /orders/{id} { allow read, write: if request.auth != null; }`;
+// Kept only so the old setup panel, if it ever renders, shows the safe
+// deny-all rule instead of the old permissive one. Billing now goes
+// through the server API; no Firestore rule needs adding.
+const RULE_SNIPPET = `match /{document=**} {
+  // No direct client access. The GTI server (Admin SDK) is the only
+  // reader/writer of records, todos, employees and billing.
+  allow read, write: if false;
+}`;
 
 export default function CeoBilling({ kind }) {
   const meta = BILLING_KINDS[kind];

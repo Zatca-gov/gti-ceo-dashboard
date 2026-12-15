@@ -1,8 +1,6 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db, firebaseConfigured } from "@/lib/firebase";
 import { Icon } from "@/components/Icons";
 import { VerificationCertificate, type VerificationRecord } from "@/components/VerificationCertificate";
 
@@ -18,7 +16,7 @@ const types = [
 type Kind = (typeof types)[number]["id"];
 
 function normalize(input: string) {
-  // Accept GTI-IRC2633456 or IRC2633456, case-insensitive.
+  // Accept GTI-IRC2000000 or IRC2000000, case-insensitive.
   return input.trim().toUpperCase().replace(/^GTI-/, "");
 }
 
@@ -27,7 +25,7 @@ const fieldClass =
 
 export function CertificateVerifyForm() {
   // Certificate-type selector only — a label, it does not filter the
-  // live Firebase lookup. Default: Operator Certification.
+  // live lookup. Default: Operator Certification.
   const [kind, setKind] = useState<Kind>("operator");
   const [code, setCode] = useState("");
   const [sticker, setSticker] = useState("");
@@ -41,27 +39,29 @@ export function CertificateVerifyForm() {
       setResult("missing");
       return;
     }
-    if (!firebaseConfigured || !db) {
-      setResult("not-configured");
-      return;
-    }
     setResult("loading");
     setRecord(null);
     try {
-      const snap = await getDocs(collection(db, "records"));
-      const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<VerificationRecord, "id">) }));
-      // Either field alone finds a record; if both are entered they must
-      // match the SAME record.
-      const matchesCert = (r: (typeof list)[number]) =>
-        certKey ? normalize(String(r.certNo || "")) === certKey : true;
-      const matchesSticker = (r: (typeof list)[number]) =>
-        stickerKey ? String(r.stickerNo || "").trim().toUpperCase() === stickerKey : true;
-      const found = list.find((r) => matchesCert(r) && matchesSticker(r)) || null;
+      // Server lookup (/api/verify): either field alone finds a record;
+      // if both are entered they must match the SAME record. The answer
+      // contains only the fields the result certificate displays.
+      const r = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: certKey, sticker: stickerKey }),
+      });
+      if (r.status === 503) {
+        setResult("not-configured");
+        return;
+      }
+      if (!r.ok) throw new Error("lookup failed");
+      const j = (await r.json().catch(() => null)) as { record?: VerificationRecord | null } | null;
+      const found = j && j.record ? j.record : null;
       if (!found) {
         setResult("missing");
         return;
       }
-      setRecord(found);
+      setRecord(Object.assign({ stickerNo: "", city: "", certificatePdf: null }, found));
       setResult("found");
     } catch {
       setResult("error");
@@ -119,7 +119,7 @@ export function CertificateVerifyForm() {
               <input
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
-                placeholder="GTI-IRC2633456"
+                placeholder="GTI-IRC2000000"
                 className={fieldClass}
               />
             </label>

@@ -1,0 +1,85 @@
+// Single-record API: read / update / delete with server-side ownership.
+// An employee asking for someone else's record gets the same 404 as a
+// record that does not exist.
+import { NextResponse } from 'next/server';
+import { getDb, isAdminConfigError } from '../../../../../lib/dashboard/server-db';
+import { getApiSession, sameOrigin } from '../../../../../lib/dashboard/server-auth';
+import {
+  migrateRecord,
+  sessionOwnsRecord,
+  validateRecordInput,
+} from '../../../../../lib/dashboard/record-schema';
+
+
+function notConfigured() {
+  return NextResponse.json(
+    { error: 'Server database access is not configured yet.' },
+    { status: 503 },
+  );
+}
+
+async function loadVisible(id, session) {
+  const snap = await getDb().collection('records').doc(id).get();
+  if (!snap.exists) return null;
+  const rec = migrateRecord({ ...snap.data(), id: snap.id });
+  return sessionOwnsRecord(rec, session) ? rec : null;
+}
+
+export async function GET(req, ctx) {
+  const session = await getApiSession();
+  if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  const { id } = await ctx.params;
+  try {
+    const rec = await loadVisible(id, session);
+    if (!rec) return NextResponse.json({ error: 'Record not found.' }, { status: 404 });
+    return NextResponse.json({ record: rec });
+  } catch (e) {
+    if (isAdminConfigError(e)) return notConfigured();
+    return NextResponse.json({ error: 'Could not load the record. Try again.' }, { status: 500 });
+  }
+}
+
+export async function PATCH(req, ctx) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
+  const session = await getApiSession();
+  if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  const { id } = await ctx.params;
+  let body = null;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid record data.' }, { status: 400 });
+  }
+  const { ok, data, error } = validateRecordInput(body, { partial: true });
+  if (!ok) return NextResponse.json({ error }, { status: 400 });
+  // An employee can never move a record to someone else.
+  if (session.role === 'employee') delete data.createdBy;
+  try {
+    const current = await loadVisible(id, session);
+    if (!current) return NextResponse.json({ error: 'Record not found.' }, { status: 404 });
+    const rec = migrateRecord({ ...current, ...data, id });
+    const stored = { ...rec };
+  delete stored.id;
+    await getDb().collection('records').doc(id).set(stored, { merge: true });
+    return NextResponse.json({ record: rec });
+  } catch (e) {
+    if (isAdminConfigError(e)) return notConfigured();
+    return NextResponse.json({ error: 'Could not save the record. Try again.' }, { status: 500 });
+  }
+}
+
+export async function DELETE(req, ctx) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
+  const session = await getApiSession();
+  if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  const { id } = await ctx.params;
+  try {
+    const current = await loadVisible(id, session);
+    if (!current) return NextResponse.json({ error: 'Record not found.' }, { status: 404 });
+    await getDb().collection('records').doc(id).delete();
+    return NextResponse.json({ deleted: id });
+  } catch (e) {
+    if (isAdminConfigError(e)) return notConfigured();
+    return NextResponse.json({ error: 'Could not delete the record. Try again.' }, { status: 500 });
+  }
+}

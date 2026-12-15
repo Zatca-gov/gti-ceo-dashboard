@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { loadRecords, fmtDate, isExpired } from '../../../lib/dashboard/store';
+import { fmtDate, isExpired } from '../../../lib/dashboard/store';
 import { VerificationCertificate } from '../../../components/VerificationCertificate';
 
 function VerifyInner() {
@@ -11,12 +11,15 @@ function VerifyInner() {
   const [code, setCode] = useState('');
   useEffect(() => {
     const wanted = decodeURIComponent(params.code || '').trim().toUpperCase();
-    loadRecords({ publicRead: true }).then((list) => {
-      const found = list.find((r) =>
-        verificationCode(r).toUpperCase() === wanted || r.certNo.toUpperCase() === wanted
-      ) || null;
-      setRec(found);
-    });
+    // Server lookup (/api/verify) — only the displayed fields come back.
+    fetch('/api/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: wanted }),
+    })
+      .then((r) => (r.ok ? r.json().catch(() => null) : null))
+      .then((j) => setRec(j && j.record ? { stickerNo: '', city: '', certificatePdf: null, ...j.record } : null))
+      .catch(() => setRec(null));
   }, [params.code]);
 
   if (rec === undefined) return <div><h1>Verifying…</h1><p>Looking up this certificate.</p></div>;
@@ -27,7 +30,7 @@ function VerifyInner() {
       <p className="lead">Gulf Technical Inspection — scan the QR code on a Card or Certificate, or open its verification link, to see the result here. No login needed.</p>
       <form className="form" style={{ display: 'block', maxWidth: 760, marginBottom: 20 }} onSubmit={(e) => { e.preventDefault(); if (code.trim()) router.push('/verify/' + encodeURIComponent(code.trim().toUpperCase())); }}>
         <label>Check a verification code
-          <input type="text" value={code} placeholder="e.g. GTI-IRC2633456" onChange={(e) => setCode(e.target.value)} />
+          <input type="text" value={code} placeholder="e.g. GTI-IRC2000000" onChange={(e) => setCode(e.target.value)} />
         </label>
         <div style={{ marginTop: 12 }}><button className="btn" type="submit">Verify</button></div>
       </form>

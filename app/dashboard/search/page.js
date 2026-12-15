@@ -25,7 +25,7 @@ export default function SearchPage() {
       <form className="form" onSubmit={(e) => e.preventDefault()} style={{ display: 'block' }}>
         <h2 className="cf-section-title">Search records</h2>
         <label>Search
-          <input type="search" value={q} placeholder="e.g. Adil, 2566366080 or IRC2633456" onChange={(e) => setQ(e.target.value)} autoFocus />
+          <input type="search" value={q} placeholder="e.g. Ahmed, 2000000000 or IRC2000000" onChange={(e) => setQ(e.target.value)} autoFocus />
         </label>
       </form>
       {!query && <p style={{ marginTop: 16 }}>Type above to search. {records.length} record{records.length === 1 ? '' : 's'} saved.</p>}

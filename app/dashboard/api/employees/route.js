@@ -1,43 +1,35 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { verifyCeoCookie, hashPassword } from '../../../../lib/dashboard/auth';
+import { hashPassword } from '../../../../lib/dashboard/auth';
 import {
-  RULES_NEEDED,
-  getEmployee,
   createEmployee,
+  getEmployee,
+  isAdminConfigError,
   listEmployees,
   setEmployeeActive,
-} from '../../../../lib/dashboard/firestore-rest';
-import { EMPLOYEES_RULES_SNIPPET } from '../../../../lib/dashboard/employee-setup';
+} from '../../../../lib/dashboard/server-db';
+import { forgetEmployeeActive, getApiSession, sameOrigin } from '../../../../lib/dashboard/server-auth';
 
-// Team & accounts — CEO only. This is where the CEO creates employee
-// logins. No account is created anywhere else, and no account is created
-// by this code on its own: every write here comes from the CEO's form.
-//
-// If the Firestore rule for `employees` has not been added yet (Firebase
-// console > Firestore > Rules), every call answers 503 with rulesNeeded
-// and the exact snippet to paste — the Team page shows it.
+
+// Team & accounts — CEO only, exactly as before. This is where the CEO
+// creates employee logins. No account is created anywhere else, and no
+// account is created by this code on its own: every write here comes from
+// the CEO's form. Data access is server-side via the Firebase Admin SDK;
+// the browser never touches Firestore and never sees password hashes.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function ceoOnly() {
-  const store = await cookies();
-  return verifyCeoCookie(store.get('gti_session')?.value);
+  const session = await getApiSession();
+  return !!session && session.role === 'ceo';
 }
 
-function rulesNeededResponse() {
+function notConfigured() {
   return NextResponse.json(
     {
       error:
-        'Employee accounts are not set up yet. Add the rule below in Firebase console > Firestore Database > Rules, then try again.',
-      rulesNeeded: true,
-      rulesSnippet: EMPLOYEES_RULES_SNIPPET,
+        'Employee accounts are not set up yet. The server database access must be configured first.',
     },
     { status: 503 },
   );
-}
-
-function isRulesError(e) {
-  return e && e.code === RULES_NEEDED;
 }
 
 export async function GET() {
@@ -48,12 +40,13 @@ export async function GET() {
     const employees = await listEmployees();
     return NextResponse.json({ employees });
   } catch (e) {
-    if (isRulesError(e)) return rulesNeededResponse();
+    if (isAdminConfigError(e)) return notConfigured();
     return NextResponse.json({ error: 'Could not load employee accounts. Try again.' }, { status: 500 });
   }
 }
 
 export async function POST(req) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
   if (!(await ceoOnly())) {
     return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
   }
@@ -85,14 +78,16 @@ export async function POST(req) {
     }
     const { salt, hash } = hashPassword(password);
     const employee = await createEmployee({ name, email, salt, hash });
+    forgetEmployeeActive(email);
     return NextResponse.json({ employee }, { status: 201 });
   } catch (e) {
-    if (isRulesError(e)) return rulesNeededResponse();
+    if (isAdminConfigError(e)) return notConfigured();
     return NextResponse.json({ error: 'Could not create the login. Try again.' }, { status: 500 });
   }
 }
 
 export async function PATCH(req) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
   if (!(await ceoOnly())) {
     return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
   }
@@ -109,9 +104,10 @@ export async function PATCH(req) {
   }
   try {
     const employee = await setEmployeeActive(email, active);
+    forgetEmployeeActive(email);
     return NextResponse.json({ employee });
   } catch (e) {
-    if (isRulesError(e)) return rulesNeededResponse();
+    if (isAdminConfigError(e)) return notConfigured();
     return NextResponse.json({ error: 'Could not update the login. Try again.' }, { status: 500 });
   }
 }

@@ -1,0 +1,68 @@
+// Records API — the only path between the dashboard and Firestore.
+// Session required; employees only ever receive their own records
+// (filtered here on the server, not in the browser). UI unchanged.
+import { NextResponse } from 'next/server';
+import { getDb, isAdminConfigError } from '../../../../lib/dashboard/server-db';
+import { getApiSession, sameOrigin } from '../../../../lib/dashboard/server-auth';
+import {
+  liteRecord,
+  migrateRecord,
+  sessionOwnsRecord,
+  sortRecords,
+  validateRecordInput,
+} from '../../../../lib/dashboard/record-schema';
+
+
+function notConfigured() {
+  return NextResponse.json(
+    { error: 'Server database access is not configured yet.' },
+    { status: 503 },
+  );
+}
+
+// GET /dashboard/api/records?lite=1 — list visible to the signed-in user.
+export async function GET(req) {
+  const session = await getApiSession();
+  if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  const lite = new URL(req.url).searchParams.get('lite') === '1';
+  try {
+    const snap = await getDb().collection('records').get();
+    const all = snap.docs.map((d) => migrateRecord({ ...d.data(), id: d.id }));
+    const visible = sortRecords(all.filter((r) => sessionOwnsRecord(r, session)));
+    return NextResponse.json({ records: lite ? visible.map(liteRecord) : visible });
+  } catch (e) {
+    if (isAdminConfigError(e)) return notConfigured();
+    return NextResponse.json({ error: 'Could not load records. Try again.' }, { status: 500 });
+  }
+}
+
+// POST /dashboard/api/records — create a record. An employee's record is
+// always stamped with their own login name, whatever the form sent.
+export async function POST(req) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
+  const session = await getApiSession();
+  if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  let body = null;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid record data.' }, { status: 400 });
+  }
+  const { ok, data, error } = validateRecordInput(body);
+  if (!ok) return NextResponse.json({ error }, { status: 400 });
+  if (session.role === 'employee') data.createdBy = session.name;
+  const id =
+    data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') +
+    '-' +
+    Date.now().toString(36);
+  const rec = migrateRecord({ ...data, id, createdAt: new Date().toISOString() });
+  const stored = { ...rec };
+  delete stored.id;
+  try {
+    await getDb().collection('records').doc(id).set(stored);
+    return NextResponse.json({ record: rec }, { status: 201 });
+  } catch (e) {
+    if (isAdminConfigError(e)) return notConfigured();
+    return NextResponse.json({ error: 'Could not save the record. Try again.' }, { status: 500 });
+  }
+}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { addRecord } from '../../../lib/dashboard/store';
 
-const TEMPLATE = 'name,iqama,employeeNo,company,trade,certNo,stickerNo,referenceId,issueDate,expiryDate,examiner,city\nAdil Ahmad Janat Gul,2566366080,NA,Energy Planet Trading Company,Bulldozer Operator,IRC2633456,STK-2633456,IRC2633456,2026-12-01,2027-11-30,Mehtab Ur Rahman,Dammam';
+const TEMPLATE = 'name,iqama,employeeNo,company,trade,certNo,stickerNo,referenceId,issueDate,expiryDate,examiner,city\nAhmed Ali,2000000000,NA,Example Company,Bulldozer Operator,IRC2000000,STK-2000000,IRC2000000,2026-12-01,2027-11-30,Mehtab Ur Rahman,Dammam';
 
 function parseCsv(text) {
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');

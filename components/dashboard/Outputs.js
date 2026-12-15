@@ -323,7 +323,7 @@ export function CardPrint({ rec }) {
 }
 
 /* --- GTI certificate, rebuilt 2026-12-07 to the layout Sameer sent
-   (Adil Ahmad Janat Gul, Bulldozer Operator certificate): landscape
+   (Ahmed Ali, Bulldozer Operator certificate): landscape
    220 x 154 mm, gold double frame, teal corner ribbons, serif
    CERTIFICATE title, awarded-to line, underlined name, trade, trainer
    signature bottom-left, gold rosette seal centre, ID / CERT NO /

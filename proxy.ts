@@ -30,25 +30,11 @@ function isPublicDashboard(pathname: string) {
   );
 }
 
-async function expectedToken() {
-  const email = (process.env.DASHBOARD_EMAIL || "").trim().toLowerCase();
-  const secret = process.env.DASHBOARD_PASSWORD || "";
-  if (!email || !secret) return null;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
+function loginConfigured() {
+  return !!(
+    (process.env.DASHBOARD_EMAIL || "").trim() &&
+    (process.env.DASHBOARD_PASSWORD || "")
   );
-  const sig = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(email),
-  );
-  return Array.from(new Uint8Array(sig))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
 }
 
 function b64urlToString(s: string) {
@@ -59,15 +45,17 @@ function b64urlToString(s: string) {
   return new TextDecoder().decode(bytes);
 }
 
-// Employee session: `v2.<base64url(payload)>.<hmac>` (see
-// lib/dashboard/auth.js). Verified here so the CEO pages can refuse
-// employees without a database lookup.
-async function verifyEmployeeToken(token: string) {
-  if (!token.startsWith("v2.")) return null;
+// Session token: `v3.<base64url(payload)>.<hmac>` for both CEO and
+// employee (see lib/dashboard/auth.js). Verified here so dashboard pages
+// can refuse signed-out visitors and CEO pages can refuse employees
+// without a database lookup. Employee active/deleted revocation is
+// enforced by the API routes on every data call.
+async function verifySessionToken(token: string) {
+  if (!token.startsWith("v3.")) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [, body, sigHex] = parts;
-  const secret = process.env.DASHBOARD_PASSWORD || "";
+  const secret = process.env.SESSION_SECRET || process.env.DASHBOARD_PASSWORD || "";
   if (!secret) return null;
   const key = await crypto.subtle.importKey(
     "raw",
@@ -76,19 +64,34 @@ async function verifyEmployeeToken(token: string) {
     false,
     ["sign"],
   );
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode("v3." + body),
+  );
   const expectHex = Array.from(new Uint8Array(sig))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-  if (sigHex !== expectHex) return null;
+  if (sigHex.length !== expectHex.length) return null;
+  let diff = 0;
+  for (let i = 0; i < sigHex.length; i++) {
+    diff |= sigHex.charCodeAt(i) ^ expectHex.charCodeAt(i);
+  }
+  if (diff !== 0) return null;
   let payload: { role?: string; email?: string; name?: string; exp?: number } | null = null;
   try {
     payload = JSON.parse(b64urlToString(body));
   } catch {
     return null;
   }
-  if (!payload || payload.role !== "employee" || !payload.email || !payload.name) return null;
+  if (!payload || (payload.role !== "ceo" && payload.role !== "employee")) return null;
+  if (!payload.email) return null;
+  if (payload.role === "employee" && !payload.name) return null;
   if (typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
+  if (payload.role === "ceo") {
+    const ceoEmail = (process.env.DASHBOARD_EMAIL || "").trim().toLowerCase();
+    if (!ceoEmail || String(payload.email).toLowerCase() !== ceoEmail) return null;
+  }
   return payload;
 }
 
@@ -114,12 +117,11 @@ export async function proxy(req: NextRequest) {
   if (!pathname.startsWith("/dashboard")) return res;
   if (isPublicDashboard(pathname)) return res;
 
-  const expected = await expectedToken();
   // Login not configured yet (no env vars): fail closed — send visitors to
   // the login page instead of letting an unprotected dashboard through.
   // The login API answers 503 until DASHBOARD_EMAIL / DASHBOARD_PASSWORD
   // are set on the Vercel project, which is the signal to add them.
-  if (!expected) {
+  if (!loginConfigured()) {
     const url = req.nextUrl.clone();
     url.pathname = "/dashboard/login";
     url.search = "";
@@ -127,9 +129,9 @@ export async function proxy(req: NextRequest) {
   }
 
   const token = req.cookies.get("gti_session")?.value;
-  const isCeo = !!token && token === expected;
-  const employee = !isCeo && token ? await verifyEmployeeToken(token) : null;
-  if (!isCeo && !employee) {
+  const session = token ? await verifySessionToken(token) : null;
+  const isCeo = !!session && session.role === "ceo";
+  if (!session) {
     const url = req.nextUrl.clone();
     url.pathname = "/dashboard/login";
     url.search = "";
