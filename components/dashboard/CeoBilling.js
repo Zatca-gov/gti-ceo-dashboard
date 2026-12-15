@@ -55,7 +55,7 @@ export default function CeoBilling({ kind }) {
           <p className="ceo-note">Gulf Technical Inspection · CEO dashboard</p>
         </div>
         <div className="ceo-controls">
-          <button type="button" onClick={() => setForm({ status: meta.statuses[0], date: new Date().toISOString().slice(0, 10), amount: '', client: '', title: '', dueDate: '', note: '' })}>
+          <button type="button" className="ceo-btn" onClick={() => setForm({ status: meta.statuses[0], date: new Date().toISOString().slice(0, 10), amount: '', client: '', title: '', dueDate: '', note: '' })}>
             + New {kind.slice(0, -1)}
           </button>
         </div>
@@ -69,15 +69,15 @@ export default function CeoBilling({ kind }) {
             (project gti-dashboard-86fc5 → Firestore Database → Rules) add these lines inside
             the documents match, then refresh:
           </p>
-          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{RULE_SNIPPET}</pre>
+          <pre className="ceo-pre">{RULE_SNIPPET}</pre>
         </div>
       )}
       {error === 'load' && <p className="ceo-note">Could not load {meta.label.toLowerCase()}. Check your connection and refresh.</p>}
 
       {form && (
-        <form className="ceo-panel" onSubmit={onSave}>
+        <form id="new" className="ceo-panel" onSubmit={onSave}>
           <h2>{form.id ? 'Edit' : 'New'} {kind.slice(0, -1)}</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
+          <div className="ceo-form-grid">
             <label>Client<input required value={form.client} onChange={(e) => setForm({ ...form, client: e.target.value })} /></label>
             <label>Title / description<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
             <label>Amount (SAR)<input required type="number" min="0" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></label>
@@ -90,9 +90,9 @@ export default function CeoBilling({ kind }) {
             <label>Due date<input type="date" value={form.dueDate || ''} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></label>
             <label>Note<input value={form.note || ''} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
           </div>
-          <div className="ceo-controls" style={{ marginTop: 14 }}>
-            <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-            <button type="button" onClick={() => setForm(null)}>Cancel</button>
+          <div className="ceo-btn-row">
+            <button type="submit" className="ceo-btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="ceo-btn ghost" onClick={() => setForm(null)}>Cancel</button>
           </div>
         </form>
       )}
@@ -116,8 +116,8 @@ export default function CeoBilling({ kind }) {
                     <td>{x.client || '—'}</td><td>{x.title || '—'}</td><td>{fmtSAR(x.amount)}</td>
                     <td>{x.status}</td><td>{x.date || '—'}</td><td>{x.dueDate || '—'}</td>
                     <td>
-                      <button type="button" onClick={() => setForm({ ...x })}>Edit</button>{' '}
-                      <button type="button" disabled={busy} onClick={() => onDelete(x)}>Delete</button>
+                      <button type="button" className="ceo-btn ghost small" onClick={() => setForm({ ...x })}>Edit</button>{' '}
+                      <button type="button" className="ceo-btn danger small" disabled={busy} onClick={() => onDelete(x)}>Delete</button>
                     </td>
                   </tr>
                 ))}

@@ -80,14 +80,14 @@ export default function CeoReports() {
       </div>
 
       <div className="ceo-panel">
-        <h2>Download</h2>
+        <h2 id="download">Download</h2>
         <p className="ceo-note">Every record as a spreadsheet file (CSV) — name, trade, company, city, certificate and sticker numbers, dates, examiner, created by, status.</p>
         <button type="button" className="ceo-btn" onClick={downloadCsv}>Download all records (CSV)</button>
       </div>
 
       <div className="ceo-grid2">
         <div className="ceo-panel">
-          <h2>By city</h2>
+          <h2 id="by-city">By city</h2>
           {top(byCity).length === 0 && <p className="ceo-note">No records yet.</p>}
           {top(byCity).length > 0 && (
             <table className="ceo-table">
@@ -101,7 +101,7 @@ export default function CeoReports() {
           )}
         </div>
         <div className="ceo-panel">
-          <h2>By employee — all time</h2>
+          <h2 id="by-employee">By employee — all time</h2>
           <p className="ceo-note">Names come from “Created by”. Older records show as “Not named”.</p>
           {top(byPerson).length === 0 && <p className="ceo-note">No records yet.</p>}
           {top(byPerson).length > 0 && (
@@ -118,7 +118,7 @@ export default function CeoReports() {
       </div>
 
       <div className="ceo-panel">
-        <h2>By trade</h2>
+        <h2 id="by-trade">By trade</h2>
         {top(byTrade).length === 0 && <p className="ceo-note">No records yet.</p>}
         {top(byTrade).length > 0 && (
           <table className="ceo-table">

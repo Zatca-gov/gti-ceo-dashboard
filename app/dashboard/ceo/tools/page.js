@@ -74,7 +74,7 @@ export default function CeoTools() {
         <div className="ceo-link-list">
           <Link className="ceo-link-row" href="/dashboard/import"><b>Import Cards data</b><span>Bring card data in from a file.</span></Link>
           <Link className="ceo-link-row" href="/dashboard/search"><b>Search</b><span>Find a record by name, certificate number, company or city.</span></Link>
-          <Link className="ceo-link-row" href="/verify"><b>Verify a certificate</b><span>Public verification page — the same page a QR code opens.</span></Link>
+          <Link className="ceo-link-row" href="/verification"><b>Verify a certificate</b><span>Public verification page — the same page a QR code opens.</span></Link>
           <Link className="ceo-link-row" href="/dashboard/ceo/reports"><b>Reports</b><span>Summaries and a CSV download of every record.</span></Link>
         </div>
       </div>

@@ -28,7 +28,7 @@ export default function CeoSettings() {
       <p className="ceo-note">How this dashboard is set up. Nothing on this page spends money or changes the live site.</p>
 
       <div className="ceo-panel">
-        <h2>Signed in</h2>
+        <h2 id="signed-in">Signed in</h2>
         <p className="ceo-note">
           {session === null && 'Loading…'}
           {session && session.role === 'ceo' && 'Signed in as the CEO (the main dashboard login). The CEO sees every record.'}
@@ -37,14 +37,14 @@ export default function CeoSettings() {
       </div>
 
       <div className="ceo-panel">
-        <h2>Dashboard</h2>
+        <h2 id="dashboard">Dashboard</h2>
         <p className="ceo-note">Website: gulftechnicalinspection.com — the dashboard lives at /dashboard, the CEO dashboard at /dashboard/ceo.</p>
         <p className="ceo-note">Data: Firebase project “{projectId}”, Firestore collection “records”. Records are the only source of numbers in this dashboard.</p>
         <p className="ceo-note">CEO login: set in Vercel as DASHBOARD_EMAIL and DASHBOARD_PASSWORD. The password is never shown here, and it is never sent to the browser.</p>
       </div>
 
       <div className="ceo-panel">
-        <h2>Employee accounts</h2>
+        <h2 id="employees">Employee accounts</h2>
         {teamStatus === null && <p className="ceo-note">Checking…</p>}
         {teamStatus && teamStatus.rulesNeeded && (
           <>
@@ -72,10 +72,10 @@ export default function CeoSettings() {
       </div>
 
       <div className="ceo-panel">
-        <h2>Not used in GTI</h2>
+        <h2>Billing</h2>
         <p className="ceo-note">
-          Quotes, invoices and payments are not kept in this dashboard — their CEO pages show a real
-          zero and nothing else. If GTI starts keeping that data, those pages are where it will appear.
+          Quotes, invoices, payments and orders are kept in this CEO dashboard — add and edit them
+          from their pages in the sidebar.
         </p>
       </div>
     </div>

@@ -128,7 +128,7 @@ export default function CeoTeam() {
       )}
 
       <div className="ceo-panel">
-        <h2>Create an employee login</h2>
+        <h2 id="create">Create an employee login</h2>
         <p className="ceo-note">
           Enter the employee’s name, email and password. The password must be at least 8 characters —
           use 12 or more. Only the CEO can create a login; there is no sign-up page anywhere.
@@ -153,7 +153,7 @@ export default function CeoTeam() {
       </div>
 
       <div className="ceo-panel">
-        <h2>Employee logins</h2>
+        <h2 id="logins">Employee logins</h2>
         {employees === null && !loadError && <p className="ceo-note">Loading…</p>}
         {loadError && <p className="ceo-note">{loadError}</p>}
         {employees !== null && employees.length === 0 && !rulesNeeded && (
@@ -169,7 +169,7 @@ export default function CeoTeam() {
                   <td>{emp.email}</td>
                   <td>{emp.createdAt ? emp.createdAt.slice(0, 10) : '—'}</td>
                   <td>{emp.active ? 'Active' : 'Deactivated'}</td>
-                  <td><button type="button" className="ceo-btn small" onClick={() => toggle(emp)}>{emp.active ? 'Deactivate' : 'Reactivate'}</button></td>
+                  <td><button type="button" className={'ceo-btn small ' + (emp.active ? 'danger' : 'ghost')} onClick={() => toggle(emp)}>{emp.active ? 'Deactivate' : 'Reactivate'}</button></td>
                 </tr>
               ))}
             </tbody>

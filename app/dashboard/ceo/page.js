@@ -210,15 +210,15 @@ export default function CeoDashboard() {
             <option value="month">This month</option>
             <option value="all">All time</option>
           </select>
-          <button type="button" onClick={refresh}>Refresh</button>
+          <button type="button" className="ceo-btn ghost" onClick={refresh}>Refresh</button>
           <a href="#by-employee">By employee</a>
         </div>
       </div>
       {loadError && <p className="ceo-note">Could not reach the saved data — showing an empty dashboard. Check your connection and refresh.</p>}
 
-      <form className="ceo-ask" method="get" action="/dashboard/search">
+      <form id="ask" className="ceo-ask" method="get" action="/dashboard/search">
         <input type="search" name="q" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Ask or search — e.g. a name, certificate number, company or city" aria-label="Search records" />
-        <button type="submit">Ask</button>
+        <button type="submit" className="ceo-btn">Ask</button>
       </form>
 
       <div className="ceo-panel">
@@ -251,7 +251,7 @@ export default function CeoDashboard() {
       </div>
 
       <div className="ceo-panel">
-        <h2>Cards by city</h2>
+        <h2 id="by-city">Cards by city</h2>
         <div className="ceo-attention">
           {CITIES.map((c) => (
             <Link key={c.slug} className="ceo-att" href={'/dashboard/cities/' + c.slug}>
@@ -283,7 +283,7 @@ export default function CeoDashboard() {
           <p className="ceo-note">{total} records in total · {inspectors.length} inspectors</p>
         </div>
         <div className="ceo-panel">
-          <h2>Recent records</h2>
+          <h2 id="recent">Recent records</h2>
           {recent.length === 0 && <p className="ceo-note">No records yet. <Link href="/dashboard/new">Add the first entry →</Link></p>}
           {recent.length > 0 && (
             <table className="ceo-table">
