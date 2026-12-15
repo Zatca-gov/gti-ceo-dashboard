@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { loadRecords, isExpired, hasCertificate, fmtDate } from '../../../lib/dashboard/store';
 import { loadTodos } from '../../../lib/dashboard/todos';
+import { loadBilling, billingTotals, fmtSAR } from '../../../lib/dashboard/billing';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -39,6 +40,7 @@ export default function CeoDashboard() {
   const [team, setTeam] = useState(null);
   const [ask, setAsk] = useState('');
   const [loadError, setLoadError] = useState(false);
+  const [money, setMoney] = useState(null);
 
   function refresh() {
     Promise.all([loadRecords(), loadTodos().catch(() => [])])
@@ -47,6 +49,11 @@ export default function CeoDashboard() {
   }
 
   useEffect(refresh, []);
+  useEffect(() => {
+    Promise.all([loadBilling('invoices'), loadBilling('payments')])
+      .then(([inv, pay]) => setMoney(billingTotals(inv, pay)))
+      .catch(() => setMoney(null));
+  }, []);
   useEffect(() => {
     fetch('/dashboard/api/employees', { credentials: 'same-origin' })
       .then((r) => r.json().then((j) => ({ ok: r.ok, ...j })).catch(() => ({ ok: false })))
@@ -195,7 +202,7 @@ export default function CeoDashboard() {
 
       <div className="ceo-greet">
         <div>
-          <h1>{greeting()}</h1>
+          <h1>{greeting()}, Mehtab</h1>
           <p className="ceo-note">{dateLine} · Gulf Technical Inspection</p>
         </div>
         <div className="ceo-controls">
@@ -223,9 +230,16 @@ export default function CeoDashboard() {
             </Link>
           ))}
         </div>
-        <p className="ceo-note">No money is shown here — GTI does not keep invoices, payments or quotes in this dashboard, so every number is a count of real records.</p>
+        <p className="ceo-note">Money below comes from invoices and payments recorded in this dashboard — empty means a real zero.</p>
       </div>
 
+      <div className="ceo-cards">
+        <div className="ceo-card hero"><span>Revenue (billed)</span><b>{money ? fmtSAR(money.billed) : '—'}</b><span>issued invoices</span></div>
+        <div className="ceo-card"><span>Received</span><b>{money ? fmtSAR(money.received) : '—'}</b><span>payments received</span></div>
+        <div className="ceo-card"><span>Pending</span><b>{money ? fmtSAR(money.pending) : '—'}</b><span>billed, not yet paid</span></div>
+        <div className="ceo-card"><span>Overdue</span><b>{money ? fmtSAR(money.overdue) : '—'}</b><span>past due date</span></div>
+        <div className="ceo-card"><span>Processed</span><b>{total}</b><span>completed records</span></div>
+      </div>
       <div className="ceo-cards">
         <div className="ceo-card hero"><span>Cards issued · {period === 'month' ? 'this month' : 'all time'}</span><b>{issuedShown}</b><span>records created</span></div>
         <div className="ceo-card"><span>Inspectors</span><b>{inspectors.length}</b><span>on saved records</span></div>
