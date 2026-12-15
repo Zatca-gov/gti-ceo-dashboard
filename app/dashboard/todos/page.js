@@ -33,7 +33,7 @@ export default function TodosPage() {
     <div>
       <h1>Todo List</h1>
       <p className="lead">Things to do for Gulf Technical Inspection — saved in Firebase, so the whole team sees the same list. {open.length} open, {done.length} done.</p>
-      <form className="form" style={{ display: 'block', maxWidth: 760, marginBottom: 20 }} onSubmit={onAdd}>
+      <form className="form" style={{ display: 'block', marginBottom: 20 }} onSubmit={onAdd}>
         <label>Add a todo
           <input type="text" value={title} placeholder="e.g. Call Energy Planet about the renewal" onChange={(e) => setTitle(e.target.value)} required />
         </label>

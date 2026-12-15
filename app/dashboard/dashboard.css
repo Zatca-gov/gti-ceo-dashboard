@@ -738,3 +738,61 @@
   .dash-scope .shell, .dash-scope .ceo-scope { background:#fff !important; color:#000; }
   .dash-scope .shell .sidebar { display:none !important; }
 }
+
+/* --- Full-width layout (2026-12-15): content covers all space beside the
+   sidebar on every page — no narrow centred column, no empty sides.
+   Sidebar stays fixed width; main area is fluid. Login card stays centred;
+   printable card/certificate surfaces unchanged. --- */
+.dash-scope .shell, .dash-scope .ceo-shell { width:100%; }
+.dash-scope .shell .main, .dash-scope .ceo-main {
+  flex:1 1 auto; min-width:0; width:100%; max-width:none;
+  padding:24px 28px 36px;
+}
+.dash-scope .shell .main > *, .dash-scope .ceo-main > *,
+.dash-scope .ceo-page, .dash-scope .cards-page, .dash-scope .dash-home {
+  max-width:none; min-width:0;
+}
+.dash-scope .shell .panel, .dash-scope .shell .form, .dash-scope .shell .table-card,
+.dash-scope .shell table.list, .dash-scope .ceo-panel, .dash-scope .ceo-table,
+.dash-scope .ceo-ask, .dash-scope .ceo-topbar, .dash-scope .filters-panel {
+  width:100%; max-width:none;
+}
+.dash-scope .shell .lead, .dash-scope .cards-page .page-head .lead,
+.dash-scope .ceo-note { max-width:none; }
+/* Grids stretch and fill large screens with more columns */
+.dash-scope .stats, .dash-scope .ceo-cards, .dash-scope .ceo-attention {
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+}
+.dash-scope .ceo-cards.five, .dash-scope .ceo-attention.five {
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+}
+.dash-scope .tiles-row { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+.dash-scope .tiles-cities { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+.dash-scope .period-tiles, .dash-scope .dash-home .period-tiles {
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+}
+.dash-scope .grid2, .dash-scope .ceo-grid2 { width:100%; }
+/* Forms: panel full width, fields in readable columns that fill the row */
+.dash-scope .shell .form { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+.dash-scope .ceo-form { max-width:none; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+.dash-scope .inline-add { width:100%; }
+.dash-scope .inline-add input { min-width:0; }
+/* Tables full width; wide tables scroll inside their card, never the page */
+.dash-scope .table-card { overflow-x:auto; }
+.dash-scope .ceo-panel:has(> .ceo-table) { overflow-x:auto; }
+.dash-scope .shell img, .dash-scope .ceo-scope img { max-width:100%; }
+@media (max-width:800px) {
+  .dash-scope .shell .main, .dash-scope .ceo-main { padding:18px 16px 30px; }
+  .dash-scope .shell .form, .dash-scope .ceo-form { grid-template-columns:1fr; }
+  .dash-scope .grid2, .dash-scope .ceo-grid2 { grid-template-columns:1fr; }
+}
+@media (max-width:560px) {
+  .dash-scope .stats, .dash-scope .ceo-cards, .dash-scope .ceo-attention,
+  .dash-scope .tiles-row, .dash-scope .tiles-cities,
+  .dash-scope .period-tiles, .dash-scope .dash-home .period-tiles {
+    grid-template-columns:1fr 1fr;
+  }
+}
+@media print {
+  .dash-scope .shell .main, .dash-scope .ceo-main { padding:0; max-width:none; }
+}

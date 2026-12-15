@@ -63,7 +63,7 @@ export default function ImportPage() {
         <button className="btn ghost" type="button" onClick={downloadTemplate}>Download CSV template</button>
         <Link className="btn" href="/dashboard/cards">View Cards</Link>
       </div>
-      <div className="panel" style={{ maxWidth: 760 }}>
+      <div className="panel">
         <h2>CSV format</h2>
         <p><code>name,iqama,employeeNo,company,trade,certNo,stickerNo,referenceId,issueDate,expiryDate,examiner,city</code></p>
         <p>Dates are YYYY-MM-DD. Name and certificate number are required in every row.</p>

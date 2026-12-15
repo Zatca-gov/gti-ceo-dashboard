@@ -19,7 +19,7 @@ export default function InspectorsPage() {
     <div>
       <h1>Inspectors</h1>
       <p className="lead">Inspectors are the examiners named on saved records. Add an inspector here and it appears in the New Entry examiner dropdown. {names.length} inspector{names.length === 1 ? '' : 's'} so far.</p>
-      <form className="form" style={{ display: 'block', maxWidth: 760, marginBottom: 20 }} onSubmit={(e) => {
+      <form className="form" style={{ display: 'block', marginBottom: 20 }} onSubmit={(e) => {
         e.preventDefault();
         if (!newName.trim()) return;
         addInspector(newName).then(setNames);

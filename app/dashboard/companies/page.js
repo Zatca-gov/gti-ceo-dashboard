@@ -19,7 +19,7 @@ export default function CompaniesPage() {
     <div>
       <h1>Company</h1>
       <p className="lead">Companies in the system. Add a company here and it appears in the New Entry company dropdown. {names.length} compan{names.length === 1 ? 'y' : 'ies'} so far.</p>
-      <form className="form" style={{ display: 'block', maxWidth: 760, marginBottom: 20 }} onSubmit={(e) => {
+      <form className="form" style={{ display: 'block', marginBottom: 20 }} onSubmit={(e) => {
         e.preventDefault();
         if (!newName.trim()) return;
         addCompany(newName).then(setNames);
