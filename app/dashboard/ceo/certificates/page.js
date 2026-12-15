@@ -38,7 +38,7 @@ export default function CeoCertificates() {
     { href: '/dashboard/expired', label: 'Expired inspections', note: expired + ' expired.' },
     { href: '/dashboard/ceo/stickers', label: 'Sticker stock', note: 'Sticker numbers issued, missing and duplicated.' },
     { href: '/dashboard/import', label: 'Import Cards data', note: 'Bring card data in from a file.' },
-    { href: '/dashboard/new', label: 'Generate certificate', note: 'Create a new card and certificate.' },
+    { href: '/dashboard/ceo/generate', label: 'Generate certificate', note: 'Create a new card and certificate.' },
   ];
 
   return (

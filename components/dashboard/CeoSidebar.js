@@ -30,7 +30,7 @@ function Icon({ name }) {
 }
 
 const FAVOURITES = [
-  { href: '/dashboard/new', label: 'Generate certificate', icon: 'file' },
+  { href: '/dashboard/ceo/generate', label: 'Generate certificate', icon: 'file' },
   { href: '/dashboard/ceo', label: 'Dashboard', icon: 'grid' },
   { href: '/dashboard/ceo#ask', label: 'Ask the portal', icon: 'chat' },
 ];
@@ -43,7 +43,7 @@ const SECTIONS = [
     ['Todo List', '/dashboard/todos'],
   ] },
   { label: 'Certificates', icon: 'award', color: '#0e8a6d', href: '/dashboard/ceo/certificates', items: [
-    ['All certificates', '/dashboard/ceo/certificates'], ['Generate certificate', '/dashboard/new'],
+    ['All certificates', '/dashboard/ceo/certificates'], ['Generate certificate', '/dashboard/ceo/generate'],
     ['Certificate review', '/dashboard/certificates'], ['Issue cards', '/dashboard/cards'],
     ['Welder cards', '/dashboard/welder-cards'], ['Sticker stock', '/dashboard/ceo/stickers'],
     ['Expired inspections', '/dashboard/expired'], ['Import Cards data', '/dashboard/import'],

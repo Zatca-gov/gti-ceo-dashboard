@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { headers, cookies } from 'next/headers';
 import './dashboard.css';
 import CeoSidebar from '../../components/dashboard/CeoSidebar';
+import CeoTopbar from '../../components/dashboard/CeoTopbar';
 
 // Dashboard pages are signed-in and read live Firestore data, so this
 // segment opts out of static-shell / instant-navigation validation.
@@ -85,7 +86,7 @@ async function DashboardShell({ children }) {
       <div className="ceo-scope">
         <div className="ceo-shell">
           <CeoSidebar pathname={pathname} signedIn={signedIn} />
-          <main className="ceo-main">{children}</main>
+          <main className="ceo-main"><CeoTopbar />{children}</main>
         </div>
       </div>
     );

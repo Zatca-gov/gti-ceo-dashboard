@@ -79,6 +79,20 @@ export default function CeoTools() {
         </div>
       </div>
 
+      <div className="ceo-panel" id="letterhead">
+        <h2>Letterhead printing</h2>
+        <p className="ceo-note">Certificates and cards print from each saved record — open a record and use its Print buttons. The printed certificate already carries the GTI header and footer; there is no separate letterhead file to set up here.</p>
+        <div className="ceo-link-list">
+          <Link className="ceo-link-row" href="/dashboard/cards"><b>Cards</b><span>Open a card to print it.</span></Link>
+          <Link className="ceo-link-row" href="/dashboard/certificates"><b>Certificates</b><span>Open a certificate to print or download it.</span></Link>
+        </div>
+      </div>
+
+      <div className="ceo-panel" id="repair-specifications">
+        <h2>Repair specifications</h2>
+        <p className="ceo-note">Record problems that need fixing are listed in the checks below — missing expiry dates, missing certificate numbers, missing companies and duplicated sticker numbers. Open a row to repair it.</p>
+      </div>
+
       <Check title="Records missing an expiry date" note="Without an expiry date a card never shows as expiring — it also never shows as valid for long." rows={missingExpiry} emptyText="All records have an expiry date." />
       <Check title="Records missing a certificate number" note="The certificate number is what verification looks up." rows={missingCert} emptyText="All records have a certificate number." />
       <Check title="Records missing a company" note="Company is used on the card and in the Clients pages." rows={missingCompany} emptyText="All records have a company." />
