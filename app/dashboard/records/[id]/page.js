@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { loadRecords, updateRecord, deleteRecord, fmtDate, verificationCode, verificationUrl, isWelder } from '../../../../lib/dashboard/store';
-import { CardView, CardBackView, CardPrint, CertificateView, WelderCardView, WelderCertificateView } from '../../../../components/dashboard/Outputs';
+import { CardView, CardBackView, CardPrint, CertificateView, WelderCardView, WelderCertificateView, StickerView } from '../../../../components/dashboard/Outputs';
 
 export default function RecordPage() {
   const params = useParams();
@@ -13,7 +13,9 @@ export default function RecordPage() {
   const [view, setView] = useState('card');
   const [msg, setMsg] = useState('');
   const [copied, setCopied] = useState(false);
-  const [printTarget, setPrintTarget] = useState(null); // 'card' (front + back) | 'certificate' | null
+  const [printTarget, setPrintTarget] = useState(null);
+  const [printOpts, setPrintOpts] = useState({ card: true, certificate: false, sticker: false });
+  const [stickerDraft, setStickerDraft] = useState(null);
   const autoPrinted = useRef(false);
   const isNew = search.get('new') === '1';
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function RecordPage() {
   // The print-only block below is what actually goes to the printer; the
   // on-screen view is hidden while printing.
   function doPrint(which) {
-    setPrintTarget(which);
+    setPrintTarget(which === 'selected' ? { ...printOpts } : which);
     // Wait until the print-only card images (logos, photo, QR) have
     // finished loading before opening the print dialog, so nothing
     // prints blank. Falls back to printing after 4s at most.
@@ -107,12 +109,38 @@ export default function RecordPage() {
         <div className="btn-row no-print">
           <button className={view === 'card' ? 'btn' : 'btn ghost'} onClick={() => setView('card')}>Card</button>
           <button className={view === 'certificate' ? 'btn' : 'btn ghost'} onClick={() => setView('certificate')}>Certificate</button>
+          <button className={view === 'sticker' ? 'btn' : 'btn ghost'} onClick={() => setView('sticker')}>Sticker</button>
           <button className="btn ghost" onClick={() => doPrint('card')}>Print Card — front &amp; back</button>
           <button className="btn ghost" onClick={() => doPrint('certificate')}>Download / Print Certificate</button>
+          <button className="btn ghost" onClick={() => doPrint('sticker')}>Print Sticker</button>
           <Link className="btn ghost" href={'/dashboard/records/' + rec.id + '/edit'}>Edit</Link>
           <button className="btn danger" onClick={onDelete}>Delete</button>
           <Link className="btn ghost" href="/dashboard/cards">All Cards</Link>
           <Link className="btn ghost" href="/dashboard/certificates">All Certificates</Link>
+        </div>
+
+        <div className="panel no-print" style={{ marginBottom: 20 }}>
+          <h2>Print</h2>
+          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+            {['card', 'certificate', 'sticker'].map((k) => (
+              <label key={k} style={{ display: 'flex', gap: 7, alignItems: 'center', fontWeight: 600, textTransform: 'capitalize' }}>
+                <input type="checkbox" checked={printOpts[k]} onChange={(e) => setPrintOpts({ ...printOpts, [k]: e.target.checked })} />
+                Print {k}
+              </label>
+            ))}
+            <button className="btn" type="button" disabled={!printOpts.card && !printOpts.certificate && !printOpts.sticker} onClick={() => doPrint('selected')}>Print selected</button>
+          </div>
+          <h2 style={{ marginTop: 18 }}>Sticker number</h2>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <input aria-label="Sticker number" value={stickerDraft === null ? (rec.stickerNo || '') : stickerDraft}
+              onChange={(e) => setStickerDraft(e.target.value)} placeholder="e.g. STK-2000000"
+              style={{ padding: '10px 12px', borderRadius: 8, minWidth: 220 }} />
+            <button className="btn ghost" type="button" onClick={() => {
+              const v = (stickerDraft === null ? rec.stickerNo : stickerDraft || '').trim();
+              updateRecord(rec.id, { stickerNo: v }).then(() => { setMsg('Sticker number saved: ' + (v || '—')); setStickerDraft(null); refresh(); });
+            }}>Save sticker number</button>
+          </div>
+          <p className="lead" style={{ marginTop: 8 }}>Sticker number is a verification lookup key only — it never shows in the verification result.</p>
         </div>
 
         <div className="panel no-print" style={{ marginBottom: 20 }}>
@@ -133,7 +161,7 @@ export default function RecordPage() {
           {msg && <p style={{ marginTop: 10 }}>{msg}</p>}
         </div>
 
-        {view === 'card'
+        {view === 'sticker' ? <StickerView rec={rec} /> : view === 'card'
           ? (isWelder(rec) ? <WelderCardView rec={rec} /> : <CardView rec={rec} />)
           : (isWelder(rec) ? <WelderCertificateView rec={rec} /> : <CertificateView rec={rec} />)}
         {view === 'card' && (
@@ -151,7 +179,14 @@ export default function RecordPage() {
 
       {printTarget && (
         <div className="print-only">
-          {printTarget === 'card' ? <CardPrint rec={rec} /> : <CertificateView rec={rec} />}
+          {printTarget === 'card' ? <CardPrint rec={rec} />
+            : printTarget === 'certificate' ? <CertificateView rec={rec} />
+            : printTarget === 'sticker' ? <StickerView rec={rec} />
+            : (<>
+                {printTarget.card && <CardPrint rec={rec} />}
+                {printTarget.certificate && <CertificateView rec={rec} />}
+                {printTarget.sticker && <StickerView rec={rec} />}
+              </>)}
         </div>
       )}
     </div>

@@ -45,7 +45,7 @@ const SECTIONS = [
   { label: 'Certificates', icon: 'award', color: '#0e8a6d', href: '/dashboard/ceo/certificates', items: [
     ['All certificates', '/dashboard/ceo/certificates'], ['Generate certificate', '/dashboard/ceo/generate'],
     ['Certificate review', '/dashboard/certificates'], ['Issue cards', '/dashboard/cards'],
-    ['Welder cards', '/dashboard/welder-cards'], ['Sticker stock', '/dashboard/ceo/stickers'],
+    ['Welder cards', '/dashboard/welder-cards'], ['Sticker register', '/dashboard/ceo/stickers'], ['Sticker stock', '/dashboard/ceo/stickers#stock'],
     ['Expired inspections', '/dashboard/expired'], ['Import Cards data', '/dashboard/import'],
     ['Search records', '/dashboard/search'], ['Verify a certificate', '/verification'],
   ] },

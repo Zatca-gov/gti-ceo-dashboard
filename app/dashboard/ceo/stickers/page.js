@@ -4,7 +4,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { loadRecords, isExpired } from '../../../../lib/dashboard/store';
+import { loadRecords, updateRecord, isExpired } from '../../../../lib/dashboard/store';
 
 function statusOf(rec) {
   return isExpired(rec) ? 'Expired' : 'Valid';
@@ -12,15 +12,29 @@ function statusOf(rec) {
 
 export default function CeoStickers() {
   const [records, setRecords] = useState(null);
+  const [q, setQ] = useState('');
+  const [drafts, setDrafts] = useState({});
+  const [msg, setMsg] = useState('');
 
-  useEffect(() => {
-    loadRecords().then((recs) => setRecords(recs || [])).catch(() => setRecords([]));
-  }, []);
+  function refresh() { loadRecords().then((recs) => setRecords(recs || [])).catch(() => setRecords([])); }
+  useEffect(refresh, []);
+  function saveSticker(rec) {
+    const v = (drafts[rec.id] ?? rec.stickerNo ?? '').trim();
+    updateRecord(rec.id, { stickerNo: v }).then(() => { setMsg('Saved sticker number for ' + rec.name + ': ' + (v || '—')); refresh(); });
+  }
+  const stickerCell = (rec) => (
+    <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+      <input aria-label={'Sticker number for ' + rec.name} value={drafts[rec.id] ?? rec.stickerNo ?? ''}
+        onChange={(e) => setDrafts({ ...drafts, [rec.id]: e.target.value })} placeholder="STK-…"
+        style={{ padding: '7px 9px', borderRadius: 7, width: 150 }} />
+      <button type="button" className="ceo-btn small" onClick={() => saveSticker(rec)}>Save</button>
+    </span>
+  );
 
   if (records === null) {
     return (
       <div className="ceo-page">
-        <h1>Sticker stock</h1>
+        <h1>Sticker register &amp; stock</h1>
         <p className="ceo-note">Loading sticker numbers…</p>
       </div>
     );
@@ -39,20 +53,29 @@ export default function CeoStickers() {
   const missing = records.filter((r) => !(r.stickerNo || '').trim());
   const duplicates = Object.entries(bySticker).filter(([, list]) => list.length > 1);
   const duplicateRecords = duplicates.reduce((a, [, list]) => a + list.length, 0);
+  const query = q.trim().toLowerCase();
   const rows = Object.entries(bySticker)
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .flatMap(([sticker, list]) => list.map((r) => ({ sticker, rec: r, dup: list.length > 1 })));
+    .flatMap(([sticker, list]) => list.map((r) => ({ sticker, rec: r, dup: list.length > 1 })))
+    .filter(({ sticker, rec }) => !query || [sticker, rec.name, rec.trade, rec.city].join(' ').toLowerCase().includes(query));
 
   return (
     <div className="ceo-page">
-      <h1>Sticker stock</h1>
-      <p className="ceo-note">Sticker numbers come from the records themselves — there is no separate stock list in GTI.</p>
+      <h1>Sticker register &amp; stock</h1>
+      <p className="ceo-note">Every sticker number on a GTI record, editable here. Sticker number is a verification lookup key only — it never shows in the verification result.</p>
 
       <div className="ceo-cards">
         <div className="ceo-card hero"><span>Sticker numbers issued</span><b>{issued}</b><span>different numbers</span></div>
         <div className="ceo-card"><span>On records</span><b>{withSticker}</b><span>records have a number</span></div>
         <div className="ceo-card"><span>Missing</span><b>{missing.length}</b><span>records without a number</span></div>
         <div className="ceo-card"><span>Duplicates</span><b>{duplicateRecords}</b><span>records sharing a number</span></div>
+      </div>
+
+      <div className="ceo-panel">
+        <label>Search sticker register
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sticker no., name, trade or city" />
+        </label>
+        {msg && <p className="ceo-note">{msg}</p>}
       </div>
 
       {duplicates.length > 0 && (
@@ -82,7 +105,7 @@ export default function CeoStickers() {
             <tbody>
               {rows.map(({ sticker, rec, dup }) => (
                 <tr key={rec.id}>
-                  <td>{sticker}{dup && <span className="ceo-badge">Duplicate</span>}</td>
+                  <td>{stickerCell(rec)}{dup && <span className="ceo-badge">Duplicate</span>}</td>
                   <td><Link href={'/dashboard/records/' + rec.id}>{rec.name}</Link></td>
                   <td>{rec.trade}</td>
                   <td>{rec.city || '—'}</td>
@@ -98,13 +121,14 @@ export default function CeoStickers() {
         <div className="ceo-panel">
           <h2>Records missing a sticker number</h2>
           <table className="ceo-table">
-            <thead><tr><th>Name</th><th>Trade</th><th>City</th></tr></thead>
+            <thead><tr><th>Name</th><th>Trade</th><th>City</th><th>Sticker no.</th></tr></thead>
             <tbody>
               {missing.map((r) => (
                 <tr key={r.id}>
                   <td><Link href={'/dashboard/records/' + r.id}>{r.name}</Link></td>
                   <td>{r.trade}</td>
                   <td>{r.city || '—'}</td>
+                  <td>{stickerCell(r)}</td>
                 </tr>
               ))}
             </tbody>

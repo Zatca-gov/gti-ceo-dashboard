@@ -458,3 +458,33 @@ export function WelderCertificateView({ rec }) {
     />
   );
 }
+
+// GTI sticker — like the IES certificate sticker, GTI navy/gold style.
+// Shows cert no, name, trade, expiry and QR to verification. The sticker
+// number itself is a lookup key only and is NOT printed in the result.
+export function StickerView({ rec }) {
+  return (
+    <div className="gti-sticker">
+      <div className="gti-sticker-head">
+        <img src="/card-logos/gti-shield.png" alt="GTI shield" />
+        <div>
+          <b>GULF TECHNICAL INSPECTION</b>
+          <span>Certificate Sticker</span>
+        </div>
+      </div>
+      <div className="gti-sticker-body">
+        <div className="gti-sticker-fields">
+          <div><span>Name</span><b>{rec.name || '—'}</b></div>
+          <div><span>Trade</span><b>{rec.trade || '—'}</b></div>
+          <div><span>Certificate No.</span><b>{rec.certNo || '—'}</b></div>
+          <div><span>Expiry Date</span><b>{rec.expiryDate ? fmtDate(rec.expiryDate) : '—'}</b></div>
+        </div>
+        <div className="gti-sticker-qr">
+          <Qr text={verificationUrl(rec)} size={110} />
+          <span>Scan to verify</span>
+        </div>
+      </div>
+      <div className="gti-sticker-foot">Verify at gulftechnicalinspection.com/verification</div>
+    </div>
+  );
+}
