@@ -1036,27 +1036,44 @@
 .gti-sticker-foot{background:#f7f1df;color:#0f2a44;font-size:11.5px;font-weight:700;text-align:center;padding:8px}
 @media print{.gti-sticker{width:100mm}}
 
-/* IES notifications */
+/* IES notifications — polished */
+@keyframes ceoNotifIn{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
 .dash-scope .ceo-notif-wrap{position:relative;display:inline-flex}
-.dash-scope .ceo-notif-bell{position:relative;background:none;border:0;cursor:pointer;color:#fff;padding:6px}
-.dash-scope .ceo-notif-badge{position:absolute;top:-4px;right:-6px;background:#d92d20;color:#fff;border-radius:999px;min-width:18px;height:18px;padding:0 5px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
-.dash-scope .ceo-notif-panel{position:absolute;top:calc(100% + 12px);right:-70px;width:400px;max-width:92vw;background:#fff;color:#1c2b26;border:1px solid #e3e0d5;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.25);z-index:200;display:block;overflow:hidden;text-align:left}
-.dash-scope .ceo-notif-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 10px}
-.dash-scope .ceo-notif-head strong{font-size:17px}
-.dash-scope .ceo-notif-head button{background:none;border:0;color:#14532d;font-weight:700;cursor:pointer;font:inherit;font-size:13.5px;margin-left:14px}
-.dash-scope .ceo-notif-pills{display:flex;gap:8px;padding:4px 18px 12px;border-bottom:1px solid #eeece1}
-.dash-scope .ceo-notif-pills button{background:#fff;border:1px solid #d8d5c8;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-weight:600;color:#33473e}
-.dash-scope .ceo-notif-pills button.active{border-color:#14532d;color:#14532d}
-.dash-scope .ceo-notif-pills em{font-style:normal;background:#d92d20;color:#fff;border-radius:999px;padding:1px 7px;font-size:11.5px;font-weight:800;margin-left:5px}
-.dash-scope .ceo-notif-list{display:block;max-height:430px;overflow-y:auto}
-.dash-scope .ceo-notif-item{display:flex;gap:13px;padding:14px 18px;border-bottom:1px solid #f0eee3;text-decoration:none;color:#1c2b26 !important}
-.dash-scope .ceo-notif-item:hover{background:#f7f9f4}
-.dash-scope .ceo-notif-item.read{opacity:.55}
-.dash-scope .ceo-notif-item strong{display:block;font-size:14.5px;line-height:1.35}
-.dash-scope .ceo-notif-item small{display:block;color:#52655b;font-size:13px;line-height:1.45;margin-top:2px}
-.dash-scope .ceo-notif-time{color:#8a968f !important}
-.dash-scope .ceo-notif-icon{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#eef3ec;color:#14532d;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
-.dash-scope .ceo-notif-empty{display:block;padding:22px;color:#68766f}
+.dash-scope .ceo-notif-bell{position:relative;background:none;border:0;cursor:pointer;color:#fff;padding:6px;border-radius:50%;transition:background .18s,transform .18s}
+.dash-scope .ceo-notif-bell:hover{background:rgba(255,255,255,.14);transform:translateY(-1px)}
+.dash-scope .ceo-notif-badge{position:absolute;top:-5px;right:-7px;background:linear-gradient(135deg,#f04438,#d92d20);color:#fff;border:2px solid rgba(255,255,255,.9);border-radius:999px;min-width:19px;height:19px;padding:0 5px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(217,45,32,.4)}
+.dash-scope .ceo-notif-panel{position:absolute;top:calc(100% + 14px);right:-70px;width:420px;max-width:calc(100vw - 24px);background:#fff;color:#1c2b26;border:1px solid rgba(20,83,45,.12);border-radius:16px;box-shadow:0 24px 60px rgba(15,42,30,.22),0 4px 16px rgba(15,42,30,.10);z-index:200;display:block;overflow:hidden;text-align:left;animation:ceoNotifIn .22s cubic-bezier(.2,.9,.3,1.2);transform-origin:top right}
+.dash-scope .ceo-notif-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px 14px;background:linear-gradient(120deg,#14532d,#1b6b3a 55%,#0e8a7b);color:#fff}
+.dash-scope .ceo-notif-title strong{display:block;font-size:17.5px;letter-spacing:-.01em;line-height:1.2}
+.dash-scope .ceo-notif-title small{display:block;font-size:12.5px;color:rgba(255,255,255,.78);margin-top:2px}
+.dash-scope .ceo-notif-head button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 12px;color:#fff;font-weight:700;cursor:pointer;font:inherit;font-size:12.5px;margin-left:8px;transition:background .18s,transform .18s;white-space:nowrap}
+.dash-scope .ceo-notif-head button:hover{background:rgba(255,255,255,.26);transform:translateY(-1px)}
+.dash-scope .ceo-notif-pills{display:flex;gap:8px;padding:14px 20px 12px;border-bottom:1px solid #eeece1;background:#fbfaf5}
+.dash-scope .ceo-notif-pills button{background:#fff;border:1px solid #ddd9ca;border-radius:999px;padding:7px 15px;cursor:pointer;font:inherit;font-size:13.5px;font-weight:650;color:#33473e;transition:all .18s}
+.dash-scope .ceo-notif-pills button:hover{border-color:#14532d;color:#14532d;transform:translateY(-1px)}
+.dash-scope .ceo-notif-pills button.active{background:#14532d;border-color:#14532d;color:#fff;box-shadow:0 6px 14px rgba(20,83,45,.28)}
+.dash-scope .ceo-notif-pills em{font-style:normal;background:#d92d20;color:#fff;border-radius:999px;padding:1px 7px;font-size:11.5px;font-weight:800;margin-left:6px}
+.dash-scope .ceo-notif-pills button.active em{background:rgba(255,255,255,.24)}
+.dash-scope .ceo-notif-list{display:block;max-height:440px;overflow-y:auto;scrollbar-width:thin;padding:6px 8px 10px}
+.dash-scope .ceo-notif-item{display:flex;gap:13px;align-items:flex-start;padding:13px 12px;border-radius:12px;text-decoration:none;color:#1c2b26 !important;background:rgba(20,83,45,.045);margin-top:6px;transition:background .18s,transform .18s,box-shadow .18s}
+.dash-scope .ceo-notif-item:hover{background:#f2f7ee;transform:translateY(-1px);box-shadow:0 8px 20px rgba(15,42,30,.09)}
+.dash-scope .ceo-notif-item.read{opacity:.58;background:transparent}
+.dash-scope .ceo-notif-item.read:hover{opacity:.85}
+.dash-scope .ceo-notif-body{flex:1;min-width:0}
+.dash-scope .ceo-notif-item strong{display:block;font-size:14.5px;line-height:1.35;letter-spacing:-.005em}
+.dash-scope .ceo-notif-item small{display:block;color:#52655b;font-size:13px;line-height:1.5;margin-top:2px;overflow-wrap:anywhere}
+.dash-scope .ceo-notif-time{color:#93a29a !important;font-size:12px !important;margin-top:4px !important}
+.dash-scope .ceo-notif-icon{flex-shrink:0;width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 5px 12px rgba(15,42,30,.12)}
+.dash-scope .ceo-notif-icon.summary{background:linear-gradient(135deg,#fef3c7,#fde68a);color:#b45309}
+.dash-scope .ceo-notif-icon.payment{background:linear-gradient(135deg,#dcfce7,#bbf7d0);color:#15803d}
+.dash-scope .ceo-notif-icon.expiry{background:linear-gradient(135deg,#fee2e2,#fecaca);color:#b91c1c}
+.dash-scope .ceo-notif-icon.record{background:linear-gradient(135deg,#dbeafe,#bfdbfe);color:#1d4ed8}
+.dash-scope .ceo-notif-dot{flex-shrink:0;width:9px;height:9px;border-radius:50%;background:#d92d20;margin-top:6px;box-shadow:0 0 0 3px rgba(217,45,32,.16)}
+.dash-scope .ceo-notif-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:36px 22px;color:#68766f;text-align:center}
+.dash-scope .ceo-notif-empty-icon{width:46px;height:46px;border-radius:50%;background:#dcfce7;color:#15803d;display:inline-flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;margin-bottom:6px}
+.dash-scope .ceo-notif-empty strong{color:#33473e;font-size:15px}
+.dash-scope .ceo-notif-empty small{font-size:13px}
+@media (max-width:640px){.dash-scope .ceo-notif-panel{position:fixed;top:64px;right:12px;left:12px;width:auto}.dash-scope .ceo-notif-head{padding:16px}.dash-scope .ceo-notif-pills{padding:12px 16px 10px;overflow-x:auto}.dash-scope .ceo-notif-list{max-height:62vh}}
 .dash-scope .ceo-theme-toggle{background:none;border:0;cursor:pointer;color:#fff;padding:6px;font-size:17px;line-height:1}
 
 /* Dark theme (previous navy) */
@@ -1073,12 +1090,16 @@ html[data-theme="dark"] .dash-scope .shell input,html[data-theme="dark"] .dash-s
 html[data-theme="dark"] .dash-scope .ceo-topbar-search input{background:transparent;border:0;color:#fff}
 html[data-theme="dark"] .dash-scope h1,html[data-theme="dark"] .dash-scope h2,html[data-theme="dark"] .dash-scope .person-name,html[data-theme="dark"] .dash-scope .cell-company,html[data-theme="dark"] .dash-scope .login-title{color:#f4f8fb}
 html[data-theme="dark"] .dash-scope .lead,html[data-theme="dark"] .dash-scope .person-sub,html[data-theme="dark"] .dash-scope .login-note{color:#93a3b3}
-html[data-theme="dark"] .dash-scope .ceo-notif-panel{background:#131e2e;color:#e8eef4;border-color:#263a52}
-html[data-theme="dark"] .dash-scope .ceo-notif-item{color:#e8eef4 !important;border-bottom-color:#22344c}
+html[data-theme="dark"] .dash-scope .ceo-notif-panel{background:#131e2e;color:#e8eef4;border-color:#263a52;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+html[data-theme="dark"] .dash-scope .ceo-notif-head{background:linear-gradient(120deg,#0f2a44,#14532d 60%,#0e6b5e)}
+html[data-theme="dark"] .dash-scope .ceo-notif-item{color:#e8eef4 !important;background:rgba(125,211,200,.07)}
 html[data-theme="dark"] .dash-scope .ceo-notif-item:hover{background:#182740}
+html[data-theme="dark"] .dash-scope .ceo-notif-item.read{background:transparent}
 html[data-theme="dark"] .dash-scope .ceo-notif-item small{color:#a9bccd}
-html[data-theme="dark"] .dash-scope .ceo-notif-pills{border-bottom-color:#22344c}
-html[data-theme="dark"] .dash-scope .ceo-notif-pills button{background:#0f1a2a;border-color:#2c425e;color:#c9d4df}
-html[data-theme="dark"] .dash-scope .ceo-notif-head button{color:#7dd3c8}
+html[data-theme="dark"] .dash-scope .ceo-notif-time{color:#71879c !important}
+html[data-theme="dark"] .dash-scope .ceo-notif-pills{border-bottom-color:#22344c;background:#0f1a2a}
+html[data-theme="dark"] .dash-scope .ceo-notif-pills button{background:#131e2e;border-color:#2c425e;color:#c9d4df}
+html[data-theme="dark"] .dash-scope .ceo-notif-pills button.active{background:#1b6b3a;border-color:#1b6b3a;color:#fff}
+html[data-theme="dark"] .dash-scope .ceo-notif-empty strong{color:#e8eef4}
 html[data-theme="dark"] .dash-scope .login-wrap{background:#0b1220}
 @media print{html[data-theme="dark"] .dash-scope,html[data-theme="dark"] .dash-scope .shell{background:#fff !important;color:#000}.dash-scope .ceo-notif-panel{display:none !important}}

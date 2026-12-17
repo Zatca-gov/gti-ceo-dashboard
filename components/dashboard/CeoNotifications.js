@@ -43,38 +43,38 @@ export default function CeoNotifications() {
       const chase = quotes.filter((q) => q.status === 'Sent' || q.status === 'Draft').length;
       const missingStickers = records.filter((r) => !(r.stickerNo || '').trim()).length;
       const list = [{
-        id: 'summary-' + today, cat: 'other', icon: '☀',
+        id: 'summary-' + today, cat: 'other', kind: 'summary', icon: '☀',
         title: "Good morning — today's summary",
         detail: `Yesterday: ${issued(yesterday)} certificates, ${collected.toFixed(2)} SAR collected · Today: ${issued(today)} certificates, ${chase} quotation${chase === 1 ? '' : 's'} to chase${missingStickers ? `, stickers missing on ${missingStickers}` : ''}`,
         time: today + ' 05:07', href: '/dashboard/ceo',
       }];
       records.filter((r) => r.expiryDate && r.expiryDate.slice(0, 10) < today).slice(0, 10).forEach((r) => list.push({
-        id: 'expired-' + r.id, cat: 'other', icon: '!',
+        id: 'expired-' + r.id, cat: 'other', kind: 'expiry', icon: '!',
         title: `Certificate expired — ${r.name || r.certNo || 'record'}`,
         detail: `${r.certNo || ''} expired ${r.expiryDate.slice(0, 10)}`,
         time: r.expiryDate.slice(0, 10), href: '/dashboard/expired',
       }));
       records.filter((r) => r.expiryDate && r.expiryDate.slice(0, 10) >= today && r.expiryDate.slice(0, 10) <= in30).slice(0, 10).forEach((r) => list.push({
-        id: 'expiring-' + r.id, cat: 'other', icon: '◷',
+        id: 'expiring-' + r.id, cat: 'other', kind: 'expiry', icon: '◷',
         title: `Expiring soon — ${r.name || r.certNo || 'record'}`,
         detail: `${r.certNo || ''} expires ${r.expiryDate.slice(0, 10)}`,
         time: r.expiryDate.slice(0, 10), href: '/dashboard/expired',
       }));
       invoices.filter((i) => i.status === 'Overdue' || (i.status === 'Sent' && i.dueDate && i.dueDate < today)).forEach((i) => list.push({
-        id: 'invoice-' + i.id, cat: 'payments', icon: '◉',
+        id: 'invoice-' + i.id, cat: 'payments', kind: 'payment', icon: '◉',
         title: `Invoice overdue — ${i.client || i.title || 'client'}`,
         detail: `SAR ${(Number(i.amount) || 0).toLocaleString()}${i.dueDate ? ' due ' + i.dueDate : ''}`,
         time: stamp(i.dueDate || i.date || i.createdAt), href: '/dashboard/ceo/invoices',
       }));
       payments.filter((p) => p.status === 'Pending').forEach((p) => list.push({
-        id: 'payment-' + p.id, cat: 'payments', icon: '◉',
+        id: 'payment-' + p.id, cat: 'payments', kind: 'payment', icon: '◉',
         title: `Payment pending — ${p.client || p.title || 'client'}`,
         detail: `SAR ${(Number(p.amount) || 0).toLocaleString()}`,
         time: stamp(p.date || p.createdAt), href: '/dashboard/ceo/payments',
       }));
       [...records].sort((a, b) => String(b.createdAt || b.issueDate || '').localeCompare(String(a.createdAt || a.issueDate || '')))
         .slice(0, 5).forEach((r) => list.push({
-          id: 'recent-' + r.id, cat: 'other', icon: '✓',
+          id: 'recent-' + r.id, cat: 'other', kind: 'record', icon: '✓',
           title: `New certificate — ${r.name || 'record'}`,
           detail: `${r.certNo || ''}${r.trade ? ' · ' + r.trade : ''}`,
           time: stamp(r.createdAt || r.issueDate), href: '/dashboard/cards',
@@ -116,7 +116,7 @@ export default function CeoNotifications() {
       {open && (
         <span className="ceo-notif-panel">
           <span className="ceo-notif-head">
-            <strong>Notifications</strong>
+            <span className="ceo-notif-title"><strong>Notifications</strong><small>{unread > 0 ? unread + ' unread' : 'All caught up'}</small></span>
             <span>
               <button type="button" onClick={enablePush}>{pushState === 'granted' ? 'Push on' : 'Enable push'}</button>
               <button type="button" onClick={markRead}>Mark read</button>
@@ -130,15 +130,16 @@ export default function CeoNotifications() {
             ))}
           </span>
           <span className="ceo-notif-list">
-            {shown.length === 0 && <span className="ceo-notif-empty">No notifications.</span>}
+            {shown.length === 0 && <span className="ceo-notif-empty"><span className="ceo-notif-empty-icon">✓</span><strong>All caught up</strong><small>No notifications here right now.</small></span>}
             {shown.map((i) => (
               <Link key={i.id} href={i.href} className={'ceo-notif-item' + (read.includes(i.id) ? ' read' : '')} onClick={() => setOpen(false)}>
-                <span className="ceo-notif-icon">{i.icon}</span>
-                <span>
+                <span className={'ceo-notif-icon ' + (i.kind || 'record')}>{i.icon}</span>
+                <span className="ceo-notif-body">
                   <strong>{i.title}</strong>
                   <small>{i.detail}</small>
                   <small className="ceo-notif-time">{i.time}</small>
                 </span>
+                {!read.includes(i.id) && <span className="ceo-notif-dot" aria-label="Unread" />}
               </Link>
             ))}
           </span>
