@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import CeoNotifications from './CeoNotifications';
 
 // Teal top bar, style copied from Sameer's IES screenshot — GTI name and
 // real GTI pages only. Shown on every CEO dashboard page.
@@ -32,6 +33,18 @@ export default function CeoTopbar() {
   const pathname = usePathname() || '';
   const router = useRouter();
   const [q, setQ] = useState('');
+  const [theme, setTheme] = useState('light');
+  useEffect(() => {
+    const saved = localStorage.getItem('gti-theme') === 'dark' ? 'dark' : 'light';
+    setTheme(saved);
+    document.documentElement.dataset.theme = saved;
+  }, []);
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('gti-theme', next); } catch {}
+  };
   const title = (TITLES.find(([p]) => pathname === p || pathname.startsWith(p + '/')) || [])[1] || 'Dashboard';
   return (
     <header className="ceo-topbar">
@@ -43,9 +56,7 @@ export default function CeoTopbar() {
       </div>
       <div className="ceo-topbar-right">
         <Link href="/dashboard/ceo/generate" className="ceo-topbar-new">+ New</Link>
-        <Link href="/dashboard/expired" className="ceo-topbar-icon" aria-label="Expired inspections" title="Expired inspections">
-          <TIcon d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20a2 2 0 0 0 4 0" />
-        </Link>
+        <CeoNotifications />
         <form
           className="ceo-topbar-search"
           onSubmit={(e) => { e.preventDefault(); router.push('/dashboard/search' + (q.trim() ? '?q=' + encodeURIComponent(q.trim()) : '')); }}
@@ -60,6 +71,7 @@ export default function CeoTopbar() {
         <Link href="/dashboard/ceo/settings" className="ceo-topbar-icon" aria-label="Settings" title="Settings">
           <TIcon d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2 2M16.5 16.5l2 2M18.5 5.5l-2 2M7.5 16.5l-2 2" />
         </Link>
+        <button type="button" className="ceo-theme-toggle" onClick={toggleTheme} aria-label="Toggle dark and light mode" title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? '☀' : '☾'}</button>
         <span className="ceo-topbar-avatar" title="Mehtab (CEO)">M</span>
       </div>
     </header>
