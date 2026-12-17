@@ -95,14 +95,14 @@ async function DashboardShell({ children }) {
         <div className="shell">
           <aside className="sidebar">
             <div className="brand">
-              <img src="/card-logos/gti-shield-white.png" alt="GTI shield" className="brand-logo brand-logo-shield" />
+              <img src="/card-logos/gti-shield.png" alt="GTI shield" className="brand-logo brand-logo-shield" />
             </div>
             <nav>
               {GROUPS.map((g, i) => (
                 <div key={i} className="nav-group">
                   {g.label && <div className="nav-group-label">{g.label}</div>}
                   {g.links.map((n) => (
-                    <Link key={n.href} href={n.href} className={'nav-link' + (n.href === '/dashboard/todos' ? ' nav-todo' : '')}>
+                    <Link key={n.href} href={n.href} className={'nav-link' + (n.href === '/dashboard/todos' ? ' nav-todo' : '') + (pathname === n.href || (n.href !== '/dashboard' && pathname.startsWith(n.href + '/')) ? ' active' : '')}>
                       {n.href === '/dashboard/todos' && <span className="nav-todo-check">✓</span>}
                       {n.label}
                     </Link>

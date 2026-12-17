@@ -122,7 +122,7 @@ export default function CeoSidebar({ pathname = '', signedIn = false }) {
   return (
     <aside className={'ceo-sidebar' + (collapsed ? ' collapsed' : '') + (mobileOpen ? ' mobile-open' : '')}>
       <div className="ceo-side-top">
-        <img className="ceo-side-shield" src="/card-logos/gti-shield-white.png" alt="GTI shield" />
+        <img className="ceo-side-shield" src="/card-logos/gti-shield.png" alt="GTI shield" />
         <button type="button" className="ceo-collapse-btn" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           onClick={() => { setCollapsed(!collapsed); setMobileOpen(!mobileOpen); }}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

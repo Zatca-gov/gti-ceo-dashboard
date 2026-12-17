@@ -41,6 +41,8 @@ export default function CeoDashboard() {
   const [ask, setAsk] = useState('');
   const [loadError, setLoadError] = useState(false);
   const [money, setMoney] = useState(null);
+  const [invoices, setInvoices] = useState([]);
+  const [showMoney, setShowMoney] = useState(false);
 
   function refresh() {
     Promise.all([loadRecords(), loadTodos().catch(() => [])])
@@ -51,7 +53,7 @@ export default function CeoDashboard() {
   useEffect(refresh, []);
   useEffect(() => {
     Promise.all([loadBilling('invoices'), loadBilling('payments')])
-      .then(([inv, pay]) => setMoney(billingTotals(inv, pay)))
+      .then(([inv, pay]) => { setMoney(billingTotals(inv, pay)); setInvoices(inv || []); })
       .catch(() => setMoney(null));
   }, []);
   useEffect(() => {
@@ -170,6 +172,9 @@ export default function CeoDashboard() {
   const people = Object.values(byPerson).sort((a, b) => (b.monthCards - a.monthCards) || a.name.localeCompare(b.name));
 
   const dateLine = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+  const fmtMoney = (n) => (showMoney ? fmtSAR(n) : '•••••• SAR');
+  const debtors = invoices.filter((x) => x.status === 'Sent' || x.status === 'Overdue')
+    .sort((a, b) => (a.dueDate || a.date || '').localeCompare(b.dueDate || b.date || '')).slice(0, 6);
   const attention = [
     { n: todayCards, label: 'New cards today', href: '/dashboard/ceo/orders', tone: 'ok' },
     { n: expired.length, label: 'Expired cards', href: '/dashboard/expired', tone: 'bad' },
@@ -192,14 +197,6 @@ export default function CeoDashboard() {
 
   return (
     <div className="ceo-page">
-      <div className="ceo-topbar">
-        <div><strong>GTI · Dashboard</strong><span>Chief executive — overview</span></div>
-        <div className="ceo-top-links">
-          <Link href="/dashboard">Employee view</Link>
-          <a href="/dashboard/api/logout">Sign out</a>
-        </div>
-      </div>
-
       <div className="ceo-greet">
         <div>
           <h1>{greeting()}, Mehtab</h1>
@@ -210,8 +207,10 @@ export default function CeoDashboard() {
             <option value="month">This month</option>
             <option value="all">All time</option>
           </select>
+          <button type="button" className="ceo-btn ghost" onClick={() => setShowMoney(!showMoney)}>{showMoney ? 'Hide amounts' : 'Show amounts'}</button>
           <button type="button" className="ceo-btn ghost" onClick={refresh}>Refresh</button>
           <a href="#by-employee">By employee</a>
+          <Link href="/dashboard">Employee view</Link>
         </div>
       </div>
       {loadError && <p className="ceo-note">Could not reach the saved data — showing an empty dashboard. Check your connection and refresh.</p>}
@@ -234,10 +233,10 @@ export default function CeoDashboard() {
       </div>
 
       <div className="ceo-cards">
-        <div className="ceo-card hero"><span>Revenue (billed)</span><b>{money ? fmtSAR(money.billed) : '—'}</b><span>issued invoices</span></div>
-        <div className="ceo-card"><span>Received</span><b>{money ? fmtSAR(money.received) : '—'}</b><span>payments received</span></div>
-        <div className="ceo-card"><span>Pending</span><b>{money ? fmtSAR(money.pending) : '—'}</b><span>billed, not yet paid</span></div>
-        <div className="ceo-card"><span>Overdue</span><b>{money ? fmtSAR(money.overdue) : '—'}</b><span>past due date</span></div>
+        <div className="ceo-card hero"><span>Revenue (billed)</span><b>{money ? fmtMoney(money.billed) : '—'}</b><span>issued invoices</span></div>
+        <div className="ceo-card"><span>Received</span><b>{money ? fmtMoney(money.received) : '—'}</b><span>payments received</span></div>
+        <div className="ceo-card"><span>Pending</span><b>{money ? fmtMoney(money.pending) : '—'}</b><span>billed, not yet paid</span></div>
+        <div className="ceo-card"><span>Overdue</span><b>{money ? fmtMoney(money.overdue) : '—'}</b><span>past due date</span></div>
         <div className="ceo-card"><span>Processed</span><b>{total}</b><span>completed records</span></div>
       </div>
       <div className="ceo-cards">
@@ -248,6 +247,21 @@ export default function CeoDashboard() {
         <div className="ceo-card"><span>Valid</span><b>{valid}</b><span>not expired</span></div>
         <div className="ceo-card"><span>Expiring in 30 days</span><b>{expiringSoon.length}</b><span>need renewal soon</span></div>
         <div className="ceo-card"><span>Expired</span><b>{expired.length}</b><span>past expiry date</span></div>
+      </div>
+
+      <div className="ceo-panel">
+        <h2>Who owes us</h2>
+        {debtors.length === 0 && <p className="ceo-note">No unpaid invoices recorded. <Link href="/dashboard/ceo/invoices">Open Invoices →</Link></p>}
+        {debtors.length > 0 && (
+          <table className="ceo-table">
+            <thead><tr><th>Client</th><th>Invoice</th><th>Amount</th><th>Due</th><th>Status</th></tr></thead>
+            <tbody>
+              {debtors.map((x) => (
+                <tr key={x.id}><td>{x.client || '—'}</td><td>{x.title || '—'}</td><td>{fmtMoney(x.amount)}</td><td>{x.dueDate ? fmtDate(x.dueDate) : '—'}</td><td>{x.status}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       <div className="ceo-panel">

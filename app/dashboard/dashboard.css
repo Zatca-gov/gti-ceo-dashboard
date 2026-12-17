@@ -920,3 +920,103 @@
   .dash-scope .cf-submit{flex:1 1 100%}
 }
 @media print{.dash-scope .cf-head-wrap,.dash-scope .cf-tabs,.dash-scope .cf-footer{display:none!important}}
+
+/* --- IES light theme (2026-12-17): cream/white/dark-green like IES,
+   GTI data only. Overrides dark shell; print surfaces unchanged. --- */
+.dash-scope .shell, .dash-scope .ceo-scope {
+  --bg:#f7f5ef; --card:#fff; --text:#1c2b26; --muted:#68766f; --border:#e3e0d5;
+  --ceo-bg:#f7f5ef; --ceo-side:#fffdf8; --ceo-panel:#fff; --ceo-panel2:#f1efe6;
+  --ceo-border:#e3e0d5; --ceo-text:#1c2b26; --ceo-muted:#68766f;
+  --ceo-accent:#14532d; --ceo-accent2:#1b6b3c;
+  background:#f7f5ef; color:#1c2b26;
+}
+.dash-scope .shell .main, .dash-scope .ceo-main { color:#1c2b26; }
+.dash-scope .shell h1, .dash-scope .ceo-page h1, .dash-scope .ceo-panel h2,
+.dash-scope .shell .panel h2, .dash-scope .shell .stat b { color:#17352a; }
+.dash-scope .shell .lead, .dash-scope .ceo-note, .dash-scope .shell .panel-note,
+.dash-scope .shell .stat span, .dash-scope .shell .empty-state { color:#68766f; }
+.dash-scope .shell .sidebar, .dash-scope .ceo-sidebar {
+  background:#fffdf8; border-right:1px solid #e3e0d5; color:#1c2b26;
+}
+.dash-scope .shell .nav-link { color:#33473e; }
+.dash-scope .shell .nav-link:hover { background:#eef3ec; color:#14532d; }
+.dash-scope .shell .nav-link.active { background:#14532d; color:#fff; }
+.dash-scope .shell .nav-group-label, .dash-scope .shell .sidebar-foot,
+.dash-scope .ceo-sidebar-foot { color:#8a958e; }
+.dash-scope .nav-link.nav-todo { background:transparent; border:0; color:#33473e; }
+.dash-scope .nav-link.nav-todo:hover { background:#eef3ec; color:#14532d; }
+.dash-scope .nav-link.nav-todo.active { background:#14532d; color:#fff; }
+.dash-scope .nav-todo-check { background:#e7f0e8; color:#14532d; }
+.dash-scope .nav-link.active .nav-todo-check { background:#fff; }
+.dash-scope .ceo-side-search { background:#fff; border-color:#e3e0d5; color:#68766f; }
+.dash-scope .ceo-side-search input { color:#1c2b26; }
+.dash-scope .ceo-side-search input::placeholder { color:#9aa69f; }
+.dash-scope .ceo-collapse-btn { background:#fff; border-color:#e3e0d5; color:#68766f; }
+.dash-scope .ceo-collapse-btn:hover { color:#14532d; border-color:#14532d; }
+.dash-scope .ceo-fav { border-bottom-color:#e3e0d5; }
+.dash-scope .ceo-fav-label { color:#8a958e; }
+.dash-scope .ceo-chip.dark { background:#e7f0e8; color:#14532d; }
+.dash-scope .ceo-fav-link, .dash-scope .ceo-section-btn { color:#263b32; }
+.dash-scope .ceo-fav-link:hover, .dash-scope .ceo-section-btn:hover { background:#eef3ec; }
+.dash-scope .ceo-fav-link.active, .dash-scope .ceo-section-btn.active { background:#e2eee3; color:#14532d; }
+.dash-scope .ceo-sub-link { color:#52655b; }
+.dash-scope .ceo-sub-link:hover { background:#eef3ec; color:#14532d; }
+.dash-scope .ceo-sub-link.active { background:#e2eee3; color:#14532d; font-weight:700; }
+.dash-scope .ceo-signout { color:#14532d; }
+.dash-scope .ceo-topbar { background:linear-gradient(90deg,#0f4023,#14532d); }
+.dash-scope .shell .panel, .dash-scope .shell .form, .dash-scope .shell .stat,
+.dash-scope .shell .table-card, .dash-scope .shell table.list,
+.dash-scope .ceo-panel, .dash-scope .ceo-card, .dash-scope .ceo-att, .dash-scope .ceo-ask,
+.dash-scope .shell .dash-home .tile, .dash-scope .shell .tile {
+  background:#fff; border:1px solid #e3e0d5; color:#1c2b26;
+  box-shadow:0 1px 3px rgba(20,60,40,.05);
+}
+.dash-scope .ceo-card.hero { background:linear-gradient(135deg,#0f4023,#1b6b3c); color:#fff; }
+.dash-scope .ceo-att:hover { background:#f4f7f1; border-color:#c9d8c9; }
+.dash-scope .shell .dash-home .tile-body b { color:#17352a; }
+.dash-scope .shell .dash-home .tile-label { color:#68766f; }
+.dash-scope .shell .dash-home .tile-more { background:#f7f8f3; color:#14532d; border-top-color:#e9e7db; }
+.dash-scope .shell .list th, .dash-scope .ceo-table th { background:#f4f2ea; color:#68766f; border-bottom-color:#e3e0d5; }
+.dash-scope .shell .list td, .dash-scope .ceo-table td { color:#263b32; border-bottom-color:#eeece1; }
+.dash-scope .shell .list tbody tr:hover, .dash-scope .ceo-table tbody tr:hover { background:#f7f9f4; }
+.dash-scope .shell a, .dash-scope .ceo-scope a { color:#14532d; }
+.dash-scope .shell .nav-link, .dash-scope .shell .tile, .dash-scope .ceo-fav-link,
+.dash-scope .ceo-sub-link, .dash-scope .ceo-topbar a { color:inherit; }
+.dash-scope .ceo-topbar a { color:#fff; }
+.dash-scope .ceo-topbar-new { color:#14532d !important; }
+.dash-scope .shell input, .dash-scope .shell select, .dash-scope .shell textarea,
+.dash-scope .ceo-scope input, .dash-scope .ceo-scope select, .dash-scope .ceo-scope textarea,
+.dash-scope .ceo-page label input, .dash-scope .ceo-page label select {
+  background:#fff; border:1px solid #d8d5c8; color:#1c2b26;
+}
+.dash-scope .ceo-topbar-search input { background:transparent; border:0; color:#fff; }
+.dash-scope .shell input::placeholder, .dash-scope .ceo-scope input::placeholder { color:#9aa69f; }
+.dash-scope .shell .btn, .dash-scope .ceo-btn { background:#14532d; border-color:#14532d; color:#fff; }
+.dash-scope .shell .btn:hover, .dash-scope .ceo-btn:hover { background:#1b6b3c; border-color:#1b6b3c; }
+.dash-scope .shell .btn.ghost, .dash-scope .ceo-btn.ghost {
+  background:#fff; color:#14532d; border:1px solid #c9d8c9;
+}
+.dash-scope .shell .btn.ghost:hover, .dash-scope .ceo-btn.ghost:hover { background:#eef3ec; }
+.dash-scope .ceo-tabs button { background:#fff; color:#52655b; border-color:#d8d5c8; }
+.dash-scope .ceo-tabs button.on { background:#14532d; color:#fff; border-color:#14532d; }
+.dash-scope .shell .period-tabs { background:#f1efe6; }
+.dash-scope .shell .period-tabs button { color:#68766f; }
+.dash-scope .shell .period-tabs button.active { background:#14532d; color:#fff; }
+.dash-scope .shell .person-name, .dash-scope .shell .cell-company { color:#17352a; }
+.dash-scope .shell .person-sub { color:#68766f; }
+.dash-scope .shell .trade-pill { background:#f4f7f1; color:#14532d; border-color:#dbe6db; }
+.dash-scope .shell .pill-valid { background:#e7f4ea; color:#14532d; }
+.dash-scope .shell .pill-expiring { background:#fdf3d7; color:#8a6d00; }
+.dash-scope .shell .pill-expired { background:#fdecea; color:#b42318; }
+.dash-scope .login-wrap { background:#f7f5ef; }
+.dash-scope .login-card { background:#fff; color:#1c2b26; border-color:#e3e0d5; border-top-color:#14532d; }
+.dash-scope .login-title { color:#17352a; }
+.dash-scope .login-sub { color:#14532d; }
+.dash-scope .login-note, .dash-scope .login-foot { color:#68766f; }
+.dash-scope .login-form label { color:#33473e; }
+.dash-scope .login-form input { background:#fff; border-color:#d8d5c8; color:#1c2b26; }
+.dash-scope .login-btn { background:#14532d; border-color:#14532d; }
+@media print {
+  .dash-scope .shell, .dash-scope .ceo-scope { background:#fff !important; }
+  .dash-scope .ceo-topbar { display:none !important; }
+}
