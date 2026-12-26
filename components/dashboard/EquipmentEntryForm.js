@@ -1,0 +1,588 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { loadCompanies, loadInspectors, loadRecords, addCompany, addInspector } from '../../lib/dashboard/store';
+import { getSession } from '../../lib/dashboard/session';
+import { EQUIPMENT_TYPE_LIST, VALIDITY_OPTIONS, typeById, typeByName, specLabelsFor, checklistFor } from '../../lib/dashboard/certificate-types';
+import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
+
+const CITIES = ['Dammam', 'Riyadh', 'Jeddah', 'Jubail', 'Neom', 'Jizan', 'RedSea'];
+const DOC_DEFAULTS = {
+  manufacturersDocumentation: 'Operational Manual',
+  operationsManualInCab: 'Available',
+  liftChartInCab: 'Available',
+  accessoriesCertificates: 'Available',
+  dailyCheckReport: 'To be maintained',
+};
+const DOC_LABELS = [
+  ['manufacturersDocumentation', "Manufacturer's documentation"],
+  ['operationsManualInCab', 'Operations manual in cab'],
+  ['liftChartInCab', 'Lift chart in cab'],
+  ['accessoriesCertificates', 'Accessories certificates'],
+  ['dailyCheckReport', 'Daily check report'],
+];
+const CHAIN_WLL = { 6: '1.12 T', 7: '1.5 T', 8: '2 T', 10: '3.15 T', 13: '5.3 T', 16: '8 T', 18: '10 T', 20: '12.5 T', 22: '15 T', 26: '21.2 T', 32: '31.5 T' };
+
+function today() { return new Date().toISOString().slice(0, 10); }
+function expiryFor(issue, validity) {
+  if (!issue) return '';
+  const [y, m, d] = issue.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  if (validity === '7 days') date.setDate(date.getDate() + 6);
+  else {
+    const months = parseInt(validity, 10) || 12;
+    const day = date.getDate();
+    date.setMonth(date.getMonth() + months);
+    if (date.getDate() < day) date.setDate(0);
+    date.setDate(date.getDate() - 1);
+  }
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+}
+function nextCertNo(records) {
+  let best = null;
+  (records || []).forEach((r) => {
+    const match = String(r.certNo || '').match(/^(.*?)(\d+)$/);
+    if (!match) return;
+    const n = parseInt(match[2], 10);
+    if (!best || n > best.n) best = { prefix: match[1], n, width: match[2].length };
+  });
+  if (!best) return 'GTI-EQ-1001';
+  return best.prefix + String(best.n + 1).padStart(best.width, '0');
+}
+function bumpCert(cert, by) {
+  const match = String(cert || '').match(/^(.*?)(\d+)$/);
+  if (!match) return cert + '-' + (by + 1);
+  return match[1] + String(parseInt(match[2], 10) + by).padStart(match[2].length, '0');
+}
+async function downscale(file, maxPx, maxChars) {
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = dataUrl;
+  });
+  let scale = Math.min(1, maxPx / Math.max(img.width, img.height));
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const out = canvas.toDataURL('image/jpeg', 0.82 - attempt * 0.08);
+    if (out.length <= maxChars || attempt === 5) return out;
+    scale *= 0.75;
+  }
+  return dataUrl;
+}
+const emptyVariant = () => ({ description: '', serial: '', idNumber: '', length: '', manufacturer: '', condition: '', type: '', capacity: '', location: '', year: '', hydrostaticDue: '', result: '' });
+const emptyMeasure = () => ({ point: '', reference: '', measured: '', error: '', result: 'Satisfactory' });
+const emptyBulk = () => ({ serial: '', idNumber: '', capacity: '', location: '', certNo: '' });
+
+export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSubmit, editing }) {
+  const startType = typeById((initial || {}).certificateTypeId) || typeById(typeId) || EQUIPMENT_TYPE_LIST[2];
+  const [type, setType] = useState(startType);
+  const [form, setForm] = useState(() => {
+    const issue = (initial || {}).issueDate || today();
+    const validity = (initial || {}).validity || startType.validity || '12 months';
+    return {
+      company: '', city: 'Dammam', priceSar: startType.priceSar, paymentStatus: 'Pending',
+      certNo: '', stickerNo: '', referenceId: '', issueDate: issue, expiryDate: expiryFor(issue, validity),
+      validity, savedModel: '', equipmentManufacturer: '', equipmentModel: '', equipmentPlateId: '',
+      equipmentSerial: '', equipmentYear: '', equipmentLocation: '', referenceStandard: startType.standard || '',
+      owner: '', ageExceeding15: 'No', previousInspection: 'N/A', capacity: '',
+      specifications: specLabelsFor(startType).map((label) => ({ label, value: '' })),
+      documentation: { ...DOC_DEFAULTS }, conclusion: 'Fit for its intended use at the time of inspection.',
+      examiner: 'Mehtab Ur Rahman', verifiedBy: '', createdBy: '', checklist: {}, checklistRemarks: {},
+      variantRows: [emptyVariant()], measurementRows: [emptyMeasure(), emptyMeasure(), emptyMeasure()],
+      nameplatePhoto: null, inspectionPhotos: [], description: startType.description,
+      ...(initial || {}),
+    };
+  });
+  const [bulk, setBulk] = useState([emptyBulk(), emptyBulk()]);
+  const [companies, setCompanies] = useState([]);
+  const [inspectors, setInspectors] = useState([]);
+  const [records, setRecords] = useState([]);
+  const [newCompany, setNewCompany] = useState('');
+  const [newInspector, setNewInspector] = useState('');
+  const [showInspector, setShowInspector] = useState(false);
+  const [lockedBy, setLockedBy] = useState(null);
+  const [errors, setErrors] = useState([]);
+  const [checked, setChecked] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [photoMsg, setPhotoMsg] = useState('');
+  const [draftMsg, setDraftMsg] = useState('');
+  const nameplateRef = useRef(null);
+  const cameraRef = useRef(null);
+  const photosRef = useRef(null);
+
+  useEffect(() => {
+    loadCompanies().then(setCompanies).catch(() => {});
+    loadInspectors().then(setInspectors).catch(() => {});
+    loadRecords({ lite: true }).then((r) => {
+      setRecords(r || []);
+      if (!editing) setForm((f) => (f.certNo ? f : { ...f, certNo: nextCertNo(r), referenceId: f.referenceId || nextCertNo(r) }));
+    }).catch(() => {});
+    getSession().then((s) => {
+      if (s && s.role === 'employee') { setLockedBy(s.name); setForm((f) => ({ ...f, createdBy: s.name })); }
+    }).catch(() => {});
+  }, [editing]);
+
+  const savedModels = useMemo(() => {
+    const seen = new Map();
+    records.filter((r) => r.certificateTypeId === type.id && (r.equipmentManufacturer || r.equipmentModel))
+      .forEach((r) => seen.set((r.equipmentManufacturer + ' ' + r.equipmentModel).trim(), r));
+    return [...seen.entries()];
+  }, [records, type.id]);
+
+  function set(key, v) { setForm((f) => ({ ...f, [key]: v })); }
+  function changeType(name) {
+    const next = typeByName(name);
+    if (!next || next.kind !== 'equipment' || editing) return;
+    setType(next);
+    setForm((f) => ({
+      ...f, priceSar: next.priceSar, validity: next.validity,
+      expiryDate: expiryFor(f.issueDate, next.validity), referenceStandard: next.standard || '',
+      specifications: specLabelsFor(next).map((label) => ({ label, value: '' })),
+      checklist: {}, checklistRemarks: {}, description: next.description, savedModel: '',
+    }));
+  }
+  function setSpec(i, key, v) {
+    setForm((f) => ({ ...f, specifications: f.specifications.map((s, j) => (j === i ? { ...s, [key]: v } : s)) }));
+  }
+  function setRow(list, i, key, v) {
+    setForm((f) => ({ ...f, [list]: f[list].map((r, j) => (j === i ? { ...r, [key]: v } : r)) }));
+  }
+  async function onNameplate(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setPhotoMsg('Please choose an image file for the nameplate.'); return; }
+    try { set('nameplatePhoto', await downscale(file, 800, 240000)); setPhotoMsg('Nameplate photo added — check the fields below before saving.'); }
+    catch { setPhotoMsg('Could not read that image.'); }
+  }
+  async function onPhotos(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    const room = 4 - (form.inspectionPhotos || []).length;
+    if (room <= 0) { setPhotoMsg('Maximum 4 inspection photos (storage limit). Remove one to add another.'); return; }
+    try {
+      const added = [];
+      for (const file of files.slice(0, room)) {
+        if (file.type.startsWith('image/')) added.push(await downscale(file, 700, 150000));
+      }
+      setForm((f) => ({ ...f, inspectionPhotos: [...(f.inspectionPhotos || []), ...added].slice(0, 4) }));
+      setPhotoMsg(added.length + ' inspection photo(s) added. Ticked photos print at the end of the certificate.');
+    } catch { setPhotoMsg('Could not read one of those images.'); }
+  }
+  function checkEntries() {
+    const errs = [];
+    const need = [['company', 'Client'], ['certNo', 'Certificate number'], ['stickerNo', 'Sticker number'],
+      ['issueDate', 'Date of inspection'], ['equipmentLocation', 'Location of inspection'], ['examiner', 'Inspected by']];
+    if (['standard', 'crane'].includes(type.family)) {
+      need.push(['equipmentManufacturer', 'Manufacturer'], ['equipmentModel', 'Model number'],
+        ['equipmentPlateId', 'ID number'], ['equipmentSerial', 'Serial number'],
+        ['equipmentYear', 'Manufacturing year'], ['referenceStandard', 'Reference standard'], ['owner', 'Owner']);
+    }
+    need.forEach(([k, label]) => { if (!String(form[k] == null ? '' : form[k]).trim()) errs.push(label + ' is required'); });
+    if (form.priceSar === '' || form.priceSar == null || Number.isNaN(Number(form.priceSar)) || Number(form.priceSar) < 0) errs.push('Price (SAR) is required — enter 0 if no price is set');
+    if (form.issueDate && new Date(form.issueDate + 'T00:00:00').getDay() === 5) errs.push('Date of inspection is a Friday — inspections are never on a Friday, check the date');
+    const filledVariant = (form.variantRows || []).some((r) => Object.values(r).some((v) => String(v || '').trim()));
+    if (['chain-sling', 'fire-extinguisher', 'register'].includes(type.family) && !filledVariant && !form.equipmentSerial) errs.push('Add at least one item row (serial / ID) for this certificate');
+    const filledMeasure = (form.measurementRows || []).some((r) => r.point || r.reference || r.measured);
+    if (type.family === 'calibration' && !filledMeasure) errs.push('Add at least one calibration measurement row');
+    const imageBytes = (form.nameplatePhoto || '').length + (form.inspectionPhotos || []).reduce((n, v) => n + v.length, 0);
+    if (imageBytes > 800000) errs.push('Photos are too large together — remove a photo');
+    setErrors(errs); setChecked(true);
+    return errs;
+  }
+  function payloadFor(overrides) {
+    const f = { ...form, ...(overrides || {}) };
+    return {
+      ...f,
+      recordType: 'equipment', certificateTypeId: type.id, certificateCategory: type.category,
+      trade: type.name, name: (type.name + ' ' + (f.equipmentSerial || f.equipmentPlateId || '')).trim(),
+      iqama: '', employeeNo: 'NA', referenceId: f.referenceId || f.certNo,
+      modelLevel: f.equipmentModel || '', priceSar: Number(f.priceSar),
+      variantRows: (f.variantRows || []).filter((r) => Object.values(r).some((v) => String(v || '').trim())),
+      measurementRows: (f.measurementRows || []).filter((r) => r.point || r.reference || r.measured),
+      createdBy: lockedBy || f.createdBy,
+    };
+  }
+  function submit(e) {
+    e.preventDefault();
+    if (saving || checkEntries().length) return;
+    setSaving(true);
+    const filledBulk = editing ? [] : bulk.filter((r) => r.serial || r.idNumber);
+    let payload;
+    if (filledBulk.length) {
+      payload = filledBulk.map((row, i) => payloadFor({
+        equipmentSerial: row.serial || form.equipmentSerial,
+        equipmentPlateId: row.idNumber || form.equipmentPlateId,
+        capacity: row.capacity || form.capacity,
+        equipmentLocation: row.location || form.equipmentLocation,
+        certNo: row.certNo || bumpCert(form.certNo, i),
+        referenceId: row.certNo || bumpCert(form.certNo, i),
+        stickerNo: i === 0 ? form.stickerNo : form.stickerNo + '-' + (i + 1),
+      }));
+    } else payload = payloadFor();
+    try {
+      const r = onSubmit(payload);
+      if (r && typeof r.then === 'function') r.catch((err) => { setSaving(false); setErrors([(err && err.message) || 'Save failed. Try again.']); });
+    } catch { setSaving(false); }
+  }
+  function saveDraft() {
+    try {
+      window.localStorage.setItem('gti-equipment-draft-' + type.id, JSON.stringify({ form, bulk }));
+      setDraftMsg('View saved on this browser.');
+    } catch { setDraftMsg('Could not save this view (photos too large for browser storage).'); }
+  }
+  function blankChecklist() {
+    const text = type.name + ' — blank checklist\n\n' + checklistFor(type).map((item, i) => (i + 1) + '. ' + item + '  [ ] Satisfactory  [ ] Unsatisfactory  [ ] N/A   Remarks: ______').join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = type.id + '-blank-checklist.txt'; a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  const checklist = checklistFor(type);
+  const variantCols = type.family === 'fire-extinguisher'
+    ? [['serial', 'Serial no.'], ['type', 'Type'], ['capacity', 'Capacity (kg/L)'], ['manufacturer', 'Manufacturer'], ['location', 'Location'], ['year', 'Year'], ['hydrostaticDue', 'Next hydrostatic test']]
+    : type.family === 'chain-sling'
+      ? [['description', 'Description'], ['serial', 'ID / serial'], ['length', 'Length'], ['manufacturer', 'Manufacturer'], ['condition', 'Condition / defects']]
+      : [['description', 'Description'], ['serial', 'Serial'], ['idNumber', 'ID number'], ['capacity', 'Capacity'], ['location', 'Location'], ['condition', 'Condition'], ['result', 'Result']];
+  const showVariant = ['chain-sling', 'fire-extinguisher', 'register', 'ndt'].includes(type.family);
+
+  return (
+    <form className="form cf-form" onSubmit={submit} noValidate>
+      <FormHeader title="Generate Certificate" right={<>
+        <button type="button" className="cf-action" onClick={saveDraft}>☆ Save this view</button>{' '}
+        <button type="button" className="cf-action" onClick={blankChecklist}>Blank checklist</button>{' '}
+        <Link className="cf-action" href="/dashboard/ceo/settings">Settings</Link>{' '}
+        <Link className="cf-action" href="/dashboard/inspectors">Inspectors</Link>
+      </>} />
+      {draftMsg && <p className="cf-ok">{draftMsg}</p>}
+      <FormTabs items={[
+        { label: 'Client', href: '#eq-client', active: true }, { label: 'Equipment & price', href: '#eq-equipment' },
+        { label: 'Certificate', href: '#eq-certificate' }, { label: 'Equipment details', href: '#eq-details' },
+        { label: 'Bulk generate', href: '#eq-bulk' }, { label: 'Specifications (tiles)', href: '#eq-specs' },
+        { label: 'Documentation & conclusion', href: '#eq-docs' }, { label: 'Signatures', href: '#eq-signatures' },
+        { label: 'Checklist', href: '#eq-checklist' },
+      ]} />
+
+      <FormSection id="eq-client" title="Client">
+        <label>Client *
+          <input list="eq-clients" required value={form.company} placeholder="Select client… type to search"
+            onChange={(e) => set('company', e.target.value)} />
+          <datalist id="eq-clients">{companies.map((c) => <option key={c} value={c} />)}</datalist>
+          <span className="cf-hint">{companies.length} clients to choose from, or type a new client name and press Add.</span>
+        </label>
+        <label>City / Project location
+          <select value={form.city} onChange={(e) => set('city', e.target.value)}>
+            {CITIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        <div className="full cf-actions">
+          <button type="button" className="cf-action" onClick={() => {
+            const name = (form.company || '').trim(); if (!name) return;
+            addCompany(name).then(setCompanies); setNewCompany(name);
+          }}>+ Add new client</button>
+          {newCompany && <span className="cf-hint">Client “{newCompany}” added to the list.</span>}
+        </div>
+      </FormSection>
+
+      <FormSection id="eq-equipment" title="Equipment & price">
+        <label>Equipment type *
+          <input list="eq-types" required value={type.name} disabled={editing}
+            onChange={(e) => changeType(e.target.value)} aria-label="Equipment type" />
+          <datalist id="eq-types">{EQUIPMENT_TYPE_LIST.map((t) => <option key={t.id} value={t.name}>{t.category}</option>)}</datalist>
+          <span className="cf-hint">{type.category} · {EQUIPMENT_TYPE_LIST.length} equipment types{editing ? ' · type cannot change on a saved record' : ''}</span>
+        </label>
+        <label>Price (SAR) *
+          <input type="number" min="0" step="0.01" required value={form.priceSar == null ? '' : form.priceSar}
+            onChange={(e) => set('priceSar', e.target.value)} />
+          <span className="cf-hint">{type.priceSar == null ? 'No price set for ' + type.name + ' — enter the price (0 if none).' : 'Default price for ' + type.name + ', editable.'}</span>
+        </label>
+        <div className="full">
+          <span className="cf-hint" style={{ display: 'block', marginBottom: 8 }}>Payment status</span>
+          <div className="cf-status-pills">
+            {['Pending', 'Paid'].map((s) => (
+              <button key={s} type="button" className={'cf-status-pill' + (form.paymentStatus === s ? ' on' : '')}
+                onClick={() => set('paymentStatus', s)}>{s}</button>
+            ))}
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection id="eq-certificate" title="Certificate">
+        <label>Certificate number *
+          <input type="text" required value={form.certNo} onChange={(e) => setForm((f) => ({ ...f, certNo: e.target.value, referenceId: e.target.value }))} />
+        </label>
+        <label>Sticker number *
+          <input type="text" required value={form.stickerNo} placeholder="e.g. STK-2000000" onChange={(e) => set('stickerNo', e.target.value)} />
+          <span className="cf-hint">Lookup key only — never shown in the verification result.</span>
+        </label>
+        <label>Date of inspection * (never a Friday)
+          <input type="date" required value={form.issueDate} onChange={(e) => {
+            const issue = e.target.value;
+            setForm((f) => ({ ...f, issueDate: issue, expiryDate: expiryFor(issue, f.validity) }));
+          }} />
+        </label>
+        <label>Next inspection (auto — editable)
+          <input type="date" value={form.expiryDate} onChange={(e) => set('expiryDate', e.target.value)} />
+        </label>
+        <div className="full">
+          <span className="cf-hint" style={{ display: 'block', marginBottom: 8 }}>Validity</span>
+          <div className="cf-status-pills">
+            {VALIDITY_OPTIONS.map((v) => (
+              <button key={v} type="button" className={'cf-status-pill' + (form.validity === v ? ' on' : '')}
+                onClick={() => setForm((f) => ({ ...f, validity: v, expiryDate: expiryFor(f.issueDate, v) }))}>{v}</button>
+            ))}
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection id="eq-details" title="Equipment details">
+        <label>Saved model — pick to auto-fill specs
+          <select value={form.savedModel || ''} onChange={(e) => {
+            const rec = savedModels.find(([label]) => label === e.target.value);
+            setForm((f) => ({
+              ...f, savedModel: e.target.value,
+              equipmentManufacturer: rec ? rec[1].equipmentManufacturer : f.equipmentManufacturer,
+              equipmentModel: rec ? rec[1].equipmentModel : f.equipmentModel,
+            }));
+          }}>
+            <option value="">— new / not listed —</option>
+            {savedModels.map(([label]) => <option key={label} value={label}>{label}</option>)}
+          </select>
+        </label>
+        <div>
+          <span className="cf-hint" style={{ display: 'block', marginBottom: 8 }}>Nameplate — photograph the plate or upload photos; check fields before saving.</span>
+          <div className="cf-actions">
+            <button type="button" className="cf-action" onClick={() => cameraRef.current && cameraRef.current.click()}>📷 Take photo</button>
+            <button type="button" className="cf-action" onClick={() => nameplateRef.current && nameplateRef.current.click()}>⬆ Upload photos</button>
+            <Link className="cf-action" href="/dashboard/certificates">▤ Previous certificate</Link>
+            {form.nameplatePhoto && <button type="button" className="cf-action" onClick={() => set('nameplatePhoto', null)}>Remove nameplate</button>}
+          </div>
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onNameplate} style={{ display: 'none' }} />
+          <input ref={nameplateRef} type="file" accept="image/*" onChange={onNameplate} style={{ display: 'none' }} />
+          {form.nameplatePhoto && <img src={form.nameplatePhoto} alt="Nameplate preview" className="cf-photo-preview" style={{ marginTop: 10 }} />}
+        </div>
+        <label>Manufacturer *<input type="text" value={form.equipmentManufacturer} onChange={(e) => set('equipmentManufacturer', e.target.value)} /></label>
+        <label>Model number *<input type="text" value={form.equipmentModel} onChange={(e) => set('equipmentModel', e.target.value)} /></label>
+        <label>ID number *<input type="text" value={form.equipmentPlateId} onChange={(e) => set('equipmentPlateId', e.target.value)} /></label>
+        <label>Serial number *<input type="text" value={form.equipmentSerial} onChange={(e) => set('equipmentSerial', e.target.value)} /></label>
+        <label>Manufacturing year *<input type="text" value={form.equipmentYear} placeholder="e.g. 2024" onChange={(e) => set('equipmentYear', e.target.value)} /></label>
+        <label>Location of inspection *<input type="text" value={form.equipmentLocation} onChange={(e) => set('equipmentLocation', e.target.value)} /></label>
+        <label>Reference standard *<input type="text" value={form.referenceStandard} onChange={(e) => set('referenceStandard', e.target.value)} /></label>
+        <label>Owner (company, or “Private”) *<input type="text" value={form.owner} onChange={(e) => set('owner', e.target.value)} /></label>
+        {type.category === 'Earth-moving' && (
+          <label>Age exceeding 15 years
+            <select value={form.ageExceeding15 || 'No'} onChange={(e) => set('ageExceeding15', e.target.value)}>
+              <option>No</option><option>Yes</option><option>N/A</option>
+            </select>
+          </label>
+        )}
+        <label>Previous inspection / cert.<input type="text" value={form.previousInspection} onChange={(e) => set('previousInspection', e.target.value)} /></label>
+        {type.family === 'crane' && (<>
+          <label>Rated capacity *<input type="text" value={form.capacity} placeholder="e.g. 50 T" onChange={(e) => set('capacity', e.target.value)} /></label>
+          <label>Load test — test load<input type="text" value={form.documentation.loadTestLoad || ''} onChange={(e) => set('documentation', { ...form.documentation, loadTestLoad: e.target.value })} /></label>
+          <label>Load test — radius<input type="text" value={form.documentation.loadTestRadius || ''} onChange={(e) => set('documentation', { ...form.documentation, loadTestRadius: e.target.value })} /></label>
+          <label>Load test — result
+            <select value={form.documentation.loadTestResult || 'Satisfactory'} onChange={(e) => set('documentation', { ...form.documentation, loadTestResult: e.target.value })}>
+              <option>Satisfactory</option><option>Unsatisfactory</option><option>N/A</option>
+            </select>
+          </label>
+        </>)}
+        {type.family === 'chain-sling' && (<>
+          <label>Number of legs
+            <select value={form.specifications[0] ? form.specifications[0].value : '1'} onChange={(e) => setSpec(0, 'value', e.target.value)}>
+              <option>1</option><option>2</option><option>4</option>
+            </select>
+          </label>
+          <label>Chain size (mm)
+            <select value={form.specifications[1] ? form.specifications[1].value : ''} onChange={(e) => {
+              setSpec(1, 'value', e.target.value);
+              setForm((f) => ({ ...f, specifications: f.specifications.map((s, j) => j === 1 ? { ...s, value: e.target.value } : j === 2 ? { ...s, value: 'Grade 80 (8)' } : j === 3 ? { ...s, value: CHAIN_WLL[e.target.value] || '' } : s) }));
+            }}>
+              <option value="">Select size…</option>
+              {Object.keys(CHAIN_WLL).map((s) => <option key={s} value={s}>{s} mm</option>)}
+            </select>
+            <span className="cf-hint">Grade 80 (8) · BS EN 818-4 · single-leg WLL fills automatically.</span>
+          </label>
+        </>)}
+      </FormSection>
+
+      {showVariant && (
+        <FormSection id="eq-items" title={type.family === 'fire-extinguisher' ? 'Extinguishers' : type.family === 'chain-sling' ? 'Slings' : 'Items'}
+          note="One row per item. Add or remove rows as needed.">
+          <div className="full eq-table-wrap">
+            <table className="eq-table"><thead><tr>{variantCols.map(([, label]) => <th key={label}>{label}</th>)}<th /></tr></thead>
+              <tbody>{(form.variantRows || []).map((row, i) => (
+                <tr key={i}>{variantCols.map(([key]) => (
+                  <td key={key}>{key === 'type' && type.family === 'fire-extinguisher' ? (
+                    <select value={row.type} onChange={(e) => setRow('variantRows', i, key, e.target.value)}>
+                      <option value="">Select…</option>{['DCP', 'CO2', 'Foam', 'Wet chemical', 'Water', 'Clean agent'].map((t) => <option key={t}>{t}</option>)}
+                    </select>
+                  ) : key === 'hydrostaticDue' ? (
+                    <input type="date" value={row[key]} onChange={(e) => setRow('variantRows', i, key, e.target.value)} />
+                  ) : (
+                    <input type="text" value={row[key]} onChange={(e) => setRow('variantRows', i, key, e.target.value)} />
+                  )}</td>
+                ))}<td><button type="button" className="cf-action" aria-label="Remove row"
+                  onClick={() => set('variantRows', form.variantRows.filter((_, j) => j !== i))}>✕</button></td></tr>
+              ))}</tbody></table>
+            <button type="button" className="cf-action" style={{ marginTop: 10 }}
+              onClick={() => set('variantRows', [...(form.variantRows || []), emptyVariant()])}>＋ Add item</button>
+          </div>
+        </FormSection>
+      )}
+
+      {type.family === 'calibration' && (
+        <FormSection id="eq-measurements" title="Calibration measurements" note="One row per measurement point. Error calculates from reference and measured where both are numbers.">
+          <div className="full eq-table-wrap">
+            <table className="eq-table"><thead><tr><th>Point</th><th>Reference</th><th>Measured</th><th>Error</th><th>Result</th><th /></tr></thead>
+              <tbody>{(form.measurementRows || []).map((row, i) => (
+                <tr key={i}>
+                  {['point', 'reference', 'measured'].map((key) => (
+                    <td key={key}><input type="text" value={row[key]} onChange={(e) => {
+                      const next = { ...row, [key]: e.target.value };
+                      const ref = parseFloat(next.reference); const mea = parseFloat(next.measured);
+                      next.error = Number.isFinite(ref) && Number.isFinite(mea) ? String(Math.round((mea - ref) * 10000) / 10000) : row.error;
+                      set('measurementRows', form.measurementRows.map((r, j) => (j === i ? next : r)));
+                    }} /></td>
+                  ))}
+                  <td><input type="text" value={row.error} onChange={(e) => setRow('measurementRows', i, 'error', e.target.value)} /></td>
+                  <td><select value={row.result} onChange={(e) => setRow('measurementRows', i, 'result', e.target.value)}>
+                    <option>Satisfactory</option><option>Unsatisfactory</option><option>N/A</option></select></td>
+                  <td><button type="button" className="cf-action" aria-label="Remove row"
+                    onClick={() => set('measurementRows', form.measurementRows.filter((_, j) => j !== i))}>✕</button></td>
+                </tr>
+              ))}</tbody></table>
+            <button type="button" className="cf-action" style={{ marginTop: 10 }}
+              onClick={() => set('measurementRows', [...(form.measurementRows || []), emptyMeasure()])}>＋ Add point</button>
+          </div>
+        </FormSection>
+      )}
+
+      {!editing && (
+        <FormSection id="eq-bulk" title="Bulk generate — optional, several of the same type"
+          note="Add one row per item. Everything else on this form (client, type, dates, standard, inspector, checklist…) is shared. Leave rows empty for a single certificate.">
+          <div className="full eq-table-wrap">
+            <table className="eq-table"><thead><tr><th>Serial</th><th>ID number</th><th>Capacity</th><th>Location</th><th>Certificate no.</th><th /></tr></thead>
+              <tbody>{bulk.map((row, i) => (
+                <tr key={i}>{['serial', 'idNumber', 'capacity', 'location', 'certNo'].map((key) => (
+                  <td key={key}><input type="text" value={row[key]} placeholder={key === 'capacity' ? 'e.g. 3 T' : key === 'certNo' ? 'auto' : ''}
+                    onChange={(e) => setBulk(bulk.map((r, j) => (j === i ? { ...r, [key]: e.target.value } : r)))} /></td>
+                ))}<td><button type="button" className="cf-action" aria-label="Remove row"
+                  onClick={() => setBulk(bulk.filter((_, j) => j !== i))}>✕</button></td></tr>
+              ))}</tbody></table>
+            <button type="button" className="cf-action" style={{ marginTop: 10 }} onClick={() => setBulk([...bulk, emptyBulk()])}>＋ Add item</button>
+          </div>
+        </FormSection>
+      )}
+
+      <FormSection id="eq-specs" title="Specifications (tiles)" note="Labels are pre-filled for this type and editable. Only filled specifications print.">
+        {(form.specifications || []).map((spec, i) => (
+          <label key={i}>{spec.label || 'Specification ' + (i + 1)}
+            <span className="eq-spec-row">
+              <input type="text" aria-label="Specification label" value={spec.label} onChange={(e) => setSpec(i, 'label', e.target.value)} />
+              <input type="text" aria-label={spec.label + ' value'} value={spec.value} placeholder="Value" onChange={(e) => setSpec(i, 'value', e.target.value)} />
+            </span>
+          </label>
+        ))}
+      </FormSection>
+
+      <FormSection id="eq-docs" title="Documentation & conclusion">
+        {DOC_LABELS.map(([key, label]) => (
+          <label key={key}>{label}
+            <input type="text" value={form.documentation[key] || ''}
+              onChange={(e) => set('documentation', { ...form.documentation, [key]: e.target.value })} />
+          </label>
+        ))}
+        <label className="full">Conclusion
+          <textarea rows={3} value={form.conclusion} onChange={(e) => set('conclusion', e.target.value)} />
+        </label>
+      </FormSection>
+
+      <FormSection id="eq-signatures" title="Signatures">
+        <label>Inspected by *
+          <select required value={form.examiner} onChange={(e) => {
+            if (e.target.value === '__add__') { setShowInspector(true); return; }
+            setShowInspector(false); set('examiner', e.target.value);
+          }}>
+            <option value="">— Select inspector —</option>
+            {inspectors.map((n) => <option key={n} value={n}>{n}</option>)}
+            {form.examiner && !inspectors.includes(form.examiner) && <option value={form.examiner}>{form.examiner}</option>}
+            <option value="__add__">+ Add new inspector…</option>
+          </select>
+        </label>
+        <label>Verified by
+          <select value={form.verifiedBy} onChange={(e) => set('verifiedBy', e.target.value)}>
+            <option value="">— Select verifier —</option>
+            {inspectors.map((n) => <option key={n} value={n}>{n}</option>)}
+            {form.verifiedBy && !inspectors.includes(form.verifiedBy) && <option value={form.verifiedBy}>{form.verifiedBy}</option>}
+          </select>
+        </label>
+        <label>Created by (your name)
+          <input type="text" value={form.createdBy} disabled={!!lockedBy} onChange={(e) => set('createdBy', e.target.value)} />
+          <span className="cf-hint">{lockedBy ? 'Signed in as ' + lockedBy + ' — records save under your name.' : 'So the dashboard can show who created this certificate.'}</span>
+        </label>
+        {showInspector && (
+          <label>Add new inspector
+            <span className="inline-add">
+              <input type="text" value={newInspector} placeholder="Inspector name" onChange={(e) => setNewInspector(e.target.value)} />
+              <button type="button" className="btn ghost" onClick={() => {
+                if (!newInspector.trim()) return;
+                addInspector(newInspector).then(setInspectors); set('examiner', newInspector.trim());
+                setNewInspector(''); setShowInspector(false);
+              }}>Add</button>
+            </span>
+          </label>
+        )}
+      </FormSection>
+
+      <FormSection id="eq-checklist" title={'Checklist — default satisfactory (' + checklist.length + ' items)'}
+        note="Result and remarks for every item. Inspection photos print at the end of the certificate.">
+        <div className="full eq-table-wrap">
+          <table className="eq-table eq-check-table"><thead><tr><th>#</th><th>Description</th><th>Result</th><th>Remarks</th></tr></thead>
+            <tbody>{checklist.map((item, i) => (
+              <tr key={item}><td>{i + 1}</td><td>{item}</td>
+                <td><select aria-label={item} value={form.checklist[item] || 'Satisfactory'}
+                  onChange={(e) => set('checklist', { ...form.checklist, [item]: e.target.value })}>
+                  <option>Satisfactory</option><option>Unsatisfactory</option><option>N/A</option>
+                </select></td>
+                <td><input type="text" placeholder="—" value={form.checklistRemarks[item] || ''}
+                  onChange={(e) => set('checklistRemarks', { ...form.checklistRemarks, [item]: e.target.value })} /></td>
+              </tr>
+            ))}</tbody></table>
+        </div>
+        <div className="full">
+          <span className="cf-hint" style={{ display: 'block', marginBottom: 8 }}>
+            Inspection photos — up to 4 (storage limit), downscaled automatically. Photos print at the end of the certificate.
+          </span>
+          <div className="cf-actions">
+            <button type="button" className="cf-action" onClick={() => photosRef.current && photosRef.current.click()}>⬆ Add photos</button>
+          </div>
+          <input ref={photosRef} type="file" accept="image/*" multiple onChange={onPhotos} style={{ display: 'none' }} />
+          <div className="cf-photo-row" style={{ marginTop: 10 }}>
+            {(form.inspectionPhotos || []).map((src, i) => (
+              <span key={i} style={{ display: 'inline-flex', flexDirection: 'column', gap: 4 }}>
+                <img src={src} alt={'Inspection photo ' + (i + 1)} className="cf-photo-preview" />
+                <button type="button" className="cf-action" onClick={() => set('inspectionPhotos', form.inspectionPhotos.filter((_, j) => j !== i))}>Remove</button>
+              </span>
+            ))}
+            {photoMsg && <span className="cf-hint">{photoMsg}</span>}
+          </div>
+        </div>
+      </FormSection>
+
+      <p className="cf-hint" style={{ fontWeight: 700 }}>
+        {type.name} · {form.priceSar == null || form.priceSar === '' ? '—' : Number(form.priceSar).toFixed(2)} SAR · {form.issueDate || '—'}
+      </p>
+      <FormFooter errors={errors} checked={checked} onCheck={checkEntries}
+        submitLabel={submitLabel || 'Generate Certificate'} saving={saving} />
+    </form>
+  );
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Qr } from "@/components/dashboard/Outputs";
-import { fmtDate, isWelder, verificationCode, verificationUrl } from "@/lib/dashboard/store";
+import { fmtDate, isWelder, isEquipment, verificationCode, verificationUrl } from "@/lib/dashboard/store";
 
 // The record shape stored in Firestore `records` (project gti-dashboard-86fc5).
 // Photo is a downscaled data URL (or null); welder fields are '' on operator
@@ -39,6 +39,16 @@ export type VerificationRecord = {
   jointType?: string;
   testMethod?: string;
   placeOfIssue?: string;
+  certificateCategory?: string;
+  equipmentManufacturer?: string;
+  equipmentModel?: string;
+  equipmentSerial?: string;
+  equipmentPlateId?: string;
+  equipmentYear?: string;
+  equipmentLocation?: string;
+  referenceStandard?: string;
+  validity?: string;
+  verifiedBy?: string;
   certificatePdf: { name: string; dataUrl: string | null } | null;
 };
 
@@ -84,6 +94,7 @@ function LogoImg({ src, alt, className }: { src: string; alt: string; className?
  */
 export function VerificationCertificate({ record }: { record: VerificationRecord }) {
   const welder = isWelder(record);
+  const equipment = isEquipment(record);
   const status = statusOf(record);
   const code = verificationCode(record);
   const url = verificationUrl(record);
@@ -91,7 +102,23 @@ export function VerificationCertificate({ record }: { record: VerificationRecord
     ? `Welder — ${record.weldingProcess || "—"}`
     : (record.trade || "").toUpperCase();
 
-  const details: Array<[string, string]> = welder
+  const details: Array<[string, string]> = equipment
+    ? [
+        ["Client", record.company],
+        ["Category", record.certificateCategory || "—"],
+        ["Manufacturer", record.equipmentManufacturer || "—"],
+        ["Model", record.equipmentModel || "—"],
+        ["Serial No.", record.equipmentSerial || "—"],
+        ["ID / Plate No.", record.equipmentPlateId || "—"],
+        ["Year", record.equipmentYear || "—"],
+        ["Location", record.equipmentLocation || "—"],
+        ["Reference Standard", record.referenceStandard || "—"],
+        ["Date of Inspection", fmtDate(record.issueDate)],
+        ["Next Inspection", fmtDate(record.expiryDate)],
+        ["Inspected By", record.examiner || "—"],
+        ["Verified By", record.verifiedBy || "—"],
+      ]
+    : welder
     ? [
         ["Company", record.company],
         ["ID / Iqama No.", record.iqama],
@@ -139,7 +166,11 @@ export function VerificationCertificate({ record }: { record: VerificationRecord
 
       {/* Certificate body */}
       <div className="px-6 py-8 text-center sm:px-10">
-        {record.photo ? (
+        {equipment ? (
+          <div className="mx-auto grid h-32 w-32 place-items-center rounded-2xl bg-navy text-3xl font-bold text-white">
+            {initials(record.trade || record.name)}
+          </div>
+        ) : record.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={record.photo}
@@ -151,14 +182,14 @@ export function VerificationCertificate({ record }: { record: VerificationRecord
             {initials(record.name)}
           </div>
         )}
-        <p className="mt-5 text-xl font-bold tracking-wide text-navy uppercase sm:text-2xl">{record.name}</p>
-        <p className="mt-3 text-sm font-medium text-muted">has completed training session in</p>
+        <p className="mt-5 text-xl font-bold tracking-wide text-navy uppercase sm:text-2xl">{equipment ? record.trade : record.name}</p>
+        <p className="mt-3 text-sm font-medium text-muted">{equipment ? "equipment inspection certificate" : "has completed training session in"}</p>
         <p className="mt-1 text-lg font-bold tracking-wide text-navy uppercase">{tradeLine}</p>
         <p className="mt-4 text-sm font-medium text-muted">
           Certification number <span className="font-bold text-navy">{code}</span>
         </p>
         <p className="mt-1 text-sm font-medium text-muted">
-          will be expired on{" "}
+          {equipment ? "next inspection on" : "will be expired on"}{" "}
           <span className={`font-bold ${status === "Expired" ? "text-red-700" : "text-navy"}`}>
             {dashDate(record.expiryDate)}
           </span>

@@ -23,7 +23,7 @@ export default function CertificatesPage() {
     (!city || r.city === city) &&
     (!company || r.company === company) &&
     (!examiner || r.examiner === examiner) &&
-    (!query || [r.name, r.iqama, r.certNo, r.stickerNo, r.referenceId, r.company, r.trade, r.examiner].join(' ').toLowerCase().includes(query))
+    (!query || [r.name, r.iqama, r.certNo, r.stickerNo, r.referenceId, r.company, r.trade, r.examiner, r.equipmentSerial, r.equipmentPlateId, r.certificateCategory, r.equipmentManufacturer, r.equipmentModel].join(' ').toLowerCase().includes(query))
   );
   return (
     <div>

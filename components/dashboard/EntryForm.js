@@ -3,32 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { loadCompanies, loadInspectors, addCompany, addInspector } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
 import { FormHeader, FormTabs, FormSection, Checklist, ValidityPills, FormFooter, missingFields } from './FormChrome';
+import { OPERATOR_TYPE_LIST } from '../../lib/dashboard/certificate-types';
 
 const CITIES = ['Dammam', 'Riyadh', 'Jeddah', 'Jubail', 'Neom', 'Jizan', 'RedSea'];
 
 // Trade / operator options researched from the reference system's
 // Neom employee records (40 distinct types) plus its training headings.
 // 'Welding' is included because Sameer asked to change Bulldozer to Welding.
-const TRADES = [
-  'Asphalt Paver Operator', 'Backhoe Loader Operator', 'Boom Truck Operator',
-  'Bulldozer Operator', 'Confined Space Attendant', 'Confined Space Blaster',
-  'Confined Space Fire Watcher', 'Confined Space Gas Tester',
-  'Confined Space Rescue and SCBA', 'Cutting Machine Operator',
-  'Defensive Driving', 'Drilling Rig Machine Operator', 'Dump Truck Operator',
-  'Excavator Operator', 'Fire Watcher', 'First Aider', 'Flagman',
-  'Grader Operator', 'GRC Spray Applicator', 'Health & Safety Courses',
-  'Lifting Training', 'Liquid Spraying Operator', 'Manlift Operator',
-  'MEWP Operator', 'Mixer Operator', 'Mobile Crane Operator',
-  'NDT Training', 'Operator Training & Certification', 'Personal Certifications',
-  'Pneumatic Tyre Roller Operator', 'QHSE Training', 'Rigger Level III',
-  'Rigging Training', 'Roller Compactor Operator',
-  'Scaffolding Erector and Dismantler', 'Scaffolding Supervisor',
-  'Ship Crane and Mobile Crane Operator', 'Skid Loader Operator',
-  'Thread Machine Operator', 'Trailer Driver', 'Train the Trainer',
-  'Truck Operator', 'Water Tanker Operator', 'Welder', 'Welding',
-  'Welding Qualifications', 'Wheel Loader Operator', 'Work at Height',
-  'Work Permit Coordinator', 'Work Permit Receiver',
-];
+const TRADES = OPERATOR_TYPE_LIST.map((t) => t.name).sort();
 
 /**
  * Shared entry form for New Entry and Edit.

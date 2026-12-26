@@ -16,7 +16,7 @@ export default function SearchPage() {
   }, []);
   const query = q.trim().toLowerCase();
   const results = query
-    ? records.filter((r) => [r.name, r.iqama, r.certNo, r.company, r.trade, r.examiner, r.city].join(' ').toLowerCase().includes(query))
+    ? records.filter((r) => [r.name, r.iqama, r.certNo, r.company, r.trade, r.examiner, r.city, r.equipmentSerial, r.equipmentPlateId, r.certificateCategory, r.equipmentManufacturer, r.equipmentModel].join(' ').toLowerCase().includes(query))
     : [];
   return (
     <div>

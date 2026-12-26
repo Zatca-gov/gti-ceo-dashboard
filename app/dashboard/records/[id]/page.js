@@ -2,8 +2,8 @@
 import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { getRecord, updateRecord, deleteRecord, fmtDate, verificationCode, verificationUrl, isWelder } from '../../../../lib/dashboard/store';
-import { CardView, CardBackView, CardPrint, CertificateView, WelderCardView, WelderCertificateView, StickerView } from '../../../../components/dashboard/Outputs';
+import { getRecord, updateRecord, deleteRecord, fmtDate, verificationCode, verificationUrl, isWelder, isEquipment } from '../../../../lib/dashboard/store';
+import { CardView, CardBackView, CardPrint, CertificateView, WelderCardView, WelderCertificateView, StickerView, EquipmentCertificateView } from '../../../../components/dashboard/Outputs';
 
 export default function RecordPage() {
   const params = useParams();
@@ -11,6 +11,7 @@ export default function RecordPage() {
   const router = useRouter();
   const [rec, setRec] = useState(undefined); // undefined = loading, null = not found
   const [view, setView] = useState('card');
+  const equipment = rec ? isEquipment(rec) : false;
   const [msg, setMsg] = useState('');
   const [copied, setCopied] = useState(false);
   const [printTarget, setPrintTarget] = useState(null);
@@ -19,7 +20,7 @@ export default function RecordPage() {
   const autoPrinted = useRef(false);
   const isNew = search.get('new') === '1';
   useEffect(() => {
-    getRecord(params.id).then((r) => setRec(r || null)).catch(() => setRec(null));
+    getRecord(params.id).then((r) => { setRec(r || null); if (r && isEquipment(r) && search.get('view') !== 'sticker') setView('certificate'); }).catch(() => setRec(null));
     if (search.get('view') === 'certificate') setView('certificate');
   }, [params.id, search]);
   if (rec === undefined) return <div><h1>Loading…</h1><p>Looking up this record.</p></div>;
@@ -86,31 +87,31 @@ export default function RecordPage() {
   return (
     <div>
       <div className="screen-view">
-        <h1>{rec.name}</h1>
+        <h1>{equipment ? rec.trade : rec.name}</h1>
         <p className="lead">{rec.trade} · {rec.company} · {rec.certNo} · Sticker {rec.stickerNo || '—'} · Reference {rec.referenceId || '—'} · Issued {fmtDate(rec.issueDate)} · Expiry {fmtDate(rec.expiryDate)} · Examiner {rec.examiner} · Verification {verificationCode(rec)}</p>
 
         {isNew && (
           <div className="success-panel no-print">
-            <h2>✓ Card created for {rec.name}</h2>
+            <h2>✓ {equipment ? 'Certificate created — ' + rec.trade : 'Card created for ' + rec.name}</h2>
             <p style={{ margin: '0 0 12px' }}>Your Card and Certificate are saved. Here is the verification link for this card — share it or scan the QR on the card.</p>
             <p style={{ margin: '0 0 14px' }}>
               <a className="verify-link" href={verificationUrl(rec)} target="_blank" rel="noreferrer">{verificationUrl(rec)}</a>
               {' '}<button className="btn ghost" type="button" onClick={copyLink}>{copied ? 'Copied ✓' : 'Copy link'}</button>
             </p>
             <div className="btn-row" style={{ marginBottom: 0 }}>
-              <button className="btn" type="button" onClick={() => setView('card')}>View Card</button>
+              {!equipment && <button className="btn" type="button" onClick={() => setView('card')}>View Card</button>}
               <button className="btn ghost" type="button" onClick={() => setView('certificate')}>View Certificate</button>
-              <button className="btn ghost" type="button" onClick={() => doPrint('card')}>Print Card — front &amp; back</button>
+              {!equipment && <button className="btn ghost" type="button" onClick={() => doPrint('card')}>Print Card — front &amp; back</button>}
               <Link className="btn ghost" href="/dashboard/cards">All Cards</Link>
             </div>
           </div>
         )}
 
         <div className="btn-row no-print">
-          <button className={view === 'card' ? 'btn' : 'btn ghost'} onClick={() => setView('card')}>Card</button>
+          {!equipment && <button className={view === 'card' ? 'btn' : 'btn ghost'} onClick={() => setView('card')}>Card</button>}
           <button className={view === 'certificate' ? 'btn' : 'btn ghost'} onClick={() => setView('certificate')}>Certificate</button>
           <button className={view === 'sticker' ? 'btn' : 'btn ghost'} onClick={() => setView('sticker')}>Sticker</button>
-          <button className="btn ghost" onClick={() => doPrint('card')}>Print Card — front &amp; back</button>
+          {!equipment && <button className="btn ghost" onClick={() => doPrint('card')}>Print Card — front &amp; back</button>}
           <button className="btn ghost" onClick={() => doPrint('certificate')}>Download / Print Certificate</button>
           <button className="btn ghost" onClick={() => doPrint('sticker')}>Print Sticker</button>
           <Link className="btn ghost" href={'/dashboard/records/' + rec.id + '/edit'}>Edit</Link>
@@ -122,7 +123,7 @@ export default function RecordPage() {
         <div className="panel no-print" style={{ marginBottom: 20 }}>
           <h2>Print</h2>
           <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
-            {['card', 'certificate', 'sticker'].map((k) => (
+            {(equipment ? ['certificate', 'sticker'] : ['card', 'certificate', 'sticker']).map((k) => (
               <label key={k} style={{ display: 'flex', gap: 7, alignItems: 'center', fontWeight: 600, textTransform: 'capitalize' }}>
                 <input type="checkbox" checked={printOpts[k]} onChange={(e) => setPrintOpts({ ...printOpts, [k]: e.target.checked })} />
                 Print {k}
@@ -161,10 +162,12 @@ export default function RecordPage() {
           {msg && <p style={{ marginTop: 10 }}>{msg}</p>}
         </div>
 
-        {view === 'sticker' ? <StickerView rec={rec} /> : view === 'card'
-          ? (isWelder(rec) ? <WelderCardView rec={rec} /> : <CardView rec={rec} />)
-          : (isWelder(rec) ? <WelderCertificateView rec={rec} /> : <CertificateView rec={rec} />)}
-        {view === 'card' && (
+        {view === 'sticker' ? <StickerView rec={rec} /> : equipment
+          ? <EquipmentCertificateView rec={rec} />
+          : view === 'card'
+            ? (isWelder(rec) ? <WelderCardView rec={rec} /> : <CardView rec={rec} />)
+            : (isWelder(rec) ? <WelderCertificateView rec={rec} /> : <CertificateView rec={rec} />)}
+        {!equipment && view === 'card' && (
           <div style={{ marginTop: 16 }}>
             <h2 style={{ fontSize: 17, margin: '0 0 8px' }}>Back of the card</h2>
             <CardBackView rec={rec} />
@@ -180,11 +183,11 @@ export default function RecordPage() {
       {printTarget && (
         <div className="print-only">
           {printTarget === 'card' ? <CardPrint rec={rec} />
-            : printTarget === 'certificate' ? <CertificateView rec={rec} />
+            : printTarget === 'certificate' ? (equipment ? <EquipmentCertificateView rec={rec} /> : isWelder(rec) ? <WelderCertificateView rec={rec} /> : <CertificateView rec={rec} />)
             : printTarget === 'sticker' ? <StickerView rec={rec} />
             : (<>
-                {printTarget.card && <CardPrint rec={rec} />}
-                {printTarget.certificate && <CertificateView rec={rec} />}
+                {printTarget.card && !equipment && <CardPrint rec={rec} />}
+                {printTarget.certificate && (equipment ? <EquipmentCertificateView rec={rec} /> : isWelder(rec) ? <WelderCertificateView rec={rec} /> : <CertificateView rec={rec} />)}
                 {printTarget.sticker && <StickerView rec={rec} />}
               </>)}
         </div>

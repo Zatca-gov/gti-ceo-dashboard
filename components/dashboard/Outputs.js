@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { fmtDate, verificationCode, verificationUrl, isWelder } from '../../lib/dashboard/store';
+import { fmtDate, verificationCode, verificationUrl, isWelder, isEquipment } from '../../lib/dashboard/store';
 
 export function Qr({ text, size = 120 }) {
   const [src, setSrc] = useState('');
@@ -469,13 +469,13 @@ export function StickerView({ rec }) {
         <img src="/card-logos/gti-shield.png" alt="GTI shield" />
         <div>
           <b>GULF TECHNICAL INSPECTION</b>
-          <span>Certificate Sticker</span>
+          <span>{isEquipment(rec) ? 'Equipment Certificate Sticker' : 'Certificate Sticker'}</span>
         </div>
       </div>
       <div className="gti-sticker-body">
         <div className="gti-sticker-fields">
-          <div><span>Name</span><b>{rec.name || '—'}</b></div>
-          <div><span>Trade</span><b>{rec.trade || '—'}</b></div>
+          <div><span>{isEquipment(rec) ? 'Equipment' : 'Name'}</span><b>{isEquipment(rec) ? (rec.trade || '—') : (rec.name || '—')}</b></div>
+          <div><span>{isEquipment(rec) ? 'Serial / ID' : 'Trade'}</span><b>{isEquipment(rec) ? (rec.equipmentSerial || rec.equipmentPlateId || '—') : (rec.trade || '—')}</b></div>
           <div><span>Certificate No.</span><b>{rec.certNo || '—'}</b></div>
           <div><span>Expiry Date</span><b>{rec.expiryDate ? fmtDate(rec.expiryDate) : '—'}</b></div>
         </div>
@@ -485,6 +485,78 @@ export function StickerView({ rec }) {
         </div>
       </div>
       <div className="gti-sticker-foot">Verify at gulftechnicalinspection.com/verification</div>
+    </div>
+  );
+}
+
+// Equipment inspection certificate — GTI design, equipment table instead
+// of the operator "awarded to / training" wording. Filled specifications,
+// variant/measurement rows, conclusion, inspector + verifier, QR, and
+// inspection photos at the end. Sticker number is never printed here.
+export function EquipmentCertificateView({ rec }) {
+  const specs = (rec.specifications || []).filter((s) => s && s.value);
+  const variant = (rec.variantRows || []).filter((r) => r && Object.values(r).some(Boolean));
+  const measures = (rec.measurementRows || []).filter((r) => r && (r.point || r.reference || r.measured));
+  const rows = [
+    ['Client', rec.company], ['Equipment', rec.trade], ['Category', rec.certificateCategory],
+    ['Manufacturer', rec.equipmentManufacturer], ['Model', rec.equipmentModel],
+    ['Serial No.', rec.equipmentSerial], ['ID / Plate No.', rec.equipmentPlateId],
+    ['Year', rec.equipmentYear], ['Capacity', rec.capacity], ['Location', rec.equipmentLocation],
+    ['Owner', rec.owner], ['Reference Standard', rec.referenceStandard],
+    ['Previous Inspection', rec.previousInspection], ['Certificate No.', rec.certNo],
+    ['Date of Inspection', fmtDate(rec.issueDate)], ['Next Inspection', fmtDate(rec.expiryDate)],
+    ['Validity', rec.validity], ['Inspected By', rec.examiner], ['Verified By', rec.verifiedBy],
+  ].filter(([, v]) => v);
+  return (
+    <div className="eq-cert">
+      <div className="eq-cert-head">
+        <img src="/card-logos/gti-shield-ref.png" alt="Gulf Technical Inspection" />
+        <div>
+          <b>GULF TECHNICAL INSPECTION</b>
+          <span>Inspection · Testing · Certification</span>
+        </div>
+        <div className="eq-cert-qr">
+          <QrWithLogo text={verificationUrl(rec)} size={110} />
+          <span>Verify at gulftechnicalinspection.com</span>
+        </div>
+      </div>
+      <h2 className="eq-cert-title">{(rec.trade || 'Equipment').toUpperCase()} CERTIFICATE</h2>
+      <table className="eq-cert-table"><tbody>
+        {rows.map(([label, value]) => <tr key={label}><td>{label}</td><td>{value}</td></tr>)}
+        {specs.map((s, i) => <tr key={'spec' + i}><td>{s.label}</td><td>{s.value}</td></tr>)}
+      </tbody></table>
+      {variant.length > 0 && (
+        <table className="eq-cert-table eq-cert-items"><thead><tr>
+          <th>Description / Type</th><th>Serial / ID</th><th>Capacity / Length</th><th>Location</th><th>Condition / Result</th>
+        </tr></thead><tbody>
+          {variant.map((r, i) => <tr key={i}><td>{r.description || r.type || '—'}</td><td>{r.serial || r.idNumber || '—'}</td><td>{r.capacity || r.length || '—'}</td><td>{r.location || '—'}</td><td>{r.condition || r.result || '—'}</td></tr>)}
+        </tbody></table>
+      )}
+      {measures.length > 0 && (
+        <table className="eq-cert-table eq-cert-items"><thead><tr>
+          <th>Point</th><th>Reference</th><th>Measured</th><th>Error</th><th>Result</th>
+        </tr></thead><tbody>
+          {measures.map((r, i) => <tr key={i}><td>{r.point || '—'}</td><td>{r.reference || '—'}</td><td>{r.measured || '—'}</td><td>{r.error || '—'}</td><td>{r.result || '—'}</td></tr>)}
+        </tbody></table>
+      )}
+      {rec.conclusion && <p className="eq-cert-conclusion"><b>Conclusion:</b> {rec.conclusion}</p>}
+      <div className="eq-cert-signs">
+        <div><CertSignature rec={rec} /></div>
+        <div className="eq-cert-seal"><CertRosette /></div>
+        <div className="eq-cert-verifier">
+          <div className="cert-sign-script">{rec.verifiedBy || '—'}</div>
+          <div className="cert-sign-line" />
+          <div className="cert-sign-name">{rec.verifiedBy || '—'}</div>
+          <div className="cert-sign-role">Verified by</div>
+        </div>
+      </div>
+      {(rec.inspectionPhotos || []).length > 0 && (
+        <div className="eq-cert-photos">
+          <h3>Inspection photos</h3>
+          <div>{rec.inspectionPhotos.map((src, i) => <img key={i} src={src} alt={'Inspection photo ' + (i + 1)} />)}</div>
+        </div>
+      )}
+      <p className="eq-cert-foot">Email: info@gulftechnicalinspection.com · Phone: +966 50 962 4697 · Verify at gulftechnicalinspection.com/verification</p>
     </div>
   );
 }

@@ -24,6 +24,10 @@ const DISPLAY_FIELDS = [
   // Welder result fields shown on the card.
   'awsStandard', 'weldingProcess', 'testPosition', 'positionsQualified',
   'wpsNo', 'electrodeClass',
+  // Equipment result fields (no price/payment/specs/sticker).
+  'certificateCategory', 'equipmentManufacturer', 'equipmentModel',
+  'equipmentSerial', 'equipmentPlateId', 'equipmentYear', 'equipmentLocation',
+  'referenceStandard', 'validity', 'verifiedBy',
 ];
 
 function normalize(input) {
