@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { loadRecords, updateRecord, deleteRecord, fmtDate, verificationCode, verificationUrl, isWelder } from '../../../../lib/dashboard/store';
+import { getRecord, updateRecord, deleteRecord, fmtDate, verificationCode, verificationUrl, isWelder } from '../../../../lib/dashboard/store';
 import { CardView, CardBackView, CardPrint, CertificateView, WelderCardView, WelderCertificateView, StickerView } from '../../../../components/dashboard/Outputs';
 
 export default function RecordPage() {
@@ -19,13 +19,13 @@ export default function RecordPage() {
   const autoPrinted = useRef(false);
   const isNew = search.get('new') === '1';
   useEffect(() => {
-    loadRecords().then((list) => setRec(list.find((r) => r.id === params.id) || null));
+    getRecord(params.id).then((r) => setRec(r || null)).catch(() => setRec(null));
     if (search.get('view') === 'certificate') setView('certificate');
   }, [params.id, search]);
   if (rec === undefined) return <div><h1>Loading…</h1><p>Looking up this record.</p></div>;
   if (!rec) return <div><h1>Not found</h1><p>No saved record with this ID in the system.</p><Link href="/dashboard/cards">Back to Cards</Link></div>;
 
-  function refresh() { loadRecords().then((list) => setRec(list.find((r) => r.id === params.id) || null)); }
+  function refresh() { getRecord(params.id).then((r) => setRec(r || null)).catch(() => setRec(null)); }
 
   function onDelete() {
     if (!window.confirm('Delete this record — ' + rec.name + ' (' + rec.certNo + ')? The Card and Certificate will be removed too.')) return;

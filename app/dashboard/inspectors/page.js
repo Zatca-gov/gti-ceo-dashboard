@@ -8,7 +8,7 @@ export default function InspectorsPage() {
   const [names, setNames] = useState([]);
   const [newName, setNewName] = useState('');
   const [msg, setMsg] = useState('');
-  useEffect(() => { loadRecords().then(setRecords); loadInspectors().then(setNames); }, []);
+  useEffect(() => { loadRecords({ lite: true }).then(setRecords); loadInspectors().then(setNames); }, []);
   const byExaminer = {};
   records.forEach((r) => {
     const k = r.examiner || '—';

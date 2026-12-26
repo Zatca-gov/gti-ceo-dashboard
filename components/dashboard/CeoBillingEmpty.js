@@ -10,7 +10,7 @@ export default function CeoBillingEmpty({ title, what, dashHref }) {
   const [total, setTotal] = useState(null);
 
   useEffect(() => {
-    loadRecords().then((recs) => setTotal((recs || []).length)).catch(() => setTotal(0));
+    loadRecords({ lite: true }).then((recs) => setTotal((recs || []).length)).catch(() => setTotal(0));
   }, []);
 
   return (

@@ -45,9 +45,10 @@ export default function CeoDashboard() {
   const [showMoney, setShowMoney] = useState(false);
 
   function refresh() {
-    Promise.all([loadRecords(), loadTodos().catch(() => [])])
-      .then(([recs, tds]) => { setRecords(recs || []); setTodos(tds || []); })
+    loadRecords({ lite: true })
+      .then((recs) => setRecords(recs || []))
       .catch(() => { setRecords([]); setLoadError(true); });
+    loadTodos().then((tds) => setTodos(tds || [])).catch(() => []);
   }
 
   useEffect(refresh, []);

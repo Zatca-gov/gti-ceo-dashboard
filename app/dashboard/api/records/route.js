@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { getDb, isAdminConfigError } from '../../../../lib/dashboard/server-db';
 import { getApiSession, sameOrigin } from '../../../../lib/dashboard/server-auth';
 import {
+  LITE_FIELDS,
   liteRecord,
   migrateRecord,
   sessionOwnsRecord,
@@ -26,7 +27,12 @@ export async function GET(req) {
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
   const lite = new URL(req.url).searchParams.get('lite') === '1';
   try {
-    const snap = await getDb().collection('records').get();
+    // Lite lists project only small fields in Firestore, so base64
+    // photos, signatures and certificate PDF bodies never leave the
+    // database for counts/list pages. certificatePdf.name keeps the
+    // uploaded-certificate count correct without the PDF data.
+    const col = getDb().collection('records');
+    const snap = lite ? await col.select(...LITE_FIELDS, 'certificatePdf.name').get() : await col.get();
     const all = snap.docs.map((d) => migrateRecord({ ...d.data(), id: d.id }));
     const visible = sortRecords(all.filter((r) => sessionOwnsRecord(r, session)));
     return NextResponse.json({ records: lite ? visible.map(liteRecord) : visible });

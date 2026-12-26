@@ -31,9 +31,10 @@ export default function Dashboard() {
   const [period, setPeriod] = useState('month');
 
   useEffect(() => {
-    Promise.all([loadRecords(), loadTodos().catch(() => [])])
-      .then(([recs, tds]) => { setRecords(recs || []); setTodos(tds || []); })
+    loadRecords({ lite: true })
+      .then((recs) => setRecords(recs || []))
       .catch(() => { setRecords([]); setLoadError(true); });
+    loadTodos().then((tds) => setTodos(tds || [])).catch(() => []);
   }, []);
 
   if (records === null) {

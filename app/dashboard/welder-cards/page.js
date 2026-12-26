@@ -5,7 +5,7 @@ import { loadRecords, fmtDate, isWelder } from '../../../lib/dashboard/store';
 
 export default function WelderCardsPage() {
   const [records, setRecords] = useState([]);
-  useEffect(() => { loadRecords().then(setRecords); }, []);
+  useEffect(() => { loadRecords({ lite: true }).then(setRecords); }, []);
   const welders = records.filter(isWelder);
   return (
     <div>

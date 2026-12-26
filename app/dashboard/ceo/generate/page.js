@@ -63,7 +63,7 @@ export default function GenerateCertificate() {
   const [cat, setCat] = useState('All types');
 
   useEffect(() => {
-    loadRecords().then((r) => setRecords(r || [])).catch(() => setRecords([]));
+    loadRecords({ lite: true }).then((r) => setRecords(r || [])).catch(() => setRecords([]));
   }, []);
 
   const counts = useMemo(() => {

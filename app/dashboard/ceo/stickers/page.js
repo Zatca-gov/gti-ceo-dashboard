@@ -16,7 +16,7 @@ export default function CeoStickers() {
   const [drafts, setDrafts] = useState({});
   const [msg, setMsg] = useState('');
 
-  function refresh() { loadRecords().then((recs) => setRecords(recs || [])).catch(() => setRecords([])); }
+  function refresh() { loadRecords({ lite: true }).then((recs) => setRecords(recs || [])).catch(() => setRecords([])); }
   useEffect(refresh, []);
   function saveSticker(rec) {
     const v = (drafts[rec.id] ?? rec.stickerNo ?? '').trim();

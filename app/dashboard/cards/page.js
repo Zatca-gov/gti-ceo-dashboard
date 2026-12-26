@@ -11,8 +11,8 @@ export default function CardsPage() {
   const [city, setCity] = useState('');
   const [company, setCompany] = useState('');
   const [examiner, setExaminer] = useState('');
-  useEffect(() => { loadRecords().then(setRecords); }, []);
-  function refresh() { loadRecords().then(setRecords); }
+  useEffect(() => { loadRecords({ lite: true }).then(setRecords); }, []);
+  function refresh() { loadRecords({ lite: true }).then(setRecords); }
   function onDelete(r) {
     if (!window.confirm('Delete this card — ' + r.name + ' (' + r.certNo + ')?')) return;
     deleteRecord(r.id).then(refresh);

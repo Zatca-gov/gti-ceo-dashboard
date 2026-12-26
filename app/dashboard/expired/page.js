@@ -5,7 +5,7 @@ import { loadRecords, fmtDate, isExpired } from '../../../lib/dashboard/store';
 
 export default function ExpiredPage() {
   const [records, setRecords] = useState([]);
-  useEffect(() => { loadRecords().then(setRecords); }, []);
+  useEffect(() => { loadRecords({ lite: true }).then(setRecords); }, []);
   const expired = records.filter(isExpired);
   return (
     <div>

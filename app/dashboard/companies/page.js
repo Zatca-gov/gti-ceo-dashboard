@@ -8,7 +8,7 @@ export default function CompaniesPage() {
   const [names, setNames] = useState([]);
   const [newName, setNewName] = useState('');
   const [msg, setMsg] = useState('');
-  useEffect(() => { loadRecords().then(setRecords); loadCompanies().then(setNames); }, []);
+  useEffect(() => { loadRecords({ lite: true }).then(setRecords); loadCompanies().then(setNames); }, []);
   const byCompany = {};
   records.forEach((r) => {
     const k = r.company || '—';

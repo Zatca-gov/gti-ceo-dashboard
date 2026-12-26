@@ -25,7 +25,7 @@ export default function CeoOrders() {
   const [filter, setFilter] = useState('all');
 
   useEffect(() => {
-    loadRecords().then((recs) => setRecords(recs || [])).catch(() => setRecords([]));
+    loadRecords({ lite: true }).then((recs) => setRecords(recs || [])).catch(() => setRecords([]));
   }, []);
 
   if (records === null) {
