@@ -578,10 +578,8 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
         </div>
       </FormSection>
 
-      <p className="cf-hint" style={{ fontWeight: 700 }}>
-        {type.name} · {form.priceSar == null || form.priceSar === '' ? '—' : Number(form.priceSar).toFixed(2)} SAR · {form.issueDate || '—'}
-      </p>
       <FormFooter errors={errors} checked={checked} onCheck={checkEntries}
+        summary={type.name + ' · ' + (form.priceSar == null || form.priceSar === '' ? '—' : Number(form.priceSar).toFixed(2)) + ' SAR · ' + (form.issueDate || '—')}
         submitLabel={submitLabel || 'Generate Certificate'} saving={saving} />
     </form>
   );

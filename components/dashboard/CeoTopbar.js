@@ -21,6 +21,21 @@ const TITLES = [
   ['/dashboard/ceo/tools', 'Tools'],
   ['/dashboard/ceo/settings', 'Settings'],
   ['/dashboard/ceo', 'Dashboard'],
+  ['/dashboard/new', 'Generate Certificate'],
+  ['/dashboard/welder/new', 'Generate Certificate'],
+  ['/dashboard/cards', 'Cards'],
+  ['/dashboard/certificates', 'Certificates'],
+  ['/dashboard/inspectors', 'Team'],
+  ['/dashboard/companies', 'Clients'],
+  ['/dashboard/inspections', 'Orders & Jobs'],
+  ['/dashboard/welder-cards', 'Certificates'],
+  ['/dashboard/todos', 'Todo List'],
+  ['/dashboard/search', 'Search'],
+  ['/dashboard/expired', 'Expired Inspections'],
+  ['/dashboard/import', 'Import'],
+  ['/dashboard/records', 'Certificate'],
+  ['/dashboard/cities', 'Registers'],
+  ['/dashboard', 'Dashboard'],
 ];
 
 function TIcon({ d }) {
@@ -33,9 +48,9 @@ export default function CeoTopbar() {
   const pathname = usePathname() || '';
   const router = useRouter();
   const [q, setQ] = useState('');
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState('dark');
   useEffect(() => {
-    const saved = localStorage.getItem('gti-theme') === 'dark' ? 'dark' : 'light';
+    const saved = localStorage.getItem('gti-theme') === 'light' ? 'light' : 'dark';
     setTheme(saved);
     document.documentElement.dataset.theme = saved;
   }, []);

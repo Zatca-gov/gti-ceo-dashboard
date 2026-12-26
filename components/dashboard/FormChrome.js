@@ -76,7 +76,7 @@ export function ValidityPills({ months }) {
   );
 }
 
-export function FormFooter({ errors, checked, onCheck, submitLabel, saving, cancelHref }) {
+export function FormFooter({ errors, checked, onCheck, submitLabel, saving, cancelHref, summary }) {
   return (
     <div className="cf-footer">
       {errors && errors.length > 0 && (
@@ -89,6 +89,7 @@ export function FormFooter({ errors, checked, onCheck, submitLabel, saving, canc
         <p className="cf-ok">✓ Entries checked — everything required is filled in.</p>
       )}
       <div className="cf-footer-row">
+        {summary && <span className="cf-footer-summary">{summary}</span>}
         <button type="button" className="btn ghost cf-check-btn" onClick={onCheck}>◎ Check entries</button>
         {cancelHref && <Link className="btn ghost" href={cancelHref}>Cancel</Link>}
         <button className="btn cf-submit" type="submit" disabled={saving}>
