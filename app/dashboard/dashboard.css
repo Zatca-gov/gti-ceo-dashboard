@@ -1275,3 +1275,8 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
   .eq-cert-signs{margin-top:20px}
   .eq-cert-photos{break-before:page}
 }
+/* IES-verified category layouts (2026-12-31): calibration equipment
+   subheading + results table on its own print page when long. */
+.eq-cert-subtitle{text-align:center;font-weight:700;letter-spacing:.04em;color:#111;margin:-6px 0 14px;font-size:15px}
+.dash-scope .ceo-main .eq-cert .eq-cert-subtitle,html[data-theme="dark"] .dash-scope .eq-cert .eq-cert-subtitle{color:#111}
+@media print{.eq-cal-results{break-before:page}}

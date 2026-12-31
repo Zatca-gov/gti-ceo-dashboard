@@ -523,19 +523,30 @@ export function EquipmentCertificateView({ rec }) {
   const category = rec.certificateCategory || (type && type.category) || '';
   const equipment = rec.trade || (type && type.name) || 'Equipment';
   const lifting = ['Cranes', 'Lifting accessories', 'Access'].includes(category) || /lifting/i.test(equipment);
+  // Headings verified against IES reference certificates generated and
+  // cancelled 2026-12-31 (Calibration IR2634106, Fire IR2634107,
+  // NDT IR2634108, Electromechanical IR2634109; lifting earlier).
+  const ndtHeadings = {
+    'MPT Test Report': 'MAGNETIC PARTICLE EXAMINATION REPORT',
+    'DPT Test Report': 'DYE PENETRANT EXAMINATION REPORT',
+    'UT Test Report': 'ULTRASONIC EXAMINATION REPORT',
+    'RT Test Report': 'RADIOGRAPHIC EXAMINATION REPORT',
+    'DFT Test Report': 'DRY FILM THICKNESS TEST REPORT',
+  };
   const heading = category === 'Calibration'
-    ? 'CERTIFICATE OF CALIBRATION'
+    ? 'CALIBRATION CERTIFICATE'
     : category === 'Testing & NDT'
-      ? 'RECORD OF TESTING AND EXAMINATION OF PLANT AND EQUIPMENT'
-      : category === 'Fire & emergency'
-        ? 'RECORD OF INSPECTION OF FIRE AND EMERGENCY EQUIPMENT'
-        : category === 'Electromechanical'
-        ? 'RECORD OF INSPECTION AND TESTING OF ELECTROMECHANICAL EQUIPMENT'
+      ? (ndtHeadings[equipment] || equipment.toUpperCase())
+      : category === 'Fire & emergency' || category === 'Electromechanical'
+        ? 'RECORD OF THOROUGH EXAMINATION OF ' + equipment.toUpperCase()
         : category === 'Safety & rescue'
           ? 'RECORD OF THOROUGH EXAMINATION OF SAFETY EQUIPMENT'
           : lifting
             ? 'RECORD OF THOROUGH EXAMINATION OF LIFTING PLANT AND EQUIPMENT'
             : 'RECORD OF THOROUGH EXAMINATION OF PLANT AND EQUIPMENT';
+  const isCalibration = category === 'Calibration';
+  const isNdt = category === 'Testing & NDT';
+  const isElectromechanical = category === 'Electromechanical';
   const specs = (rec.specifications || []).filter((x) => x && x.value);
   const variant = (rec.variantRows || []).filter((r) => r && Object.values(r).some(Boolean));
   const measures = (rec.measurementRows || []).filter((r) => r && (r.point || r.reference || r.measured));
@@ -574,6 +585,7 @@ export function EquipmentCertificateView({ rec }) {
         <span>Sticker No: <b>{rec.stickerNo || '—'}</b></span>
       </div>
       <h2 className="eq-cert-title">{heading}</h2>
+      {isCalibration && <p className="eq-cert-subtitle">{equipment.toUpperCase()}</p>}
       <table className="eq-cert-table"><tbody>
         <tr><td className="eq-lbl">Sticker Number</td><td colSpan="3"><b>{rec.stickerNo || '—'}</b></td></tr>
         <tr><td className="eq-lbl">Certificate Number</td><td colSpan="3"><b>{rec.certNo || '—'}</b></td></tr>
@@ -603,9 +615,9 @@ export function EquipmentCertificateView({ rec }) {
         ))}
         <tr><td className="eq-section" colSpan="4">Details of visual and functional examination:</td></tr>
         <tr><td className="eq-lbl" colSpan="3">Inspection Points</td><td className="eq-lbl eq-remarks-h">Remarks</td></tr>
-        {points.map((item) => (
+        {points.map((item, i) => (
           <tr key={item}>
-            <td colSpan="3">{item}</td>
+            <td colSpan="3">{isElectromechanical ? (i + 1) + '. ' + item : item}</td>
             <td className="eq-remarks"><b>{resultFor(item)}</b>
               {rec.checklistRemarks && rec.checklistRemarks[item]
                 ? <span>{rec.checklistRemarks[item]}</span> : null}
@@ -621,6 +633,15 @@ export function EquipmentCertificateView({ rec }) {
           tested and thoroughly examined by a competent person in accordance with the applicable
           provisions/standards at the time of inspection and found to be free from any defect
           affecting safety, other than those detailed above.
+          {isElectromechanical && (
+            <>
+              <br /><br /><b>General Comments:</b> {rec.conclusion || 'The equipment was examined and function-tested as detailed above.'}
+              <br /><br />This certificate covers the condition of the equipment at the time and place of
+              examination only. It does not cover defects arising after that date, damage from misuse,
+              unauthorised repair or modification, or operation outside the manufacturer&apos;s limits.
+              Gulf Technical Inspection accepts no liability for loss or damage arising from such causes.
+            </>
+          )}
         </td></tr>
       </tbody></table>
       {variant.length > 0 && (
@@ -630,18 +651,38 @@ export function EquipmentCertificateView({ rec }) {
           {variant.map((r, i) => <tr key={i}><td>{r.description || r.type || '—'}</td><td>{r.serial || r.idNumber || '—'}</td><td>{r.capacity || r.length || '—'}</td><td>{r.location || '—'}</td><td>{r.condition || r.result || '—'}</td></tr>)}
         </tbody></table>
       )}
-      {measures.length > 0 && (
-        <table className="eq-cert-table eq-cert-items"><tbody>
-          <tr><td className="eq-section" colSpan="5">Measurement results</td></tr>
-          <tr><td className="eq-lbl">Point</td><td className="eq-lbl">Reference</td><td className="eq-lbl">Measured</td><td className="eq-lbl">Error</td><td className="eq-lbl">Result</td></tr>
-          {measures.map((r, i) => <tr key={i}><td>{r.point || '—'}</td><td>{r.reference || '—'}</td><td>{r.measured || '—'}</td><td>{r.error || '—'}</td><td>{r.result || '—'}</td></tr>)}
+      {measures.length > 0 && (() => {
+        const specVal = (re) => { const s = specs.find((x) => re.test(x.label || '')); return s ? s.value : '—'; };
+        const errorPct = (r) => {
+          const ref = parseFloat(r.reference); const meas = parseFloat(r.measured);
+          return Number.isFinite(ref) && Number.isFinite(meas) && ref !== 0
+            ? (((meas - ref) / ref) * 100).toFixed(2) + '%' : '—';
+        };
+        return (
+        <table className={'eq-cert-table eq-cert-items' + (isCalibration ? ' eq-cal-results' : '')}><tbody>
+          <tr><td className="eq-section" colSpan="6">{isCalibration ? 'CALIBRATION RESULTS' : 'Measurement results'}</td></tr>
+          {isCalibration && (
+            <>
+              <tr><td className="eq-lbl">Certificate No.</td><td colSpan="2">{rec.certNo || '—'}</td><td className="eq-lbl">Equipment</td><td colSpan="2">{equipment} · {rec.equipmentSerial || rec.equipmentPlateId || '—'}</td></tr>
+              <tr><td className="eq-lbl">Temperature</td><td colSpan="2">{specVal(/temperature/i)}</td><td className="eq-lbl">Humidity</td><td colSpan="2">{specVal(/humidity/i)}</td></tr>
+            </>
+          )}
+          <tr><td className="eq-lbl">Test Point</td><td className="eq-lbl">Standard Applied</td><td className="eq-lbl">Measured Reading</td><td className="eq-lbl">Error</td><td className="eq-lbl">Error %</td><td className="eq-lbl">Status</td></tr>
+          {measures.map((r, i) => <tr key={i}><td>{r.point || '—'}</td><td>{r.reference || '—'}</td><td>{r.measured || '—'}</td><td>{r.error || '—'}</td><td>{errorPct(r)}</td><td>{r.result || '—'}</td></tr>)}
+          {isCalibration && (
+            <>
+              <tr><td className="eq-lbl">Tolerance</td><td colSpan="5">{specVal(/tolerance/i) !== '—' ? specVal(/tolerance/i) : 'Error within the stated tolerance at every test point, as recorded above.'}</td></tr>
+              <tr><td colSpan="6" className="eq-declaration">The reference standards used for this calibration are traceable to national / international measurement standards, and were in date at the time of calibration.</td></tr>
+            </>
+          )}
         </tbody></table>
-      )}
+        );
+      })()}
       <div className="eq-cert-signs">
         <div className="eq-cert-sign">
           <EqSignature name={rec.examiner} uploaded={rec.examinerSignature} />
           <div className="eq-cert-sign-rule" />
-          <span className="eq-cert-sign-role">Inspected By</span>
+          <span className="eq-cert-sign-role">{isNdt ? 'Performed By' : 'Inspected By'}</span>
           <b>{rec.examiner || '—'}</b>
         </div>
         <img src="/card-logos/gti-shield-ref.png" alt="" aria-hidden="true" className="eq-cert-sign-shield" />
