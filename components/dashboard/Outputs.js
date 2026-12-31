@@ -520,42 +520,110 @@ function EqSignature({ name, uploaded }) {
 
 // GTI's own circular company stamp for the equipment certificate
 // signature block (2027-01-01, Sameer asked for a stamp like the IES
-// one in the same place, then for a bigger, more professional seal).
-// Drawn as SVG with GTI name/shield only — the IES stamp image
-// itself is not copied. Bold double ring, large readable circular
-// text, big shield centre; no tiny text.
+// one in the same place, then professional, then "same like stamp"
+// — a real ink-stamp look). Drawn as SVG with GTI name/shield only
+// — the IES stamp image itself is not copied. One stamp-pad blue
+// ink throughout, rough displaced edges, speckled gaps and uneven
+// fade from a mask, slightly rotated like hand-stamped. Text and
+// shield stay clearly readable.
 function GtiStamp() {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const topId = 'gti-stamp-top-' + uid;
   const bottomId = 'gti-stamp-bottom-' + uid;
+  const inkId = 'gti-stamp-ink-' + uid;
+  const maskId = 'gti-stamp-mask-' + uid;
+  const ink = '#1c3f9e';
+  // Deterministic speckles for the mask: small holes in the ink,
+  // denser near the ring, like a real rubber-stamp impression.
+  let seed = 20270101;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const speckles = Array.from({ length: 190 }, (_, i) => {
+    const angle = rnd() * Math.PI * 2;
+    const radius = 62 + rnd() * 56;
+    return {
+      key: i,
+      cx: 120 + Math.cos(angle) * radius,
+      cy: 120 + Math.sin(angle) * radius,
+      r: 0.5 + rnd() * 2.1,
+      o: 0.35 + rnd() * 0.65,
+    };
+  });
+  const blotches = Array.from({ length: 26 }, (_, i) => {
+    const angle = rnd() * Math.PI * 2;
+    const radius = 104 + rnd() * 16;
+    return {
+      key: i,
+      cx: 120 + Math.cos(angle) * radius,
+      cy: 120 + Math.sin(angle) * radius,
+      rx: 1 + rnd() * 3.2,
+      ry: 0.7 + rnd() * 1.8,
+      o: 0.12 + rnd() * 0.3,
+    };
+  });
   return (
     <svg className="eq-cert-stamp" viewBox="0 0 240 240" role="img"
       aria-label="Gulf Technical Inspection company stamp">
       <defs>
         <path id={topId} d="M 32,120 A 88,88 0 0 1 208,120" fill="none" />
         <path id={bottomId} d="M 16,120 A 104,104 0 0 0 224,120" fill="none" />
+        <filter id={inkId} x="-8%" y="-8%" width="116%" height="116%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3"
+            seed="7" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2"
+            xChannelSelector="R" yChannelSelector="G" result="rough" />
+          <feGaussianBlur in="rough" stdDeviation="0.45" result="bleed" />
+          <feMerge>
+            <feMergeNode in="bleed" />
+            <feMergeNode in="rough" />
+          </feMerge>
+        </filter>
+        <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
+          <rect x="0" y="0" width="240" height="240" fill="#ffffff" />
+          {/* Uneven pressure: ink fades a little top-left and bottom-right */}
+          <ellipse cx="52" cy="40" rx="86" ry="58" fill="#000000" opacity="0.2" />
+          <ellipse cx="196" cy="208" rx="78" ry="54" fill="#000000" opacity="0.13" />
+          {speckles.map((s) => (
+            <circle key={s.key} cx={s.cx} cy={s.cy} r={s.r}
+              fill="#000000" opacity={s.o} />
+          ))}
+          {/* A few thin un-inked streaks across the ring */}
+          <path d="M 14,86 A 112,112 0 0 1 66,26" fill="none"
+            stroke="#000000" strokeWidth="1.6" opacity="0.55" strokeDasharray="7 11" />
+          <path d="M 178,216 A 112,112 0 0 0 228,158" fill="none"
+            stroke="#000000" strokeWidth="1.6" opacity="0.5" strokeDasharray="6 13" />
+        </mask>
       </defs>
-      <circle cx="120" cy="120" r="114" fill="#ffffff" fillOpacity="0.55"
-        stroke="#0f2a44" strokeWidth="6" />
-      <circle cx="120" cy="120" r="105" fill="none" stroke="#0a7a66" strokeWidth="1.6" />
-      <circle cx="120" cy="120" r="80" fill="none" stroke="#0f2a44" strokeWidth="3.2" />
-      <circle cx="120" cy="120" r="74.5" fill="none" stroke="#0a7a66" strokeWidth="1.2" />
-      <text className="eq-cert-stamp-name">
-        <textPath href={'#' + topId} startOffset="50%" textAnchor="middle">
-          GULF TECHNICAL INSPECTION
-        </textPath>
-      </text>
-      <text className="eq-cert-stamp-sub">
-        <textPath href={'#' + bottomId} startOffset="50%" textAnchor="middle">
-          KINGDOM OF SAUDI ARABIA
-        </textPath>
-      </text>
-      <text x="27" y="127" textAnchor="middle" className="eq-cert-stamp-star">★</text>
-      <text x="213" y="127" textAnchor="middle" className="eq-cert-stamp-star">★</text>
-      <image href="/card-logos/gti-shield-ref.png" x="72" y="56" width="96" height="103" />
-      <line x1="70" y1="166" x2="104" y2="166" stroke="#0a7a66" strokeWidth="2.4" />
-      <line x1="136" y1="166" x2="170" y2="166" stroke="#0a7a66" strokeWidth="2.4" />
-      <text x="120" y="172" textAnchor="middle" className="eq-cert-stamp-star">★</text>
+      <g filter={'url(#' + inkId + ')'} mask={'url(#' + maskId + ')'} opacity="0.94">
+        <circle cx="120" cy="120" r="112" fill={ink} fillOpacity="0.045"
+          stroke={ink} strokeWidth="7" strokeOpacity="0.92" />
+        <circle cx="120" cy="120" r="103.5" fill="none" stroke={ink}
+          strokeWidth="1.7" strokeOpacity="0.8" />
+        <circle cx="120" cy="120" r="79" fill="none" stroke={ink}
+          strokeWidth="3.4" strokeOpacity="0.9" />
+        <circle cx="120" cy="120" r="73.5" fill="none" stroke={ink}
+          strokeWidth="1.3" strokeOpacity="0.75" />
+        <text className="eq-cert-stamp-name">
+          <textPath href={'#' + topId} startOffset="50%" textAnchor="middle">
+            GULF TECHNICAL INSPECTION
+          </textPath>
+        </text>
+        <text className="eq-cert-stamp-sub">
+          <textPath href={'#' + bottomId} startOffset="50%" textAnchor="middle">
+            KINGDOM OF SAUDI ARABIA
+          </textPath>
+        </text>
+        <text x="27" y="127" textAnchor="middle" className="eq-cert-stamp-star">★</text>
+        <text x="213" y="127" textAnchor="middle" className="eq-cert-stamp-star">★</text>
+        <image href="/card-logos/gti-shield-ref.png" x="72" y="56" width="96" height="103"
+          className="eq-cert-stamp-shield" />
+        <line x1="70" y1="166" x2="104" y2="166" stroke={ink} strokeWidth="2.6" strokeOpacity="0.85" />
+        <line x1="136" y1="166" x2="170" y2="166" stroke={ink} strokeWidth="2.6" strokeOpacity="0.85" />
+        <text x="120" y="172" textAnchor="middle" className="eq-cert-stamp-star">★</text>
+        {blotches.map((b) => (
+          <ellipse key={b.key} cx={b.cx} cy={b.cy} rx={b.rx} ry={b.ry}
+            fill={ink} opacity={b.o} />
+        ))}
+      </g>
     </svg>
   );
 }

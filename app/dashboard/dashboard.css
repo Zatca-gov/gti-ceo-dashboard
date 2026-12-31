@@ -1324,10 +1324,12 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
    as the IES stamp Sameer compared, slightly rotated like a real
    ink stamp. Sized so the certificate still fits one A4 page. */
 .eq-cert-signs{align-items:center}
-.eq-cert-stamp{width:144px;height:144px;flex-shrink:0;transform:rotate(-3deg)}
-.eq-cert-stamp-name{font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;letter-spacing:1.4px;fill:#0f2a44}
-.eq-cert-stamp-sub{font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:800;letter-spacing:2.2px;fill:#0a7a66}
-.eq-cert-stamp-star{font-family:Arial,Helvetica,sans-serif;font-size:17px;fill:#0a7a66}
+.eq-cert-stamp{width:144px;height:144px;flex-shrink:0;transform:rotate(-5deg)}
+.eq-cert-stamp-name{font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;letter-spacing:1.4px;fill:#1c3f9e;fill-opacity:.93}
+.eq-cert-stamp-sub{font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:800;letter-spacing:2.2px;fill:#1c3f9e;fill-opacity:.9}
+.eq-cert-stamp-star{font-family:Arial,Helvetica,sans-serif;font-size:17px;fill:#1c3f9e;fill-opacity:.88}
+/* Shield in the same single stamp-pad blue ink as the rest of the stamp */
+.eq-cert-stamp-shield{filter:grayscale(1) sepia(1) hue-rotate(192deg) saturate(6) brightness(.8) contrast(1.12);opacity:.92}
 @media print{
   .eq-cert-signs{margin:2px 4px 4px}
   .eq-cert-stamp{width:100px;height:100px}
