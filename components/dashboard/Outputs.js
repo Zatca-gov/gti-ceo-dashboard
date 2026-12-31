@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import QRCode from 'qrcode';
 import { fmtDate, verificationCode, verificationUrl, isWelder, isEquipment } from '../../lib/dashboard/store';
 import { typeById, typeByName, checklistFor } from '../../lib/dashboard/certificate-types';
@@ -518,6 +518,47 @@ function EqSignature({ name, uploaded }) {
     : <div className="eq-cert-sign-script">{clean || '—'}</div>;
 }
 
+// GTI's own circular company stamp for the equipment certificate
+// signature block (2027-01-01, Sameer asked for a stamp like the IES
+// one in the same place). Drawn as SVG with GTI name/shield only —
+// the IES stamp image itself is not copied.
+function GtiStamp() {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const topId = 'gti-stamp-top-' + uid;
+  const bottomId = 'gti-stamp-bottom-' + uid;
+  return (
+    <svg className="eq-cert-stamp" viewBox="0 0 120 120" role="img"
+      aria-label="Gulf Technical Inspection company stamp">
+      <defs>
+        <path id={topId} d="M 14,60 A 46,46 0 0 1 106,60" fill="none" />
+        <path id={bottomId} d="M 18,60 A 42,42 0 0 0 102,60" fill="none" />
+      </defs>
+      <circle cx="60" cy="60" r="57" fill="none" stroke="#14406e" strokeWidth="2.6" />
+      <circle cx="60" cy="60" r="53.5" fill="none" stroke="#14406e" strokeWidth="0.8" />
+      <circle cx="60" cy="60" r="39" fill="none" stroke="#0a7a66" strokeWidth="1.3" />
+      <text className="eq-cert-stamp-name">
+        <textPath href={'#' + topId} startOffset="50%" textAnchor="middle">
+          GULF TECHNICAL INSPECTION
+        </textPath>
+      </text>
+      <text className="eq-cert-stamp-sub">
+        <textPath href={'#' + bottomId} startOffset="50%" textAnchor="middle">
+          KINGDOM OF SAUDI ARABIA
+        </textPath>
+      </text>
+      <circle cx="13.5" cy="60" r="1.8" fill="#0a7a66" />
+      <circle cx="106.5" cy="60" r="1.8" fill="#0a7a66" />
+      <image href="/card-logos/gti-shield-ref.png" x="43" y="30" width="34" height="36" />
+      <text x="60" y="76" textAnchor="middle" className="eq-cert-stamp-place">
+        INSPECTION · TESTING
+      </text>
+      <text x="60" y="84" textAnchor="middle" className="eq-cert-stamp-place">
+        CERTIFICATION
+      </text>
+    </svg>
+  );
+}
+
 export function EquipmentCertificateView({ rec }) {
   const type = typeById(rec.certificateTypeId) || typeByName(rec.trade);
   const category = rec.certificateCategory || (type && type.category) || '';
@@ -688,7 +729,7 @@ export function EquipmentCertificateView({ rec }) {
           <span className="eq-cert-sign-role">{isNdt ? 'Performed By' : 'Inspected By'}</span>
           <b>{rec.examiner || '—'}</b>
         </div>
-        <img src="/card-logos/gti-shield-ref.png" alt="" aria-hidden="true" className="eq-cert-sign-shield" />
+        <GtiStamp />
         <div className="eq-cert-sign eq-cert-sign-right">
           <EqSignature name={rec.verifiedBy} uploaded="" />
           <div className="eq-cert-sign-rule" />
