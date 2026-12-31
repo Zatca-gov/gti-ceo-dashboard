@@ -2,7 +2,7 @@
 // unique ids, templates resolve, equipment payload accepted, spoofed
 // type rejected, operator payload unchanged, lite has no photos/specs.
 import assert from 'node:assert';
-import { CERTIFICATE_TYPES, EQUIPMENT_TYPE_LIST, OPERATOR_TYPE_LIST, EQUIPMENT_CATEGORIES, checklistFor, specLabelsFor } from '../lib/dashboard/certificate-types.js';
+import { CERTIFICATE_TYPES, EQUIPMENT_TYPE_LIST, OPERATOR_TYPE_LIST, EQUIPMENT_CATEGORIES, checklistFor, specLabelsFor, typeById } from '../lib/dashboard/certificate-types.js';
 import { validateRecordInput, liteRecord } from '../lib/dashboard/record-schema.js';
 
 const expected = { 'Earth-moving': 8, 'Road & compaction': 15, 'Haulage & handling': 13, 'Concrete & plant': 9, 'Cranes': 11, 'Access': 12, 'Lifting accessories': 31, 'Fire & emergency': 2, 'Safety & rescue': 13, 'Calibration': 63, 'Electromechanical': 62, 'Testing & NDT': 10 };
@@ -15,6 +15,19 @@ for (const t of EQUIPMENT_TYPE_LIST) {
   assert.ok(checklistFor(t).length >= 3 && checklistFor(t).length <= 19, t.id + ' checklist');
   assert.equal(specLabelsFor(t).length, 4, t.id + ' specs');
 }
+
+// Checklist mapping: a type shows its own points, never an unrelated
+// category's (Rail Lifting Clamp sits in the Earth-moving picker group
+// but must not show earth-moving machine points).
+const rail = checklistFor(typeById('rail-lifting-clamp'));
+assert.equal(rail.length, 9, 'rail clamp 9 points');
+assert.ok(rail.some((x) => /jaw opening/i.test(x)) && rail.some((x) => /2 x WLL/.test(x)), 'rail clamp points');
+assert.ok(!rail.some((x) => /bucket|tracks|seat belt|operator cab/i.test(x)), 'rail clamp not earth-moving');
+assert.equal(checklistFor(typeById('fire-extinguisher')).length, 6, 'fire extinguisher 6 checks');
+assert.equal(checklistFor(typeById('gas-cutting-set-oxy-fuel')).length, 12, 'gas cutting set 12 checks');
+assert.ok(checklistFor(typeById('excavator')).some((x) => /bucket/i.test(x)), 'excavator keeps machine points');
+assert.ok(!checklistFor(null).some((x) => /bucket|tracks/i.test(x)), 'unknown type generic, not earth-moving');
+
 const eq = validateRecordInput({ recordType: 'equipment', certificateTypeId: 'chain-sling', company: 'Test Co', certNo: 'GTI-1', stickerNo: 'STK-1', priceSar: 100, equipmentSerial: 'S1', variantRows: [{ serial: 'S1' }], inspectionPhotos: ['data:image/jpeg;base64,abc'] });
 assert.equal(eq.ok, true, JSON.stringify(eq));
 assert.equal(eq.data.trade, 'Chain Sling');

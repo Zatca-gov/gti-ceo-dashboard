@@ -552,7 +552,10 @@ export function EquipmentCertificateView({ rec }) {
   const measures = (rec.measurementRows || []).filter((r) => r && (r.point || r.reference || r.measured));
   const template = checklistFor(type);
   const saved = rec.checklist || {};
-  const points = [...template, ...Object.keys(saved).filter((k) => !template.includes(k))];
+  // Only this type's own inspection points print. Saved results/remarks
+  // map onto them by item text; stale saved items from an older template
+  // (e.g. earth-moving points saved on a lifting clamp) are not shown.
+  const points = template;
   const resultFor = (item) => saved[item] || 'Satisfactory';
   const defects = points.filter((item) => /unsatisfactory|fail/i.test(resultFor(item)));
   const specPairs = [
