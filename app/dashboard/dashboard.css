@@ -1323,11 +1323,12 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
    block (2027-01-01): GTI's own stamp, same centre position/style
    as the IES stamp Sameer compared, slightly rotated like a real
    ink stamp. Sized so the certificate still fits one A4 page. */
-.eq-cert-stamp{width:108px;height:108px;flex-shrink:0;transform:rotate(-6deg);opacity:.94}
-.eq-cert-stamp-name{font-family:Arial,Helvetica,sans-serif;font-size:8.2px;font-weight:800;letter-spacing:.7px;fill:#14406e}
-.eq-cert-stamp-sub{font-family:Arial,Helvetica,sans-serif;font-size:6.6px;font-weight:800;letter-spacing:.6px;fill:#0a7a66}
-.eq-cert-stamp-place{font-family:Arial,Helvetica,sans-serif;font-size:4.8px;font-weight:800;letter-spacing:.4px;fill:#0a7a66}
+.eq-cert-signs{align-items:center}
+.eq-cert-stamp{width:144px;height:144px;flex-shrink:0;transform:rotate(-3deg)}
+.eq-cert-stamp-name{font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;letter-spacing:1.4px;fill:#0f2a44}
+.eq-cert-stamp-sub{font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:800;letter-spacing:2.2px;fill:#0a7a66}
+.eq-cert-stamp-star{font-family:Arial,Helvetica,sans-serif;font-size:17px;fill:#0a7a66}
 @media print{
-  .eq-cert-signs{margin:8px 4px 6px}
-  .eq-cert-stamp{width:76px;height:76px}
+  .eq-cert-signs{margin:2px 4px 4px}
+  .eq-cert-stamp{width:100px;height:100px}
 }

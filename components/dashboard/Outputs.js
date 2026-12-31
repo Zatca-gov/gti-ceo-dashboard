@@ -520,22 +520,26 @@ function EqSignature({ name, uploaded }) {
 
 // GTI's own circular company stamp for the equipment certificate
 // signature block (2027-01-01, Sameer asked for a stamp like the IES
-// one in the same place). Drawn as SVG with GTI name/shield only —
-// the IES stamp image itself is not copied.
+// one in the same place, then for a bigger, more professional seal).
+// Drawn as SVG with GTI name/shield only — the IES stamp image
+// itself is not copied. Bold double ring, large readable circular
+// text, big shield centre; no tiny text.
 function GtiStamp() {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const topId = 'gti-stamp-top-' + uid;
   const bottomId = 'gti-stamp-bottom-' + uid;
   return (
-    <svg className="eq-cert-stamp" viewBox="0 0 120 120" role="img"
+    <svg className="eq-cert-stamp" viewBox="0 0 240 240" role="img"
       aria-label="Gulf Technical Inspection company stamp">
       <defs>
-        <path id={topId} d="M 14,60 A 46,46 0 0 1 106,60" fill="none" />
-        <path id={bottomId} d="M 18,60 A 42,42 0 0 0 102,60" fill="none" />
+        <path id={topId} d="M 32,120 A 88,88 0 0 1 208,120" fill="none" />
+        <path id={bottomId} d="M 16,120 A 104,104 0 0 0 224,120" fill="none" />
       </defs>
-      <circle cx="60" cy="60" r="57" fill="none" stroke="#14406e" strokeWidth="2.6" />
-      <circle cx="60" cy="60" r="53.5" fill="none" stroke="#14406e" strokeWidth="0.8" />
-      <circle cx="60" cy="60" r="39" fill="none" stroke="#0a7a66" strokeWidth="1.3" />
+      <circle cx="120" cy="120" r="114" fill="#ffffff" fillOpacity="0.55"
+        stroke="#0f2a44" strokeWidth="6" />
+      <circle cx="120" cy="120" r="105" fill="none" stroke="#0a7a66" strokeWidth="1.6" />
+      <circle cx="120" cy="120" r="80" fill="none" stroke="#0f2a44" strokeWidth="3.2" />
+      <circle cx="120" cy="120" r="74.5" fill="none" stroke="#0a7a66" strokeWidth="1.2" />
       <text className="eq-cert-stamp-name">
         <textPath href={'#' + topId} startOffset="50%" textAnchor="middle">
           GULF TECHNICAL INSPECTION
@@ -546,15 +550,12 @@ function GtiStamp() {
           KINGDOM OF SAUDI ARABIA
         </textPath>
       </text>
-      <circle cx="13.5" cy="60" r="1.8" fill="#0a7a66" />
-      <circle cx="106.5" cy="60" r="1.8" fill="#0a7a66" />
-      <image href="/card-logos/gti-shield-ref.png" x="43" y="30" width="34" height="36" />
-      <text x="60" y="76" textAnchor="middle" className="eq-cert-stamp-place">
-        INSPECTION · TESTING
-      </text>
-      <text x="60" y="84" textAnchor="middle" className="eq-cert-stamp-place">
-        CERTIFICATION
-      </text>
+      <text x="27" y="127" textAnchor="middle" className="eq-cert-stamp-star">★</text>
+      <text x="213" y="127" textAnchor="middle" className="eq-cert-stamp-star">★</text>
+      <image href="/card-logos/gti-shield-ref.png" x="72" y="56" width="96" height="103" />
+      <line x1="70" y1="166" x2="104" y2="166" stroke="#0a7a66" strokeWidth="2.4" />
+      <line x1="136" y1="166" x2="170" y2="166" stroke="#0a7a66" strokeWidth="2.4" />
+      <text x="120" y="172" textAnchor="middle" className="eq-cert-stamp-star">★</text>
     </svg>
   );
 }
