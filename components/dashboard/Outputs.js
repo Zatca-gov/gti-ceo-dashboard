@@ -255,7 +255,7 @@ function StatementTab({ uid = 'a' }) {
             <clipPath id={'ihbTabClip-' + uid}><path d={tabPath} /></clipPath>
             <filter id={'ihbTabBlur-' + uid} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.5" /></filter>
           </defs>
-          <g transform="translate(0.6,1.6)" filter={'url(#ihbTabBlur-' + uid + ')'}><path d={tabPath} fill="#001133" opacity="0.2" /></g>
+          <g transform="translate(0.6,1.6)" filter={'url(#ihbTabBlur-' + uid + ')'}><path d={tabPath} fill="#001133" opacity="0.08" /></g>
           <path d={tabPath} fill={'url(#ihbTabGrad-' + uid + ')'} />
           <g clipPath={'url(#ihbTabClip-' + uid + ')'}>
             <path d={tabPath} fill={'url(#ihbTabGloss-' + uid + ')'} />
@@ -537,18 +537,18 @@ function GtiStamp() {
   // denser near the ring, like a real rubber-stamp impression.
   let seed = 20270101;
   const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-  const speckles = Array.from({ length: 190 }, (_, i) => {
+  const speckles = Array.from({ length: 70 }, (_, i) => {
     const angle = rnd() * Math.PI * 2;
     const radius = 62 + rnd() * 56;
     return {
       key: i,
       cx: 120 + Math.cos(angle) * radius,
       cy: 120 + Math.sin(angle) * radius,
-      r: 0.5 + rnd() * 2.1,
-      o: 0.35 + rnd() * 0.65,
+      r: 0.4 + rnd() * 1.2,
+      o: 0.15 + rnd() * 0.35,
     };
   });
-  const blotches = Array.from({ length: 26 }, (_, i) => {
+  const blotches = Array.from({ length: 10 }, (_, i) => {
     const angle = rnd() * Math.PI * 2;
     const radius = 104 + rnd() * 16;
     return {
@@ -557,7 +557,7 @@ function GtiStamp() {
       cy: 120 + Math.sin(angle) * radius,
       rx: 1 + rnd() * 3.2,
       ry: 0.7 + rnd() * 1.8,
-      o: 0.12 + rnd() * 0.3,
+      o: 0.06 + rnd() * 0.16,
     };
   });
   return (
@@ -567,11 +567,11 @@ function GtiStamp() {
         <path id={topId} d="M 32,120 A 88,88 0 0 1 208,120" fill="none" />
         <path id={bottomId} d="M 16,120 A 104,104 0 0 0 224,120" fill="none" />
         <filter id={inkId} x="-8%" y="-8%" width="116%" height="116%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3"
+          <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="3"
             seed="7" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2"
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4"
             xChannelSelector="R" yChannelSelector="G" result="rough" />
-          <feGaussianBlur in="rough" stdDeviation="0.45" result="bleed" />
+          <feGaussianBlur in="rough" stdDeviation="0.25" result="bleed" />
           <feMerge>
             <feMergeNode in="bleed" />
             <feMergeNode in="rough" />
@@ -580,22 +580,22 @@ function GtiStamp() {
         <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
           <rect x="0" y="0" width="240" height="240" fill="#ffffff" />
           {/* Uneven pressure: ink fades a little top-left and bottom-right */}
-          <ellipse cx="52" cy="40" rx="86" ry="58" fill="#000000" opacity="0.2" />
-          <ellipse cx="196" cy="208" rx="78" ry="54" fill="#000000" opacity="0.13" />
+          <ellipse cx="52" cy="40" rx="86" ry="58" fill="#000000" opacity="0.08" />
+          <ellipse cx="196" cy="208" rx="78" ry="54" fill="#000000" opacity="0.06" />
           {speckles.map((s) => (
             <circle key={s.key} cx={s.cx} cy={s.cy} r={s.r}
               fill="#000000" opacity={s.o} />
           ))}
           {/* A few thin un-inked streaks across the ring */}
           <path d="M 14,86 A 112,112 0 0 1 66,26" fill="none"
-            stroke="#000000" strokeWidth="1.6" opacity="0.55" strokeDasharray="7 11" />
+            stroke="#000000" strokeWidth="1.2" opacity="0.22" strokeDasharray="7 11" />
           <path d="M 178,216 A 112,112 0 0 0 228,158" fill="none"
-            stroke="#000000" strokeWidth="1.6" opacity="0.5" strokeDasharray="6 13" />
+            stroke="#000000" strokeWidth="1.2" opacity="0.2" strokeDasharray="6 13" />
         </mask>
       </defs>
       <g filter={'url(#' + inkId + ')'} mask={'url(#' + maskId + ')'} opacity="0.94">
         <circle cx="120" cy="120" r="112" fill={ink} fillOpacity="0.045"
-          stroke={ink} strokeWidth="7" strokeOpacity="0.92" />
+          stroke={ink} strokeWidth="7" strokeOpacity="0.86" />
         <circle cx="120" cy="120" r="103.5" fill="none" stroke={ink}
           strokeWidth="1.7" strokeOpacity="0.8" />
         <circle cx="120" cy="120" r="79" fill="none" stroke={ink}
