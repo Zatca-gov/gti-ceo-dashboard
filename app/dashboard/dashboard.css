@@ -1222,3 +1222,56 @@ html[data-theme="dark"] .dash-scope .cert .cert-title,
 html[data-theme="light"] .dash-scope .cert .cert-title{color:#14202e}
 .dash-scope .ceo-main .eq-cert h3,
 html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
+
+/* --- Equipment certificate, IES-style formal A4 (2026-12-31) ---
+   Same-to-same structure as the IES certificate Sameer compared,
+   GTI identity only. Overrides the earlier gold card look above.
+   Scoped to .eq-cert only; dashboard UI elsewhere unchanged. */
+.eq-cert{background:#fff;color:#111;border:1px solid #111;border-radius:0;box-shadow:0 10px 34px rgba(0,0,0,.28);padding:30px 36px 22px;max-width:860px;margin:0 auto;font-family:Arial,Helvetica,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.eq-cert-head{display:flex;align-items:center;gap:16px;border-bottom:0;padding-bottom:10px}
+.eq-cert-logo{height:64px;width:auto}
+.eq-cert-brand b{display:block;font-size:21px;letter-spacing:.05em;color:#0f2a44}
+.eq-cert-brand span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#0a7a66;margin-top:3px}
+.eq-cert-qr{margin-left:auto;text-align:center}
+.eq-cert-qr .ih-qr-wrap{width:92px;height:92px}
+.eq-cert-line{display:flex;justify-content:space-between;gap:16px;border-top:1.5px dashed #333;border-bottom:1.5px dashed #333;padding:7px 2px;font-size:13.5px;color:#111}
+.dash-scope .ceo-main .eq-cert .eq-cert-title,html[data-theme="dark"] .dash-scope .eq-cert .eq-cert-title,html[data-theme="light"] .dash-scope .eq-cert .eq-cert-title{color:#111}
+.eq-cert-title{text-align:center;font-size:21px;line-height:1.3;font-weight:800;letter-spacing:.01em;color:#111;margin:16px 24px 14px}
+.eq-cert-table{width:100%;border-collapse:collapse;margin-bottom:0;table-layout:fixed}
+.eq-cert-table td{border:1px solid #111;padding:5px 9px;font-size:13px;line-height:1.35;text-align:left;color:#111;overflow-wrap:anywhere;vertical-align:top}
+.eq-cert-table td:nth-child(1){width:27%}
+.eq-cert-table td:nth-child(3){width:19%}
+.eq-cert-table .eq-lbl{font-weight:700;background:#fff;color:#111}
+.eq-cert-table .eq-section{font-weight:700;text-align:center;background:#e8e8e8;color:#111}
+.eq-cert-table .eq-equip{background:#f2f2f2;letter-spacing:.03em}
+.eq-cert-table .eq-remarks-h,.eq-cert-table .eq-remarks{text-align:center;width:22%}
+.eq-cert-table .eq-remarks span{display:block;font-size:11.5px;color:#333}
+.eq-cert-table .eq-declaration{font-size:12.5px;line-height:1.5}
+.eq-cert-items{margin-top:14px}
+.eq-cert-signs{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:30px 6px 18px}
+.eq-cert-sign{min-width:200px;max-width:260px}
+.eq-cert-sign-right{text-align:left}
+.eq-cert-sign-img{height:44px;width:auto;max-width:190px;object-fit:contain;display:block}
+.eq-cert-sign-script{font-family:Georgia,serif;font-style:italic;font-size:20px;color:#0f2a44;min-height:44px;display:flex;align-items:flex-end}
+.eq-cert-sign-rule{border-top:1.5px solid #0a7a66;margin:4px 0 6px}
+.eq-cert-sign-role{display:block;font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#0a7a66}
+.eq-cert-sign b{font-size:15px;color:#111}
+.eq-cert-sign-shield{height:74px;width:auto;opacity:.92}
+.eq-cert-footbar{display:flex;align-items:center;gap:20px;border:1.5px solid #0f2a44;border-radius:10px;padding:10px 16px}
+.eq-cert-foot-logos{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.eq-cert-foot-logos img{height:34px;width:auto;max-width:76px;object-fit:contain}
+.eq-cert-foot-contact{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#111;border-left:1px solid #b9c6d6;padding-left:18px}
+.eq-cert-foot{text-align:center;font-size:11.5px;color:#555;margin:10px 0 0}
+.eq-cert-photos{margin-top:18px}
+.eq-cert-photos h3{color:#111;font-size:14px}
+.eq-cert-photos div{display:flex;flex-wrap:wrap;gap:12px}
+.eq-cert-photos img{width:220px;max-width:100%;border:1px solid #999}
+@media(max-width:700px){.eq-cert{padding:20px 14px}.eq-cert-title{font-size:17px;margin:14px 4px 12px}.eq-cert-brand b{font-size:16px}.eq-cert-signs{flex-wrap:wrap}.eq-cert-footbar{flex-wrap:wrap}}
+@media print{
+  @page{size:A4;margin:10mm}
+  .eq-cert{border:0;box-shadow:none;border-radius:0;max-width:none;width:100%;padding:0}
+  .eq-cert-table td{font-size:10.5px;padding:3px 6px;line-height:1.3}
+  .eq-cert-title{font-size:18px}
+  .eq-cert-signs{margin-top:20px}
+  .eq-cert-photos{break-before:page}
+}

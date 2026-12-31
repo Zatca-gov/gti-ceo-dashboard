@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { fmtDate, verificationCode, verificationUrl, isWelder, isEquipment } from '../../lib/dashboard/store';
+import { typeById, typeByName, checklistFor } from '../../lib/dashboard/certificate-types';
 
 export function Qr({ text, size = 120 }) {
   const [src, setSrc] = useState('');
@@ -489,74 +490,188 @@ export function StickerView({ rec }) {
   );
 }
 
-// Equipment inspection certificate — GTI design, equipment table instead
-// of the operator "awarded to / training" wording. Filled specifications,
-// variant/measurement rows, conclusion, inspector + verifier, QR, and
-// inspection photos at the end. Sticker number is never printed here.
+// Equipment inspection certificate — redesigned 2026-12-31 at Sameer's
+// request to the same formal layout as the IES certificate he compared
+// against (single-page A4, black/grey ruled tables, dashed certificate
+// line, thorough-examination heading, description/specifications
+// sections, inspection-points table with remarks, declaration,
+// inspected/verified signature block, contact footer), but with GTI
+// identity throughout: GTI shield, Gulf Technical Inspection name,
+// GTI contacts and GTI verification QR. No IES name, logo, stamp or
+// contact details. Same component renders the on-screen preview and
+// the download/print output, for all 249 equipment types.
+function longDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso + (iso.length === 10 ? 'T00:00:00' : ''));
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function EqSignature({ name, uploaded }) {
+  const clean = (name || '').trim();
+  const plain = clean.toLowerCase().replace(/^engr\.?\s*/, '').trim();
+  const sigSrc = (uploaded || '').trim()
+    || (plain === 'mehtab ur rahman' ? '/card-logos/examiner-signature-mehtab.png' : '')
+    || (plain === 'ziad' ? '/card-logos/examiner-signature-ziad.png' : '');
+  return sigSrc
+    ? <img src={sigSrc} alt={'Signature of ' + clean} className="eq-cert-sign-img" />
+    : <div className="eq-cert-sign-script">{clean || '—'}</div>;
+}
+
 export function EquipmentCertificateView({ rec }) {
-  const specs = (rec.specifications || []).filter((s) => s && s.value);
+  const type = typeById(rec.certificateTypeId) || typeByName(rec.trade);
+  const category = rec.certificateCategory || (type && type.category) || '';
+  const equipment = rec.trade || (type && type.name) || 'Equipment';
+  const lifting = ['Cranes', 'Lifting accessories', 'Access'].includes(category) || /lifting/i.test(equipment);
+  const heading = category === 'Calibration'
+    ? 'CERTIFICATE OF CALIBRATION'
+    : category === 'Testing & NDT'
+      ? 'RECORD OF TESTING AND EXAMINATION OF PLANT AND EQUIPMENT'
+      : category === 'Fire & emergency'
+        ? 'RECORD OF INSPECTION OF FIRE AND EMERGENCY EQUIPMENT'
+        : category === 'Electromechanical'
+        ? 'RECORD OF INSPECTION AND TESTING OF ELECTROMECHANICAL EQUIPMENT'
+        : category === 'Safety & rescue'
+          ? 'RECORD OF THOROUGH EXAMINATION OF SAFETY EQUIPMENT'
+          : lifting
+            ? 'RECORD OF THOROUGH EXAMINATION OF LIFTING PLANT AND EQUIPMENT'
+            : 'RECORD OF THOROUGH EXAMINATION OF PLANT AND EQUIPMENT';
+  const specs = (rec.specifications || []).filter((x) => x && x.value);
   const variant = (rec.variantRows || []).filter((r) => r && Object.values(r).some(Boolean));
   const measures = (rec.measurementRows || []).filter((r) => r && (r.point || r.reference || r.measured));
-  const rows = [
-    ['Client', rec.company], ['Equipment', rec.trade], ['Category', rec.certificateCategory],
-    ['Manufacturer', rec.equipmentManufacturer], ['Model', rec.equipmentModel],
-    ['Serial No.', rec.equipmentSerial], ['ID / Plate No.', rec.equipmentPlateId],
-    ['Year', rec.equipmentYear], ['Capacity', rec.capacity], ['Location', rec.equipmentLocation],
-    ['Owner', rec.owner], ['Reference Standard', rec.referenceStandard],
-    ['Previous Inspection', rec.previousInspection], ['Certificate No.', rec.certNo],
-    ['Date of Inspection', fmtDate(rec.issueDate)], ['Next Inspection', fmtDate(rec.expiryDate)],
-    ['Validity', rec.validity], ['Inspected By', rec.examiner], ['Verified By', rec.verifiedBy],
-  ].filter(([, v]) => v);
+  const template = checklistFor(type);
+  const saved = rec.checklist || {};
+  const points = [...template, ...Object.keys(saved).filter((k) => !template.includes(k))];
+  const resultFor = (item) => saved[item] || 'Satisfactory';
+  const defects = points.filter((item) => /unsatisfactory|fail/i.test(resultFor(item)));
+  const specPairs = [
+    ['Model', rec.equipmentModel || '—', 'Year of Manufacture', rec.equipmentYear || '—'],
+    ...(rec.capacity ? [['Capacity', rec.capacity, 'ID / Plate No.', rec.equipmentPlateId || '—']] : []),
+    ...(!rec.capacity && rec.equipmentPlateId ? [['ID / Plate No.', rec.equipmentPlateId, 'Category', category || '—']] : []),
+    ...(rec.previousInspection ? [['Previous Inspection', rec.previousInspection, 'Validity', rec.validity || '—']] : []),
+  ];
+  const specRows = [];
+  for (let i = 0; i < specs.length; i += 2) {
+    const a = specs[i]; const b = specs[i + 1];
+    specRows.push([a.label, a.value, b ? b.label : '', b ? b.value : '']);
+  }
   return (
     <div className="eq-cert">
       <div className="eq-cert-head">
-        <img src="/card-logos/gti-shield-ref.png" alt="Gulf Technical Inspection" />
-        <div>
+        <img src="/card-logos/gti-shield-ref.png" alt="Gulf Technical Inspection" className="eq-cert-logo" />
+        <div className="eq-cert-brand">
           <b>GULF TECHNICAL INSPECTION</b>
           <span>Inspection · Testing · Certification</span>
         </div>
         <div className="eq-cert-qr">
           <QrWithLogo text={verificationUrl(rec)} size={110} />
-          <span>Verify at gulftechnicalinspection.com</span>
         </div>
       </div>
-      <h2 className="eq-cert-title">{(rec.trade || 'Equipment').toUpperCase()} CERTIFICATE</h2>
+      <div className="eq-cert-line">
+        <span>Certificate No: <b>{rec.certNo || '—'}</b></span>
+        {rec.referenceId && rec.referenceId !== rec.certNo
+          ? <span>Reference: <b>{rec.referenceId}</b></span> : <span />}
+        <span>Sticker No: <b>{rec.stickerNo || '—'}</b></span>
+      </div>
+      <h2 className="eq-cert-title">{heading}</h2>
       <table className="eq-cert-table"><tbody>
-        {rows.map(([label, value]) => <tr key={label}><td>{label}</td><td>{value}</td></tr>)}
-        {specs.map((s, i) => <tr key={'spec' + i}><td>{s.label}</td><td>{s.value}</td></tr>)}
+        <tr><td className="eq-lbl">Sticker Number</td><td colSpan="3"><b>{rec.stickerNo || '—'}</b></td></tr>
+        <tr><td className="eq-lbl">Certificate Number</td><td colSpan="3"><b>{rec.certNo || '—'}</b></td></tr>
+        <tr><td className="eq-section" colSpan="4">Description of the Equipment</td></tr>
+        <tr><td className="eq-section eq-equip" colSpan="4">{equipment.toUpperCase()}</td></tr>
+        <tr>
+          <td className="eq-lbl">Make</td><td>{rec.equipmentManufacturer || '—'}</td>
+          <td className="eq-lbl">Type</td><td>{equipment}</td>
+        </tr>
+        <tr>
+          <td className="eq-lbl">Serial Number</td><td>{rec.equipmentSerial || rec.equipmentPlateId || '—'}</td>
+          <td className="eq-lbl">Location</td><td>{rec.equipmentLocation || rec.city || '—'}</td>
+        </tr>
+        <tr><td className="eq-lbl">National Standard or Technical Specification used</td><td colSpan="3">{rec.referenceStandard || '—'}</td></tr>
+        <tr><td className="eq-lbl">Inspector&apos;s Name</td><td colSpan="3">{rec.examiner || '—'}</td></tr>
+        <tr><td className="eq-lbl">Business Name</td><td colSpan="3">Gulf Technical Inspection</td></tr>
+        <tr><td className="eq-lbl">Business Address</td><td colSpan="3">Dammam | Riyadh | Jeddah | Jubail, Kingdom of Saudi Arabia</td></tr>
+        <tr><td className="eq-lbl">Owner&apos;s Business Name</td><td colSpan="3">{rec.owner || rec.company || '—'}</td></tr>
+        <tr><td className="eq-lbl">Owner&apos;s Business Address</td><td colSpan="3">Saudi Arabia</td></tr>
+        <tr><td className="eq-lbl">Details of any defects</td><td colSpan="3">{defects.length ? defects.join('; ') : 'None'}</td></tr>
+        <tr><td className="eq-section" colSpan="4">Specifications</td></tr>
+        {specPairs.map((r, i) => (
+          <tr key={'sp' + i}><td className="eq-lbl">{r[0]}</td><td>{r[1]}</td><td className="eq-lbl">{r[2]}</td><td>{r[3]}</td></tr>
+        ))}
+        {specRows.map((r, i) => (
+          <tr key={'sx' + i}><td className="eq-lbl">{r[0]}</td><td>{r[1]}</td><td className="eq-lbl">{r[2]}</td><td>{r[3]}</td></tr>
+        ))}
+        <tr><td className="eq-section" colSpan="4">Details of visual and functional examination:</td></tr>
+        <tr><td className="eq-lbl" colSpan="3">Inspection Points</td><td className="eq-lbl eq-remarks-h">Remarks</td></tr>
+        {points.map((item) => (
+          <tr key={item}>
+            <td colSpan="3">{item}</td>
+            <td className="eq-remarks"><b>{resultFor(item)}</b>
+              {rec.checklistRemarks && rec.checklistRemarks[item]
+                ? <span>{rec.checklistRemarks[item]}</span> : null}
+            </td>
+          </tr>
+        ))}
+        <tr><td className="eq-section" colSpan="4">{rec.conclusion || 'Visual inspection and functional tests were satisfactory at the time of inspection.'}</td></tr>
+        <tr><td className="eq-lbl">Date of Inspection</td><td colSpan="3"><b>{longDate(rec.issueDate)}</b></td></tr>
+        <tr><td className="eq-lbl">Date of next inspection</td><td colSpan="3"><b>{longDate(rec.expiryDate)}</b></td></tr>
+        <tr><td colSpan="4" className="eq-declaration">
+          <b>Declaration:</b><br />
+          I hereby declare that the above information is correct, and that the equipment has been
+          tested and thoroughly examined by a competent person in accordance with the applicable
+          provisions/standards at the time of inspection and found to be free from any defect
+          affecting safety, other than those detailed above.
+        </td></tr>
       </tbody></table>
       {variant.length > 0 && (
-        <table className="eq-cert-table eq-cert-items"><thead><tr>
-          <th>Description / Type</th><th>Serial / ID</th><th>Capacity / Length</th><th>Location</th><th>Condition / Result</th>
-        </tr></thead><tbody>
+        <table className="eq-cert-table eq-cert-items"><tbody>
+          <tr><td className="eq-section" colSpan="5">Items examined</td></tr>
+          <tr><td className="eq-lbl">Description / Type</td><td className="eq-lbl">Serial / ID</td><td className="eq-lbl">Capacity / Length</td><td className="eq-lbl">Location</td><td className="eq-lbl">Condition / Result</td></tr>
           {variant.map((r, i) => <tr key={i}><td>{r.description || r.type || '—'}</td><td>{r.serial || r.idNumber || '—'}</td><td>{r.capacity || r.length || '—'}</td><td>{r.location || '—'}</td><td>{r.condition || r.result || '—'}</td></tr>)}
         </tbody></table>
       )}
       {measures.length > 0 && (
-        <table className="eq-cert-table eq-cert-items"><thead><tr>
-          <th>Point</th><th>Reference</th><th>Measured</th><th>Error</th><th>Result</th>
-        </tr></thead><tbody>
+        <table className="eq-cert-table eq-cert-items"><tbody>
+          <tr><td className="eq-section" colSpan="5">Measurement results</td></tr>
+          <tr><td className="eq-lbl">Point</td><td className="eq-lbl">Reference</td><td className="eq-lbl">Measured</td><td className="eq-lbl">Error</td><td className="eq-lbl">Result</td></tr>
           {measures.map((r, i) => <tr key={i}><td>{r.point || '—'}</td><td>{r.reference || '—'}</td><td>{r.measured || '—'}</td><td>{r.error || '—'}</td><td>{r.result || '—'}</td></tr>)}
         </tbody></table>
       )}
-      {rec.conclusion && <p className="eq-cert-conclusion"><b>Conclusion:</b> {rec.conclusion}</p>}
       <div className="eq-cert-signs">
-        <div><CertSignature rec={rec} /></div>
-        <div className="eq-cert-seal"><CertRosette /></div>
-        <div className="eq-cert-verifier">
-          <div className="cert-sign-script">{rec.verifiedBy || '—'}</div>
-          <div className="cert-sign-line" />
-          <div className="cert-sign-name">{rec.verifiedBy || '—'}</div>
-          <div className="cert-sign-role">Verified by</div>
+        <div className="eq-cert-sign">
+          <EqSignature name={rec.examiner} uploaded={rec.examinerSignature} />
+          <div className="eq-cert-sign-rule" />
+          <span className="eq-cert-sign-role">Inspected By</span>
+          <b>{rec.examiner || '—'}</b>
+        </div>
+        <img src="/card-logos/gti-shield-ref.png" alt="" aria-hidden="true" className="eq-cert-sign-shield" />
+        <div className="eq-cert-sign eq-cert-sign-right">
+          <EqSignature name={rec.verifiedBy} uploaded="" />
+          <div className="eq-cert-sign-rule" />
+          <span className="eq-cert-sign-role">Verified By</span>
+          <b>{rec.verifiedBy || '—'}</b>
         </div>
       </div>
+      <div className="eq-cert-footbar">
+        <div className="eq-cert-foot-logos">
+          <img src="/card-logos/leea-trans.png" alt="LEEA" />
+          <img src="/card-logos/ias-trans.png" alt="IAS" />
+          <img src="/card-logos/iaf-trans.png" alt="IAF" />
+          <img src="/card-logos/iadc-trans.png" alt="IADC" />
+        </div>
+        <div className="eq-cert-foot-contact">
+          <span>Phone: +966 50 962 4697</span>
+          <span>Email: info@gulftechnicalinspection.com</span>
+          <span>Dammam | Riyadh | Jeddah | Jubail, Kingdom of Saudi Arabia</span>
+        </div>
+      </div>
+      <p className="eq-cert-foot">To validate please scan the QR code or visit: gulftechnicalinspection.com/verification · Page 1 of 1</p>
       {(rec.inspectionPhotos || []).length > 0 && (
         <div className="eq-cert-photos">
           <h3>Inspection photos</h3>
           <div>{rec.inspectionPhotos.map((src, i) => <img key={i} src={src} alt={'Inspection photo ' + (i + 1)} />)}</div>
         </div>
       )}
-      <p className="eq-cert-foot">Email: info@gulftechnicalinspection.com · Phone: +966 50 962 4697 · Verify at gulftechnicalinspection.com/verification</p>
     </div>
   );
 }
