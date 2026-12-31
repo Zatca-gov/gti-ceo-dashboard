@@ -1207,3 +1207,18 @@ html[data-theme="dark"] .dash-scope .login-wrap{background:#0b1220}
 .dash-scope .ceo-main .list td,.dash-scope .ceo-table td{border-bottom-color:#1e2a23;color:#e9f0ec}
 @media(max-width:800px){.dash-scope .ceo-main{padding:0 16px 90px}.dash-scope .ceo-topbar{margin:0 -16px 16px}.dash-scope .ceo-topbar-search input{width:150px}.dash-scope .cf-tabs{top:104px}}
 @media print{.dash-scope .ceo-sidebar,.dash-scope .ceo-topbar,.dash-scope .cf-footer,.dash-scope .cf-tabs{display:none!important}.dash-scope .ceo-main{padding:0;background:#fff}.dash-scope .ceo-scope{background:#fff!important}}
+
+/* Certificate surfaces stay white/print-correct in the dark shell:
+   the dark-theme h1/h2 rules above (html[data-theme="dark"] .dash-scope h2,
+   .dash-scope .ceo-main h2) outrank .eq-cert-title/.cert-title and made
+   the certificate heading near-white on the white card. Re-assert the
+   dark heading colours with higher specificity, scoped to the white
+   certificate card only — dashboard headings elsewhere are unchanged. */
+.dash-scope .ceo-main .eq-cert .eq-cert-title,
+html[data-theme="dark"] .dash-scope .eq-cert .eq-cert-title,
+html[data-theme="light"] .dash-scope .eq-cert .eq-cert-title{color:#0f2a44}
+.dash-scope .ceo-main .cert .cert-title,
+html[data-theme="dark"] .dash-scope .cert .cert-title,
+html[data-theme="light"] .dash-scope .cert .cert-title{color:#14202e}
+.dash-scope .ceo-main .eq-cert h3,
+html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
