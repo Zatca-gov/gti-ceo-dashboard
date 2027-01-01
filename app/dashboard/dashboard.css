@@ -1385,7 +1385,7 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
 .chk-search input:focus{outline:2px solid rgba(20,184,166,.45);border-color:#14b8a6}
 .chk-group{margin-bottom:26px}
 .chk-group h2{font-size:13px;letter-spacing:.1em;color:#2dd4bf;margin:0 0 12px;text-transform:uppercase}
-.chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
 .chk-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#0b1622,#101f30);border:1px solid #22364d;border-left:4px solid #14b8a6;border-radius:12px;padding:16px 18px;min-height:64px}
 .chk-card-name{font-weight:700;color:#e9f0ec;line-height:1.3}
 .chk-gti-tag{font-size:10px;font-weight:800;color:#0b1622;background:#2dd4bf;border-radius:999px;padding:2px 7px;vertical-align:2px;letter-spacing:.05em}
@@ -1397,35 +1397,47 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
    particulars label+line, results tables, defects, conclusion).
    All colours explicit so the dark dashboard theme cannot wash the
    title out (pale-title bug). Screen and print use the same sheet. */
-.chk-sheet{background:#fff;color:#111;border:1px solid #cfd8dc;max-width:820px;margin:0 auto 24px;padding:34px 42px 26px;font-family:Arial,Helvetica,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:0 10px 34px rgba(0,0,0,.35)}
+/* Sheet geometry: every grid uses minmax(0,1fr) and labels wrap,
+   so long labels/titles can never force a column wider than the
+   sheet (the old nowrap labels overflowed signatures/particulars). */
+.chk-sheet{background:#fff;color:#111;border:1px solid #cfd8dc;width:100%;max-width:min(820px,100%);box-sizing:border-box;margin:0 auto 24px;padding:34px 42px 26px;font-family:Arial,Helvetica,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:0 10px 34px rgba(0,0,0,.35);overflow-wrap:break-word}
 .chk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;border-bottom:2px solid #0e8a6d;padding-bottom:12px;margin-bottom:16px}
-.chk-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
-.chk-brand img{height:52px;width:auto;display:block}
+.chk-brand{display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0}
+.chk-brand img{height:52px;width:auto;display:block;flex-shrink:0}
 .chk-brand b{display:block;font-size:15px;line-height:1.15;letter-spacing:.04em;color:#0b2a3a}
 .chk-brand span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0e8a6d;margin-top:3px}
-.chk-head-right{text-align:right;min-width:0}
-.chk-sheet .chk-title{font-size:17px;font-weight:800;letter-spacing:.02em;color:#111;margin:4px 0 0;line-height:1.25;text-transform:uppercase}
-.chk-standard{font-size:11.5px;color:#333;margin:3px 0 0}
-.chk-sec{margin-bottom:16px}
+.chk-head-right{text-align:right;flex:1 1 auto;min-width:0}
+.chk-sheet .chk-title{font-size:17px;font-weight:800;letter-spacing:.02em;color:#111;margin:4px 0 0;line-height:1.25;text-transform:uppercase;overflow-wrap:break-word}
+.chk-standard{font-size:11.5px;color:#333;margin:3px 0 0;overflow-wrap:break-word}
+.chk-sec{margin-bottom:16px;min-width:0}
 .chk-sheet .chk-sec-title{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:#0a6e57;margin:0 0 9px;text-transform:uppercase}
-.chk-lines{display:grid;grid-template-columns:1fr 1fr;gap:9px 34px}
-.chk-line{display:flex;align-items:flex-end;gap:8px;font-size:12.5px;color:#111}
-.chk-line span{font-weight:700;white-space:nowrap}
-.chk-line i{flex:1;border-bottom:1px solid #8a9ba3;height:16px;min-width:40px}
-.chk-table{width:100%;border-collapse:collapse}
-.chk-table th,.chk-table td{border:1px solid #b9c6cc;padding:5px 8px;font-size:12px;text-align:left;color:#111;vertical-align:middle}
-.chk-table thead th{background:#eef4f2;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#0b2a3a}
+/* Particulars/specs: two equal columns, fixed label width so every
+   underline in a column starts and ends at the same x (IES style).
+   An odd last field stays in the left column, right cell empty. */
+.chk-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 36px}
+.chk-line{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:end;gap:8px;font-size:12.5px;color:#111;min-width:0}
+.chk-line:only-child{grid-column:1/-1}
+.chk-line span{font-weight:700;white-space:normal;overflow-wrap:break-word;line-height:1.25;padding-bottom:2px;min-width:0}
+.chk-line i{display:block;width:100%;min-width:0;border-bottom:1px solid #8a9ba3;height:16px}
+/* Tables: fixed layout + colgroup widths from the page component,
+   headers wrap instead of widening the table past the sheet. */
+.chk-table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed}
+.chk-table th,.chk-table td{border:1px solid #b9c6cc;padding:5px 8px;font-size:12px;text-align:left;color:#111;vertical-align:middle;overflow-wrap:break-word;hyphens:auto}
+.chk-table thead th{background:#eef4f2;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#0b2a3a;line-height:1.3}
 .chk-table tbody td{height:24px}
-.chk-table .chk-no{width:36px;text-align:center}
-.chk-table .chk-tick{width:42px;text-align:center}
-.chk-table .chk-remarks{width:22%}
-.chk-box{border:1px solid #b9c6cc;height:64px}
-.chk-conclusion{border:1px solid #b9c6cc;padding:10px 12px;font-size:12.5px;line-height:1.55;color:#111;min-height:44px}
-.chk-signs{display:flex;gap:34px;margin-top:30px}
-.chk-signs>div{flex:1;display:flex;align-items:flex-end;gap:8px;font-size:12px;color:#111}
-.chk-signs span{font-weight:700;white-space:nowrap}
-.chk-signs i{flex:1;border-bottom:1px solid #8a9ba3;height:18px}
-.chk-foot{text-align:center;font-size:10.5px;color:#555;margin:20px 0 0;border-top:1px solid #d7e4ea;padding-top:9px}
+.chk-table .chk-no,.chk-table .chk-tick{text-align:center}
+/* Defects and Conclusion: identical ruled boxes. */
+.chk-box,.chk-conclusion{border:1px solid #b9c6cc;box-sizing:border-box;width:100%;height:66px;min-height:66px;background:repeating-linear-gradient(#fff,#fff 21px,#d7e4ea 22px)}
+.chk-conclusion{padding:0 12px;font-size:12.5px;line-height:22px;color:#111}
+/* Sign-off: two rows (Inspector, then Client Representative),
+   each Name / Signature / Date inside the sheet margins.
+   Line sits above its label; minmax(0,...) stops clipping. */
+.chk-signs{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;margin-top:34px}
+.chk-sign-block{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.7fr);gap:28px;min-width:0}
+.chk-sign-block>div{display:grid;gap:5px;min-width:0}
+.chk-sign-block i{display:block;width:100%;min-width:0;height:20px;border-bottom:1px solid #8a9ba3}
+.chk-sign-block span{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#44555f;white-space:normal;overflow-wrap:break-word;line-height:1.3}
+.chk-foot{text-align:center;font-size:10.5px;line-height:1.5;color:#555;margin:22px 0 0;border-top:1px solid #d7e4ea;padding-top:9px;overflow-wrap:anywhere}
 /* Title must stay dark on the white sheet in BOTH themes: the
    dark-theme h2 rule (html[data-theme="dark"] .dash-scope h2) and
    .ceo-main h2 outrank .chk-sheet .chk-title and painted it
@@ -1437,24 +1449,28 @@ html[data-theme="light"] .dash-scope .chk-sheet h2.chk-title,
 html[data-theme="dark"] .dash-scope .chk-sheet h3.chk-sec-title,
 html[data-theme="light"] .dash-scope .chk-sheet h3.chk-sec-title{color:#0a6e57 !important}
 .dash-scope .chk-sheet{color:#111}
-.chk-conclusion{min-height:64px;background:repeating-linear-gradient(#fff,#fff 21px,#d7e4ea 22px)}
-.chk-signs{display:grid;grid-template-columns:1fr 1fr;gap:18px 44px}
-.chk-sign-block{display:grid;gap:20px}
-.chk-sign-block>div{display:flex;align-items:flex-end;gap:8px;font-size:12px;color:#111}
-.chk-sign-block span{font-weight:700;white-space:nowrap}
-.chk-sign-block i{flex:1;border-bottom:1px solid #8a9ba3;height:18px;min-width:40px}
-@media (max-width:700px){.chk-signs{grid-template-columns:1fr}}
-@media (max-width:700px){.chk-sheet{padding:22px 18px}.chk-lines{grid-template-columns:1fr}.chk-head{flex-direction:column}.chk-head-right{text-align:left}.chk-signs{flex-direction:column;gap:18px}}
+@media (max-width:700px){
+  .chk-sheet{padding:22px 18px}
+  .chk-lines{grid-template-columns:minmax(0,1fr)}
+  .chk-line{grid-template-columns:138px minmax(0,1fr)}
+  .chk-head{flex-direction:column;gap:12px}
+  .chk-head-right{text-align:left}
+  .chk-sign-block{grid-template-columns:minmax(0,1fr);gap:16px}
+  .chk-grid{grid-template-columns:minmax(min(300px,100%),1fr)}
+}
 @media print{
   @page{size:A4;margin:12mm}
   .chk-wrap{padding:0}
-  .chk-sheet{border:0;box-shadow:none;max-width:none;margin:0;padding:0;page-break-after:always;break-after:page}
+  .chk-sheet{border:0;box-shadow:none;max-width:none;width:auto;margin:0;padding:0;page-break-after:always;break-after:page}
   .chk-sheet:last-child{page-break-after:auto;break-after:auto}
   .chk-sheet h2.chk-title{color:#111 !important}
+  .chk-lines{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chk-sign-block{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.7fr)}
   .chk-table thead{display:table-header-group}
   .chk-table tr{page-break-inside:avoid;break-inside:avoid}
   .chk-sec{page-break-inside:auto}
-  .chk-box{height:52px}
+  .chk-box,.chk-conclusion{height:58px;min-height:58px}
+  .chk-signs,.chk-foot{page-break-inside:avoid;break-inside:avoid}
 }
 
 /* Sticker stock (GTI dark shell) */

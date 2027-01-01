@@ -25,6 +25,22 @@ function LineFields({ fields }) {
   );
 }
 
+// Balanced fixed table layout: Comments/Remarks get the widest
+// column, No./Result/Status stay narrow, the rest share equally.
+// Widths always sum to 100% so no table can push past the sheet.
+function columnWidths(columns) {
+  const weight = (c) => {
+    const name = c.toUpperCase();
+    if (name === 'NO.' || name === 'NO') return 0.45;
+    if (name.includes('COMMENT') || name.includes('REMARK')) return 1.8;
+    if (name.includes('RESULT') || name.includes('STATUS')) return 0.85;
+    return 1;
+  };
+  const weights = columns.map(weight);
+  const total = weights.reduce((a, b) => a + b, 0);
+  return weights.map((w) => ((w / total) * 100).toFixed(2) + '%');
+}
+
 function SheetSection({ section }) {
   return (
     <div className="chk-sec">
@@ -32,6 +48,11 @@ function SheetSection({ section }) {
       {section.kind === 'lines' && <LineFields fields={section.fields} />}
       {section.kind === 'points' && (
         <table className="chk-table">
+          <colgroup>
+            <col style={{ width: '5%' }} /><col style={{ width: '45%' }} />
+            <col style={{ width: '6%' }} /><col style={{ width: '6%' }} />
+            <col style={{ width: '6%' }} /><col style={{ width: '32%' }} />
+          </colgroup>
           <thead>
             <tr><th className="chk-no">No.</th><th>Inspection Point</th><th className="chk-tick">S</th><th className="chk-tick">U</th><th className="chk-tick">N/A</th><th className="chk-remarks">Remarks</th></tr>
           </thead>
@@ -49,6 +70,9 @@ function SheetSection({ section }) {
       )}
       {section.kind === 'table' && (
         <table className="chk-table">
+          <colgroup>
+            {columnWidths(section.columns).map((w, i) => <col key={i} style={{ width: w }} />)}
+          </colgroup>
           <thead>
             <tr>{section.columns.map((c) => <th key={c}>{c}</th>)}</tr>
           </thead>
