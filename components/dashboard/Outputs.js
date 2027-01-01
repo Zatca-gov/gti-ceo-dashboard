@@ -538,7 +538,7 @@ export function StickerView({ rec }) {
 // identity throughout: GTI shield, Gulf Technical Inspection name,
 // GTI contacts and GTI verification QR. No IES name, logo, stamp or
 // contact details. Same component renders the on-screen preview and
-// the download/print output, for all 249 equipment types.
+// the download/print output, for all 258 equipment types.
 function longDate(iso) {
   if (!iso) return '—';
   const d = new Date(iso + (iso.length === 10 ? 'T00:00:00' : ''));

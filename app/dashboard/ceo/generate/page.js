@@ -1,4 +1,4 @@
-// CEO — Generate Certificate picker: 249 equipment + 52 operator/welder
+// CEO — Generate Certificate picker: 258 equipment + 52 operator/welder
 // types from lib/dashboard/certificate-types.js. IES untouched.
 'use client';
 import { useEffect, useMemo, useState } from 'react';

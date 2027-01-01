@@ -11,8 +11,8 @@ import { CERTIFICATE_TYPES, typeById } from '../lib/dashboard/certificate-types.
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 
-check('defaults: 301 types, wording/templates present, permissions off', () => {
-  assert.equal(CERTIFICATE_TYPES.length, 301);
+check('defaults: 310 types, wording/templates present, permissions off', () => {
+  assert.equal(CERTIFICATE_TYPES.length, 310);
   const d = mergeExtended(null);
   assert.ok(d.quotationWording.basis.length > 10);
   assert.ok(d.whatsappTemplates.reminder.includes('{certNo}'));

@@ -1,12 +1,12 @@
-// Catalogue + schema checks: 249 equipment types, category counts,
+// Catalogue + schema checks: 258 equipment types, category counts,
 // unique ids, templates resolve, equipment payload accepted, spoofed
 // type rejected, operator payload unchanged, lite has no photos/specs.
 import assert from 'node:assert';
 import { CERTIFICATE_TYPES, EQUIPMENT_TYPE_LIST, OPERATOR_TYPE_LIST, EQUIPMENT_CATEGORIES, checklistFor, specLabelsFor, typeById } from '../lib/dashboard/certificate-types.js';
 import { validateRecordInput, liteRecord } from '../lib/dashboard/record-schema.js';
 
-const expected = { 'Earth-moving': 8, 'Road & compaction': 15, 'Haulage & handling': 13, 'Concrete & plant': 9, 'Cranes': 11, 'Access': 12, 'Lifting accessories': 31, 'Fire & emergency': 2, 'Safety & rescue': 13, 'Calibration': 63, 'Electromechanical': 62, 'Testing & NDT': 10 };
-assert.equal(EQUIPMENT_TYPE_LIST.length, 249, 'equipment count');
+const expected = { 'Earth-moving': 8, 'Road & compaction': 15, 'Haulage & handling': 14, 'Concrete & plant': 9, 'Cranes': 12, 'Access': 12, 'Lifting accessories': 31, 'Fire & emergency': 2, 'Safety & rescue': 13, 'Calibration': 70, 'Electromechanical': 62, 'Testing & NDT': 10 };
+assert.equal(EQUIPMENT_TYPE_LIST.length, 258, 'equipment count');
 assert.equal(OPERATOR_TYPE_LIST.length, 52, 'operator count');
 for (const c of EQUIPMENT_CATEGORIES) assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.category === c).length, expected[c], c);
 assert.equal(new Set(CERTIFICATE_TYPES.map((t) => t.id)).size, CERTIFICATE_TYPES.length, 'unique ids');
@@ -41,4 +41,23 @@ assert.equal(lite.equipmentSerial, 'S9');
 assert.equal(lite.nameplatePhoto, null);
 assert.deepEqual(lite.inspectionPhotos, []);
 assert.deepEqual(lite.specifications, []);
-console.log('OK: 249 equipment + 52 operator types, schema checks passed');
+
+// The 9 forms added 2027-01-01 (missing vs IES checklist): full types
+// with own checklists, spec tiles, blank price, Arabic name.
+for (const id of ['automated-external-defibrillator-aed', 'dc-hipot-tester', 'high-current-generator',
+  'laser-plummet', 'transformer-dc-resistance-tester', 'vlf-cable-tester', 'weather-monitoring-station',
+  'wire-rope-tower-crane', 'tanker']) {
+  const t = typeById(id);
+  assert.ok(t, id + ' exists');
+  assert.equal(t.priceSar, null, id + ' blank price');
+  assert.ok(t.arabic, id + ' arabic name');
+  assert.ok(checklistFor(t).length >= 8, id + ' own checklist');
+}
+assert.equal(typeById('automated-external-defibrillator-aed').family, 'calibration');
+assert.equal(typeById('wire-rope-tower-crane').category, 'Cranes');
+assert.equal(typeById('tanker').category, 'Haulage & handling');
+assert.ok(checklistFor(typeById('tanker')).some((x) => /manholes/i.test(x)), 'tanker tank points');
+const aed = validateRecordInput({ recordType: 'equipment', certificateTypeId: 'automated-external-defibrillator-aed', company: 'Test Co', certNo: 'GTI-2' });
+assert.equal(aed.ok, true, JSON.stringify(aed));
+assert.equal(aed.data.certificateCategory, 'Calibration');
+console.log('OK: 258 equipment + 52 operator types, schema checks passed');
