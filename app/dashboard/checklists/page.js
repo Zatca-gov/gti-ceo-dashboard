@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   CERTIFICATE_TYPES, EQUIPMENT_CATEGORIES, OPERATOR_CATEGORIES,
-  checklistFor, typeById,
+  checklistFor, typeById, formDataFor,
 } from '../../../lib/dashboard/certificate-types';
 
 // Blank site checklists with GTI's own design (changed from the IES
@@ -35,10 +35,18 @@ function pointsFor(type) {
 function ChecklistSheet({ type }) {
   const points = pointsFor(type);
   const operator = type.kind === 'operator';
+  const fdata = (!operator && formDataFor(type)) || {};
+  const particularLabels = (fdata.particulars || [])
+    .filter((f) => !/^(client|location \/ site|date of inspection|next inspection)$/i.test(f.trim()))
+    .slice(0, 6);
   const fields = [
     ['Client / Company', 'Site / Location'],
     ['Date', 'Inspector / Assessor'],
     [operator ? 'Candidate name' : 'Equipment / Serial No.', operator ? 'Iqama / Passport No.' : 'ID / Plate / Sticker No.'],
+    ...particularLabels.reduce((rows, label, i) => {
+      if (i % 2 === 0) rows.push([label]); else rows[rows.length - 1].push(label);
+      return rows;
+    }, []),
   ];
   return (
     <section className="chk-sheet">
@@ -57,7 +65,7 @@ function ChecklistSheet({ type }) {
         <h2 className="chk-title">{type.name}</h2>
         <span className="chk-count">{points.length} points</span>
       </div>
-      <p className="chk-sub">Print one before going to site · Tick S / U / N/A for every point</p>
+      <p className="chk-sub">Print one before going to site · Tick S / U / N/A for every point{fdata.standard ? ' · Reference: ' + fdata.standard : ''}</p>
       <div className="chk-fields">
         {fields.flat().map((label) => (
           <label key={label} className="chk-field"><span>{label}</span><i /></label>

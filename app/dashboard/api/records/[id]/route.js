@@ -67,6 +67,7 @@ export async function PATCH(req, ctx) {
     // records get their ceo-portal tag written on first edit.
     delete data.source;
     const rec = migrateRecord({ ...current, ...data, id, source: CEO_PORTAL_SOURCE });
+    if ('stickerNo' in data) rec.stickerNo = data.stickerNo || '';
     const stored = { ...rec };
   delete stored.id;
     const db = getDb();

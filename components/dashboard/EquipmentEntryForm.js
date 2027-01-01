@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { loadCompanies, loadInspectors, loadRecords, loadCertNumbers, addCompany, addInspector, loadNextSticker } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
-import { EQUIPMENT_TYPE_LIST, VALIDITY_OPTIONS, typeById, typeByName, specLabelsFor, checklistFor } from '../../lib/dashboard/certificate-types';
+import { EQUIPMENT_TYPE_LIST, VALIDITY_OPTIONS, typeById, typeByName, specLabelsFor, checklistFor, formDataFor, conclusionFor } from '../../lib/dashboard/certificate-types';
 import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
 import { loadExtendedSettings } from '../../lib/dashboard/settings-extended';
 import { effectiveService, safeNextNumber } from '../../lib/dashboard/settings-extended-schema';
@@ -25,7 +25,13 @@ const DOC_LABELS = [
 ];
 const CHAIN_WLL = { 6: '1.12 T', 7: '1.5 T', 8: '2 T', 10: '3.15 T', 13: '5.3 T', 16: '8 T', 18: '10 T', 20: '12.5 T', 22: '15 T', 26: '21.2 T', 32: '31.5 T' };
 
-function today() { return new Date().toISOString().slice(0, 10); }
+function today() {
+  // Inspection date default is never a Friday (IES parity): on Friday
+  // default to the previous Thursday. Local date, not UTC.
+  const d = new Date();
+  if (d.getDay() === 5) d.setDate(d.getDate() - 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
 function expiryFor(issue, validity) {
   if (!issue) return '';
   const [y, m, d] = issue.split('-').map(Number);
@@ -81,6 +87,7 @@ async function downscale(file, maxPx, maxChars) {
 const emptyVariant = () => ({ description: '', serial: '', idNumber: '', length: '', manufacturer: '', condition: '', type: '', capacity: '', location: '', year: '', hydrostaticDue: '', result: '' });
 const emptyMeasure = () => ({ point: '', reference: '', measured: '', error: '', result: 'Satisfactory' });
 const emptyBulk = () => ({ serial: '', idNumber: '', capacity: '', location: '', certNo: '' });
+const emptyLoadTest = () => ({ radius: '', boomLength: '', testLoad: '', swl: '', result: 'Satisfactory' });
 
 export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSubmit, editing }) {
   const startType = typeById((initial || {}).certificateTypeId) || typeById(typeId) || EQUIPMENT_TYPE_LIST[2];
@@ -95,7 +102,12 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       equipmentSerial: '', equipmentYear: '', equipmentLocation: '', referenceStandard: startType.standard || '',
       owner: '', ageExceeding15: 'No', previousInspection: 'N/A', capacity: '',
       specifications: specLabelsFor(startType).map((label) => ({ label, value: '' })),
-      documentation: { ...DOC_DEFAULTS }, conclusion: 'Fit for its intended use at the time of inspection.',
+      documentation: { ...DOC_DEFAULTS }, conclusion: conclusionFor(startType),
+      equipmentDescription: '', equipmentSize: '', ownerAddress: '',
+      businessName: 'Gulf Technical Inspection',
+      businessAddress: 'Dammam | Riyadh | Jeddah | Jubail, Kingdom of Saudi Arabia',
+      defects: '', inspectionNote: '', craneType: '', particulars: {},
+      loadTestRows: [emptyLoadTest()],
       examiner: 'Mehtab Ur Rahman', verifiedBy: '', createdBy: '', checklist: {}, checklistRemarks: {},
       variantRows: [emptyVariant()], measurementRows: [emptyMeasure(), emptyMeasure(), emptyMeasure()],
       nameplatePhoto: null, inspectionPhotos: [], description: startType.description,
@@ -195,6 +207,8 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       expiryDate: expiryFor(f.issueDate, next.validity), referenceStandard: next.standard || '',
       specifications: specLabelsFor(next).map((label) => ({ label, value: '' })),
       checklist: {}, checklistRemarks: {}, description: next.description, savedModel: '',
+      conclusion: conclusionFor(next), particulars: {}, craneType: '',
+      loadTestRows: [emptyLoadTest()],
     }));
   }
   function setSpec(i, key, v) {
@@ -215,20 +229,20 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
     const files = Array.from(e.target.files || []);
     e.target.value = '';
     if (!files.length) return;
-    const room = 4 - (form.inspectionPhotos || []).length;
-    if (room <= 0) { setPhotoMsg('Maximum 4 inspection photos (storage limit). Remove one to add another.'); return; }
+    const room = 12 - (form.inspectionPhotos || []).length;
+    if (room <= 0) { setPhotoMsg('Maximum 12 inspection photos. Remove one to add another.'); return; }
     try {
       const added = [];
       for (const file of files.slice(0, room)) {
-        if (file.type.startsWith('image/')) added.push(await downscale(file, 700, 150000));
+        if (file.type.startsWith('image/')) added.push(await downscale(file, 650, 55000));
       }
-      setForm((f) => ({ ...f, inspectionPhotos: [...(f.inspectionPhotos || []), ...added].slice(0, 4) }));
+      setForm((f) => ({ ...f, inspectionPhotos: [...(f.inspectionPhotos || []), ...added].slice(0, 12) }));
       setPhotoMsg(added.length + ' inspection photo(s) added. Ticked photos print at the end of the certificate.');
     } catch { setPhotoMsg('Could not read one of those images.'); }
   }
   function checkEntries() {
     const errs = [];
-    const need = [['company', 'Client'], ['certNo', 'Certificate number'], ['stickerNo', 'Sticker number'],
+    const need = [['company', 'Client'], ['certNo', 'Certificate number'],
       ['issueDate', 'Date of inspection'], ['equipmentLocation', 'Location of inspection'], ['examiner', 'Inspected by']];
     if (['standard', 'crane'].includes(type.family)) {
       need.push(['equipmentManufacturer', 'Manufacturer'], ['equipmentModel', 'Model number'],
@@ -260,6 +274,8 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       modelLevel: f.equipmentModel || '', priceSar: Number(f.priceSar),
       variantRows: (f.variantRows || []).filter((r) => Object.values(r).some((v) => String(v || '').trim())),
       measurementRows: (f.measurementRows || []).filter((r) => r.point || r.reference || r.measured),
+      loadTestRows: (f.loadTestRows || []).filter((r) => r.radius || r.boomLength || r.testLoad || r.swl),
+      particulars: Object.fromEntries(Object.entries(f.particulars || {}).filter(([, v]) => String(v || '').trim())),
       createdBy: lockedBy || f.createdBy,
     };
   }
@@ -277,7 +293,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
         equipmentLocation: row.location || form.equipmentLocation,
         certNo: row.certNo || bumpCert(form.certNo, i),
         referenceId: row.certNo || bumpCert(form.certNo, i),
-        stickerNo: i === 0 ? form.stickerNo : form.stickerNo + '-' + (i + 1),
+        stickerNo: !form.stickerNo ? '' : i === 0 ? form.stickerNo : form.stickerNo + '-' + (i + 1),
       }));
     } else payload = payloadFor();
     try {
@@ -305,6 +321,13 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       ? [['description', 'Description'], ['serial', 'ID / serial'], ['length', 'Length'], ['manufacturer', 'Manufacturer'], ['condition', 'Condition / defects']]
       : [['description', 'Description'], ['serial', 'Serial'], ['idNumber', 'ID number'], ['capacity', 'Capacity'], ['location', 'Location'], ['condition', 'Condition'], ['result', 'Result']];
   const showVariant = ['chain-sling', 'fire-extinguisher', 'register', 'ndt'].includes(type.family);
+  // IES inner-form parity: particulars/sections for this exact type.
+  const fdata = formDataFor(type) || {};
+  const sections = fdata.sections || [];
+  const hasLoadTest = sections.some((x) => /LOAD TEST/i.test(x));
+  const measurementTitle = sections.find((x) => /CALIBRATION RESULTS/i.test(x)) || 'Calibration measurements';
+  const coreCovered = /^(client|location \/ site|date of inspection|next inspection|report date|make|manufacturer|model|serial.*|plate \/ fleet no\.|year of manufacture|type|crane type|type of hoist|size.*|capacity.*|swl|id (number|no\.)|identification no\.)$/i;
+  const particularFields = (fdata.particulars || []).filter((f) => !coreCovered.test(f.trim()));
 
   return (
     <form className="form cf-form" onSubmit={submit} noValidate>
@@ -375,8 +398,8 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
           <input type="text" required value={form.certNo} onChange={(e) => setForm((f) => ({ ...f, certNo: e.target.value, referenceId: e.target.value }))} />
           {certHint && <span className="cf-hint">{certHint}</span>}
         </label>
-        <label>Sticker number *
-          <input type="text" required value={form.stickerNo} placeholder="e.g. STK-2000000" onChange={(e) => set('stickerNo', e.target.value)} />
+        <label>Sticker number
+          <input type="text" value={form.stickerNo} placeholder="Optional — e.g. STK-2000000" onChange={(e) => set('stickerNo', e.target.value)} />
           <span className="cf-hint">{stickerHint || 'Lookup key only — never shown in the verification result.'}</span>
         </label>
         <label>Date of inspection * (never a Friday)
@@ -436,12 +459,27 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
         {type.category === 'Earth-moving' && (
           <label>Age exceeding 15 years
             <select value={form.ageExceeding15 || 'No'} onChange={(e) => set('ageExceeding15', e.target.value)}>
-              <option>No</option><option>Yes</option><option>N/A</option>
+              <option>No</option><option>N/A</option>
             </select>
           </label>
         )}
         <label>Previous inspection / cert.<input type="text" value={form.previousInspection} onChange={(e) => set('previousInspection', e.target.value)} /></label>
+        <label>Description<input type="text" value={form.equipmentDescription || ''} placeholder={displayName} onChange={(e) => set('equipmentDescription', e.target.value)} /></label>
+        <label>Size<input type="text" value={form.equipmentSize || ''} onChange={(e) => set('equipmentSize', e.target.value)} /></label>
+        {type.family !== 'crane' && <label>Capacity / WLL<input type="text" value={form.capacity} placeholder="e.g. 3 T" onChange={(e) => set('capacity', e.target.value)} /></label>}
+        <label>Owner&apos;s business address<input type="text" value={form.ownerAddress || ''} placeholder="Saudi Arabia" onChange={(e) => set('ownerAddress', e.target.value)} /></label>
+        <label>Business name<input type="text" value={form.businessName || ''} onChange={(e) => set('businessName', e.target.value)} /></label>
+        <label>Business address<input type="text" value={form.businessAddress || ''} onChange={(e) => set('businessAddress', e.target.value)} /></label>
+        {particularFields.map((label) => (
+          <label key={label}>{label}
+            <input type="text" value={(form.particulars || {})[label] || ''}
+              onChange={(e) => set('particulars', { ...(form.particulars || {}), [label]: e.target.value })} />
+          </label>
+        ))}
         {type.family === 'crane' && (<>
+          <label>{type.id === 'builders-hoist' ? 'Type of Hoist' : 'Type of Crane'}
+            <input type="text" value={form.craneType || ''} placeholder={displayName} onChange={(e) => set('craneType', e.target.value)} /></label>
+          <label>Owner name and address<input type="text" value={form.ownerAddress || ''} placeholder="Owner business address" onChange={(e) => set('ownerAddress', e.target.value)} /></label>
           <label>Rated capacity *<input type="text" value={form.capacity} placeholder="e.g. 50 T" onChange={(e) => set('capacity', e.target.value)} /></label>
           <label>Load test — test load<input type="text" value={form.documentation.loadTestLoad || ''} onChange={(e) => set('documentation', { ...form.documentation, loadTestLoad: e.target.value })} /></label>
           <label>Load test — radius<input type="text" value={form.documentation.loadTestRadius || ''} onChange={(e) => set('documentation', { ...form.documentation, loadTestRadius: e.target.value })} /></label>
@@ -470,8 +508,29 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
         </>)}
       </FormSection>
 
+      {hasLoadTest && (
+        <FormSection id="eq-loadtest" title="Load / drop test table" note="One row per test: working radius, boom length, test load and SWL at that radius.">
+          <div className="full eq-table-wrap">
+            <table className="eq-table"><thead><tr><th>Working radius</th><th>Boom length</th><th>Test load</th><th>SWL</th><th>Result</th><th /></tr></thead>
+              <tbody>{(form.loadTestRows || []).map((row, i) => (
+                <tr key={i}>
+                  {['radius', 'boomLength', 'testLoad', 'swl'].map((key) => (
+                    <td key={key}><input type="text" value={row[key]} onChange={(e) => setRow('loadTestRows', i, key, e.target.value)} /></td>
+                  ))}
+                  <td><select value={row.result} onChange={(e) => setRow('loadTestRows', i, 'result', e.target.value)}>
+                    <option>Satisfactory</option><option>Unsatisfactory</option><option>N/A</option></select></td>
+                  <td><button type="button" className="cf-action" aria-label="Remove row"
+                    onClick={() => set('loadTestRows', form.loadTestRows.filter((_, j) => j !== i))}>✕</button></td>
+                </tr>
+              ))}</tbody></table>
+            <button type="button" className="cf-action" style={{ marginTop: 10 }}
+              onClick={() => set('loadTestRows', [...(form.loadTestRows || []), emptyLoadTest()])}>＋ Add test row</button>
+          </div>
+        </FormSection>
+      )}
+
       {showVariant && (
-        <FormSection id="eq-items" title={type.family === 'fire-extinguisher' ? 'Extinguishers' : type.family === 'chain-sling' ? 'Slings' : 'Items'}
+        <FormSection id="eq-items" title={type.family === 'fire-extinguisher' ? 'Extinguishers' : type.family === 'chain-sling' ? 'Slings' : type.family === 'ndt' ? 'Components inspected' : 'Items examined'}
           note="One row per item. Add or remove rows as needed.">
           <div className="full eq-table-wrap">
             <table className="eq-table"><thead><tr>{variantCols.map(([, label]) => <th key={label}>{label}</th>)}<th /></tr></thead>
@@ -496,7 +555,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       )}
 
       {type.family === 'calibration' && (
-        <FormSection id="eq-measurements" title="Calibration measurements" note="One row per measurement point. Error calculates from reference and measured where both are numbers.">
+        <FormSection id="eq-measurements" title={measurementTitle.charAt(0) + measurementTitle.slice(1).toLowerCase()} note="One row per measurement point. Error calculates from reference and measured where both are numbers.">
           <div className="full eq-table-wrap">
             <table className="eq-table"><thead><tr><th>Point</th><th>Reference</th><th>Measured</th><th>Error</th><th>Result</th><th /></tr></thead>
               <tbody>{(form.measurementRows || []).map((row, i) => (
@@ -557,6 +616,14 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
               onChange={(e) => set('documentation', { ...form.documentation, [key]: e.target.value })} />
           </label>
         ))}
+        <label className="full">Defects found / remarks
+          <textarea rows={2} value={form.defects || ''} placeholder="None — or detail every defect found"
+            onChange={(e) => set('defects', e.target.value)} />
+        </label>
+        <label className="full">Inspection note
+          <textarea rows={2} value={form.inspectionNote || ''} placeholder="Notes from the inspection (technique, conditions, limitations)"
+            onChange={(e) => set('inspectionNote', e.target.value)} />
+        </label>
         <label className="full">Conclusion
           <textarea rows={3} value={form.conclusion} onChange={(e) => set('conclusion', e.target.value)} />
         </label>
@@ -616,7 +683,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
         </div>
         <div className="full">
           <span className="cf-hint" style={{ display: 'block', marginBottom: 8 }}>
-            Inspection photos — up to 4 (storage limit), downscaled automatically. Photos print at the end of the certificate.
+            Inspection photos — up to 12, downscaled automatically. Photos print at the end of the certificate.
           </span>
           <div className="cf-actions">
             <button type="button" className="cf-action" onClick={() => photosRef.current && photosRef.current.click()}>⬆ Add photos</button>

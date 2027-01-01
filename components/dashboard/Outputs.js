@@ -697,6 +697,8 @@ export function EquipmentCertificateView({ rec }) {
   const specs = (rec.specifications || []).filter((x) => x && x.value);
   const variant = (rec.variantRows || []).filter((r) => r && Object.values(r).some(Boolean));
   const measures = (rec.measurementRows || []).filter((r) => r && (r.point || r.reference || r.measured));
+  const loadTests = (rec.loadTestRows || []).filter((r) => r && (r.radius || r.boomLength || r.testLoad || r.swl));
+  const particulars = Object.entries(rec.particulars || {}).filter(([, v]) => v);
   const template = checklistFor(type);
   const saved = rec.checklist || {};
   // Only this type's own inspection points print. Saved results/remarks
@@ -751,11 +753,18 @@ export function EquipmentCertificateView({ rec }) {
         </tr>
         <tr><td className="eq-lbl">National Standard or Technical Specification used</td><td colSpan="3">{rec.referenceStandard || '—'}</td></tr>
         <tr><td className="eq-lbl">Inspector&apos;s Name</td><td colSpan="3">{rec.examiner || '—'}</td></tr>
-        <tr><td className="eq-lbl">Business Name</td><td colSpan="3">Gulf Technical Inspection</td></tr>
-        <tr><td className="eq-lbl">Business Address</td><td colSpan="3">Dammam | Riyadh | Jeddah | Jubail, Kingdom of Saudi Arabia</td></tr>
+        <tr><td className="eq-lbl">Business Name</td><td colSpan="3">{rec.businessName || 'Gulf Technical Inspection'}</td></tr>
+        <tr><td className="eq-lbl">Business Address</td><td colSpan="3">{rec.businessAddress || 'Dammam | Riyadh | Jeddah | Jubail, Kingdom of Saudi Arabia'}</td></tr>
         <tr><td className="eq-lbl">Owner&apos;s Business Name</td><td colSpan="3">{rec.owner || rec.company || '—'}</td></tr>
-        <tr><td className="eq-lbl">Owner&apos;s Business Address</td><td colSpan="3">Saudi Arabia</td></tr>
-        <tr><td className="eq-lbl">Details of any defects</td><td colSpan="3">{defects.length ? defects.join('; ') : 'None'}</td></tr>
+        <tr><td className="eq-lbl">Owner&apos;s Business Address</td><td colSpan="3">{rec.ownerAddress || 'Saudi Arabia'}</td></tr>
+        {rec.equipmentDescription ? <tr><td className="eq-lbl">Description</td><td colSpan="3">{rec.equipmentDescription}</td></tr> : null}
+        {rec.equipmentSize ? <tr><td className="eq-lbl">Size</td><td colSpan="3">{rec.equipmentSize}</td></tr> : null}
+        {rec.craneType ? <tr><td className="eq-lbl">Type of Crane / Hoist</td><td colSpan="3">{rec.craneType}</td></tr> : null}
+        {particulars.map(([k, v]) => (
+          <tr key={k}><td className="eq-lbl">{k}</td><td colSpan="3">{v}</td></tr>
+        ))}
+        <tr><td className="eq-lbl">Details of any defects</td><td colSpan="3">{rec.defects || (defects.length ? defects.join('; ') : 'None')}</td></tr>
+        {rec.inspectionNote ? <tr><td className="eq-lbl">Inspection Note</td><td colSpan="3">{rec.inspectionNote}</td></tr> : null}
         <tr><td className="eq-section" colSpan="4">Specifications</td></tr>
         {specPairs.map((r, i) => (
           <tr key={'sp' + i}><td className="eq-lbl">{r[0]}</td><td>{r[1]}</td><td className="eq-lbl">{r[2]}</td><td>{r[3]}</td></tr>
@@ -799,6 +808,13 @@ export function EquipmentCertificateView({ rec }) {
           <tr><td className="eq-section" colSpan="5">Items examined</td></tr>
           <tr><td className="eq-lbl">Description / Type</td><td className="eq-lbl">Serial / ID</td><td className="eq-lbl">Capacity / Length</td><td className="eq-lbl">Location</td><td className="eq-lbl">Condition / Result</td></tr>
           {variant.map((r, i) => <tr key={i}><td>{r.description || r.type || '—'}</td><td>{r.serial || r.idNumber || '—'}</td><td>{r.capacity || r.length || '—'}</td><td>{r.location || '—'}</td><td>{r.condition || r.result || '—'}</td></tr>)}
+        </tbody></table>
+      )}
+      {loadTests.length > 0 && (
+        <table className="eq-cert-table eq-cert-items"><tbody>
+          <tr><td className="eq-section" colSpan="5">Load Test</td></tr>
+          <tr><td className="eq-lbl">Working Radius</td><td className="eq-lbl">Boom Length</td><td className="eq-lbl">Test Load</td><td className="eq-lbl">SWL</td><td className="eq-lbl">Result</td></tr>
+          {loadTests.map((r, i) => <tr key={i}><td>{r.radius || '—'}</td><td>{r.boomLength || '—'}</td><td>{r.testLoad || '—'}</td><td>{r.swl || '—'}</td><td>{r.result || '—'}</td></tr>)}
         </tbody></table>
       )}
       {measures.length > 0 && (() => {

@@ -91,6 +91,8 @@ export async function POST(req) {
     '-' +
     Date.now().toString(36);
   const rec = migrateRecord({ ...data, id, createdAt: new Date().toISOString() });
+  // Sticker is optional (IES parity): never invent one on create.
+  rec.stickerNo = data.stickerNo || '';
   const stored = { ...rec };
   delete stored.id;
   try {
