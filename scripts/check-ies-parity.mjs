@@ -34,11 +34,35 @@ assert.ok(VALIDITY_OPTIONS.includes('2 months'), '2-month validity option');
 assert.equal(typeById('mobile-crane').validity, '3 months');
 assert.equal(typeById('builders-hoist').validity, '6 months');
 assert.equal(typeById('manlift').validity, '6 months');
-assert.equal(typeById('chain-sling').validity, '6 months');
+// IES card price + validity defaults (extracted 2027-01-01): 70 priced
+// types, unpriced stay blank; 25 card-6 + 5 inner-6, 3 inner-3, rest 12.
+// No blanket Access/Lifting 6 months.
+assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.priceSar != null).length, 70, '70 IES-priced types');
+assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.validity === '6 months').length, 30, '30 six-month types');
+assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.validity === '3 months').length, 3, '3 three-month cranes');
+assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.validity === '12 months').length, 225, '225 twelve-month types');
+assert.equal(typeById('chain-sling').validity, '12 months');
+assert.equal(typeById('scissor-lift').validity, '12 months');
+assert.equal(typeById('scaffolding').validity, '12 months');
+assert.equal(typeById('shackle').validity, '12 months');
+assert.equal(typeById('mast-climbing-work-platform').validity, '6 months');
+assert.equal(typeById('anti-twist-steel-wire-rope').validity, '6 months');
 assert.equal(typeById('mobile-crane').priceSar, 250);
 assert.equal(typeById('builders-hoist').priceSar, 529);
 assert.equal(typeById('fire-extinguisher').priceSar, 11.5);
 assert.equal(typeById('conductor-gripper').priceSar, 28.75);
+assert.equal(typeById('plate-compactor').priceSar, 220);
+assert.equal(typeById('web-sling').priceSar, 40);
+assert.equal(typeById('bar-cutting-machine').priceSar, 253);
+assert.equal(typeById('tower-light').priceSar, 126);
+assert.equal(typeById('sand-blasting-pot').priceSar, 287.5);
+assert.equal(typeById('excavator').priceSar, 250);
+assert.equal(typeById('tanker').priceSar, null, 'IES zero price stays blank');
+// Settings Services & prices override wins over the catalogue default.
+const { effectiveService } = await import('../lib/dashboard/settings-extended-schema.js');
+assert.equal(effectiveService(typeById('excavator'), {}).price, 250);
+assert.equal(effectiveService(typeById('excavator'), { excavator: { price: 999 } }).price, 999);
+assert.equal(effectiveService(typeById('tanker'), { tanker: { price: 180 } }).price, 180);
 // Only GTI-only types have no IES standard.
 assert.deepEqual(EQUIPMENT_TYPE_LIST.filter((t) => !t.standard).map((t) => t.id).sort(),
   ['ring-clutch', 'stack-emission-report'], 'standards complete');

@@ -43,13 +43,17 @@ assert.deepEqual(lite.inspectionPhotos, []);
 assert.deepEqual(lite.specifications, []);
 
 // The 9 forms added 2027-01-01 (missing vs IES checklist): full types
-// with own checklists, spec tiles, blank price, Arabic name.
-for (const id of ['automated-external-defibrillator-aed', 'dc-hipot-tester', 'high-current-generator',
-  'laser-plummet', 'transformer-dc-resistance-tester', 'vlf-cable-tester', 'weather-monitoring-station',
-  'wire-rope-tower-crane', 'tanker']) {
+// with own checklists, spec tiles, Arabic name. The 7 calibration types
+// carry their IES price + 6-month card validity; wire rope/tanker blank.
+const ninePrices = { 'automated-external-defibrillator-aed': 200, 'dc-hipot-tester': 230,
+  'high-current-generator': 230, 'laser-plummet': 287.5, 'transformer-dc-resistance-tester': 230,
+  'vlf-cable-tester': 287.5, 'weather-monitoring-station': 287.5,
+  'wire-rope-tower-crane': null, 'tanker': null };
+for (const id of Object.keys(ninePrices)) {
   const t = typeById(id);
   assert.ok(t, id + ' exists');
-  assert.equal(t.priceSar, null, id + ' blank price');
+  assert.equal(t.priceSar, ninePrices[id], id + ' IES price');
+  if (ninePrices[id] != null) assert.equal(t.validity, '6 months', id + ' 6-month card validity');
   assert.ok(t.arabic, id + ' arabic name');
   assert.ok(checklistFor(t).length >= 3, id + ' own checklist');
 }
