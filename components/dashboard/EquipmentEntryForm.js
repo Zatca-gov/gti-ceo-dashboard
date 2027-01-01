@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { loadCompanies, loadInspectors, loadRecords, addCompany, addInspector } from '../../lib/dashboard/store';
+import { loadCompanies, loadInspectors, loadRecords, addCompany, addInspector, loadNextSticker } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
 import { EQUIPMENT_TYPE_LIST, VALIDITY_OPTIONS, typeById, typeByName, specLabelsFor, checklistFor } from '../../lib/dashboard/certificate-types';
 import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
@@ -113,6 +113,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
   const [saving, setSaving] = useState(false);
   const [photoMsg, setPhotoMsg] = useState('');
   const [draftMsg, setDraftMsg] = useState('');
+  const [stickerHint, setStickerHint] = useState('');
   const nameplateRef = useRef(null);
   const cameraRef = useRef(null);
   const photosRef = useRef(null);
@@ -127,6 +128,14 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
     getSession().then((s) => {
       if (s && s.role === 'employee') { setLockedBy(s.name); setForm((f) => ({ ...f, createdBy: s.name })); }
     }).catch(() => {});
+    if (!editing) {
+      loadNextSticker().then((j) => {
+        if (j && j.nextUp) {
+          setForm((f) => (f.stickerNo ? f : { ...f, stickerNo: j.nextUp }));
+          setStickerHint('Next sticker from stock (' + j.available + ' available) — editable.');
+        } else setStickerHint('No stickers in stock — type the sticker number by hand.');
+      }).catch(() => {});
+    }
   }, [editing]);
 
   const savedModels = useMemo(() => {
@@ -321,7 +330,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
         </label>
         <label>Sticker number *
           <input type="text" required value={form.stickerNo} placeholder="e.g. STK-2000000" onChange={(e) => set('stickerNo', e.target.value)} />
-          <span className="cf-hint">Lookup key only — never shown in the verification result.</span>
+          <span className="cf-hint">{stickerHint || 'Lookup key only — never shown in the verification result.'}</span>
         </label>
         <label>Date of inspection * (never a Friday)
           <input type="date" required value={form.issueDate} onChange={(e) => {

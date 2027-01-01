@@ -9,6 +9,8 @@ import {
   sessionOwnsRecord,
   validateRecordInput,
 } from '../../../../../lib/dashboard/record-schema';
+import { claimSticker, spoilSticker, StickerConflict } from '../../../../../lib/dashboard/sticker-server';
+import { stickerDocId, stickerKey } from '../../../../../lib/dashboard/sticker-stock';
 
 
 function notConfigured() {
@@ -60,9 +62,25 @@ export async function PATCH(req, ctx) {
     const rec = migrateRecord({ ...current, ...data, id });
     const stored = { ...rec };
   delete stored.id;
-    await getDb().collection('records').doc(id).set(stored, { merge: true });
+    const db = getDb();
+    await db.runTransaction(async (tx) => {
+      // Sticker corrected on edit: claim the new one, spoil the old.
+      if (stickerKey(rec.stickerNo) !== stickerKey(current.stickerNo)) {
+        // Firestore transactions: every read before any write.
+        const [newSnap, oldSnap] = await Promise.all([
+          tx.get(db.collection('stickers').doc(stickerDocId(rec.stickerNo))),
+          tx.get(db.collection('stickers').doc(stickerDocId(current.stickerNo))),
+        ]);
+        await claimSticker(tx, db, { value: rec.stickerNo, recordId: id, certNo: rec.certNo, snap: newSnap });
+        await spoilSticker(tx, db, { value: current.stickerNo, recordId: id, snap: oldSnap });
+      }
+      tx.set(db.collection('records').doc(id), stored, { merge: true });
+    });
     return NextResponse.json({ record: rec });
   } catch (e) {
+    if (e instanceof StickerConflict) {
+      return NextResponse.json({ error: e.message }, { status: 409 });
+    }
     if (isAdminConfigError(e)) return notConfigured();
     return NextResponse.json({ error: 'Could not save the record. Try again.' }, { status: 500 });
   }
@@ -76,7 +94,12 @@ export async function DELETE(req, ctx) {
   try {
     const current = await loadVisible(id, session);
     if (!current) return NextResponse.json({ error: 'Record not found.' }, { status: 404 });
-    await getDb().collection('records').doc(id).delete();
+    const db = getDb();
+    await db.runTransaction(async (tx) => {
+      // The physical sticker is consumed even if the record is deleted.
+      await spoilSticker(tx, db, { value: current.stickerNo, recordId: id });
+      tx.delete(db.collection('records').doc(id));
+    });
     return NextResponse.json({ deleted: id });
   } catch (e) {
     if (isAdminConfigError(e)) return notConfigured();

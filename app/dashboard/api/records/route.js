@@ -12,6 +12,7 @@ import {
   sortRecords,
   validateRecordInput,
 } from '../../../../lib/dashboard/record-schema';
+import { claimSticker, StickerConflict } from '../../../../lib/dashboard/sticker-server';
 
 
 function notConfigured() {
@@ -65,9 +66,19 @@ export async function POST(req) {
   const stored = { ...rec };
   delete stored.id;
   try {
-    await getDb().collection('records').doc(id).set(stored);
+    // Record + sticker claim in one transaction: the sticker becomes
+    // Used linked to this record, a typed sticker is recorded as Used,
+    // and a void/already-used sticker rejects the whole save.
+    const db = getDb();
+    await db.runTransaction(async (tx) => {
+      await claimSticker(tx, db, { value: rec.stickerNo, recordId: id, certNo: rec.certNo });
+      tx.set(db.collection('records').doc(id), stored);
+    });
     return NextResponse.json({ record: rec }, { status: 201 });
   } catch (e) {
+    if (e instanceof StickerConflict) {
+      return NextResponse.json({ error: e.message }, { status: 409 });
+    }
     if (isAdminConfigError(e)) return notConfigured();
     return NextResponse.json({ error: 'Could not save the record. Try again.' }, { status: 500 });
   }

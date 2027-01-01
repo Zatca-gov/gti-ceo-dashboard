@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { loadCompanies, loadInspectors, addCompany, addInspector } from '../../lib/dashboard/store';
+import { loadCompanies, loadInspectors, addCompany, addInspector, loadNextSticker } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
 import { FormHeader, FormTabs, FormSection, Checklist, ValidityPills, FormFooter, missingFields } from './FormChrome';
 import { OPERATOR_TYPE_LIST } from '../../lib/dashboard/certificate-types';
@@ -44,6 +44,7 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
   const [lockedBy, setLockedBy] = useState(null);
   const [errors, setErrors] = useState([]);
   const [checked, setChecked] = useState(false);
+  const [stickerHint, setStickerHint] = useState('');
   const photoRef = useRef(null);
   const cameraRef = useRef(null);
 
@@ -65,6 +66,15 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
   useEffect(() => {
     loadCompanies().then(setCompanies);
     loadInspectors().then(setInspectors);
+    if (!(initial || {}).stickerNo) {
+      loadNextSticker().then((j) => {
+        if (j && j.nextUp) {
+          setForm((f) => (f.stickerNo ? f : { ...f, stickerNo: j.nextUp }));
+          setStickerHint('Next sticker from stock (' + j.available + ' available) — editable.');
+        } else setStickerHint('No stickers in stock — type the sticker number by hand.');
+      }).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function set(key, v) { setForm((f) => ({ ...f, [key]: v })); }
@@ -132,7 +142,7 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
     try { window.localStorage.setItem('gti-created-by', (payload.createdBy || '').trim()); } catch { /* ignore */ }
     try {
       const r = onSubmit(payload);
-      if (r && typeof r.then === 'function') r.catch(() => setSaving(false));
+      if (r && typeof r.then === 'function') r.catch((err) => { setSaving(false); setErrors([(err && err.message) || 'Save failed. Try again.']); setChecked(true); });
     } catch { setSaving(false); }
   }
 
@@ -213,6 +223,7 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
         )}
         <label>Sticker Number *
           <input type="text" required value={form.stickerNo} placeholder="e.g. STK-2000000" onChange={(e) => set('stickerNo', e.target.value)} />
+          {stickerHint && <span className="cf-hint">{stickerHint}</span>}
         </label>
         <label>Equipment model / level
           <input type="text" value={form.modelLevel || ''} onChange={(e) => set('modelLevel', e.target.value)} />
