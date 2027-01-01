@@ -7,7 +7,8 @@ import {
   checklistFor, typeById,
 } from '../../../lib/dashboard/certificate-types';
 
-// Blank site checklists, like the IES Checklists page Sameer showed:
+// Blank site checklists with GTI's own design (changed from the IES
+// look at Sameer's ask, 2027-01-01):
 // search, category sections with counts, type cards with view / share /
 // download-print, and "Download all" printing every checklist (one per
 // page) so it can be saved as one PDF. Points come from the same
@@ -34,34 +35,34 @@ function pointsFor(type) {
 function ChecklistSheet({ type }) {
   const points = pointsFor(type);
   const operator = type.kind === 'operator';
+  const fields = [
+    ['Client / Company', 'Site / Location'],
+    ['Date', 'Inspector / Assessor'],
+    [operator ? 'Candidate name' : 'Equipment / Serial No.', operator ? 'Iqama / Passport No.' : 'ID / Plate / Sticker No.'],
+  ];
   return (
     <section className="chk-sheet">
       <div className="chk-head">
-        <img src="/card-logos/gti-shield.png" alt="GTI shield" />
-        <div>
+        <span className="chk-logo"><img src="/card-logos/gti-shield.png" alt="GTI shield" /></span>
+        <div className="chk-brand">
           <b>GULF TECHNICAL INSPECTION</b>
           <span>Inspection · Testing · Certification</span>
         </div>
-        <div className="chk-head-right">Blank site checklist</div>
+        <div className="chk-head-right">
+          <strong>Site Inspection Checklist</strong>
+          <em>{type.category}</em>
+        </div>
       </div>
-      <h2 className="chk-title">{type.name.toUpperCase()} — CHECKLIST</h2>
-      <p className="chk-sub">{type.category} · Print one before going to site · Tick S / U / N/A for every point</p>
-      <table className="chk-table chk-fields">
-        <tbody>
-          <tr>
-            <td className="chk-lbl">Client / Company</td><td />
-            <td className="chk-lbl">Site / Location</td><td />
-          </tr>
-          <tr>
-            <td className="chk-lbl">Date</td><td />
-            <td className="chk-lbl">Inspector / Assessor</td><td />
-          </tr>
-          <tr>
-            <td className="chk-lbl">{operator ? 'Candidate name' : 'Equipment / Serial No.'}</td><td />
-            <td className="chk-lbl">{operator ? 'Iqama / Passport No.' : 'ID / Plate / Sticker No.'}</td><td />
-          </tr>
-        </tbody>
-      </table>
+      <div className="chk-titlebar">
+        <h2 className="chk-title">{type.name}</h2>
+        <span className="chk-count">{points.length} points</span>
+      </div>
+      <p className="chk-sub">Print one before going to site · Tick S / U / N/A for every point</p>
+      <div className="chk-fields">
+        {fields.flat().map((label) => (
+          <label key={label} className="chk-field"><span>{label}</span><i /></label>
+        ))}
+      </div>
       <table className="chk-table chk-points">
         <thead>
           <tr>
@@ -76,21 +77,28 @@ function ChecklistSheet({ type }) {
         <tbody>
           {points.map((point, i) => (
             <tr key={point}>
-              <td className="chk-no">{i + 1}</td>
+              <td className="chk-no"><span>{i + 1}</span></td>
               <td>{point}</td>
-              <td className="chk-tick" /><td className="chk-tick" /><td className="chk-tick" />
+              <td className="chk-tick"><i /></td>
+              <td className="chk-tick"><i /></td>
+              <td className="chk-tick"><i /></td>
               <td className="chk-remarks" />
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="chk-legend">S = Satisfactory · U = Unsatisfactory · N/A = Not applicable</p>
-      <table className="chk-table chk-fields">
-        <tbody>
-          <tr><td className="chk-lbl">Overall result</td><td>☐ Fit / Pass&emsp;☐ Unfit / Fail&emsp;☐ Re-inspection required</td></tr>
-          <tr><td className="chk-lbl">Defects / comments</td><td className="chk-tall" /></tr>
-        </tbody>
-      </table>
+      <p className="chk-legend">
+        <span className="chk-key s">S</span> Satisfactory
+        <span className="chk-key u">U</span> Unsatisfactory
+        <span className="chk-key na">N/A</span> Not applicable
+      </p>
+      <div className="chk-result">
+        <span className="chk-result-lbl">Overall result</span>
+        <span className="chk-pill">☐ Fit / Pass</span>
+        <span className="chk-pill">☐ Unfit / Fail</span>
+        <span className="chk-pill">☐ Re-inspection required</span>
+      </div>
+      <label className="chk-field chk-defects"><span>Defects / comments</span><i /></label>
       <div className="chk-signs">
         <div><div className="chk-sign-rule" /><span>Inspector / Assessor signature</span></div>
         <div><div className="chk-sign-rule" /><span>Client representative signature</span></div>

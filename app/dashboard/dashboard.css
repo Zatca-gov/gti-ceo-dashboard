@@ -1375,57 +1375,84 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
   .eq-cert-foot-logos img{height:22px}
 }
 
-/* --- Checklists page (2027-01-01, like IES Checklists) --- */
+/* --- Checklists page: GTI own design, changed from IES look (2027-01-01) --- */
 .chk-wrap{padding:8px 4px 40px}
 .chk-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .chk-toolbar h1{margin:0 0 6px}
 .chk-actions{display:flex;gap:10px;flex-wrap:wrap}
 .chk-search{margin-bottom:22px}
-.chk-search input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid #2a3831;background:#101713;color:#e9f0ec;font-size:15px}
+.chk-search input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid #22364d;background:#0b1622;color:#e9f0ec;font-size:15px}
 .chk-search input:focus{outline:2px solid rgba(20,184,166,.45);border-color:#14b8a6}
 .chk-group{margin-bottom:26px}
-.chk-group h2{font-size:14px;letter-spacing:.08em;color:#93a69b;margin:0 0 12px}
+.chk-group h2{font-size:13px;letter-spacing:.1em;color:#2dd4bf;margin:0 0 12px;text-transform:uppercase}
 .chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.chk-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#101713;border:1px solid #22302a;border-radius:14px;padding:16px 18px;min-height:64px}
+.chk-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#0b1622,#101f30);border:1px solid #22364d;border-left:4px solid #14b8a6;border-radius:12px;padding:16px 18px;min-height:64px}
 .chk-card-name{font-weight:700;color:#e9f0ec;line-height:1.3}
 .chk-card-actions{display:flex;gap:6px;flex-shrink:0}
-.chk-card-actions a,.chk-card-actions button{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid #2a3831;background:#16201a;color:#c9d8cf;cursor:pointer;text-decoration:none}
+.chk-card-actions a,.chk-card-actions button{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid #22364d;background:#0b1622;color:#c9d8cf;cursor:pointer;text-decoration:none}
 .chk-card-actions a:hover,.chk-card-actions button:hover{color:#2dd4bf;border-color:#14b8a6}
-.chk-sheet{background:#fff;color:#111;border:1.5px solid #0f2a44;padding:26px 30px 18px;max-width:860px;margin:0 auto 24px;font-family:Arial,Helvetica,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.chk-head{display:flex;align-items:center;gap:14px;border-bottom:3px solid #0a7a66;padding-bottom:10px}
-.chk-head img{height:54px;width:auto}
-.chk-head b{display:block;font-size:19px;letter-spacing:.04em;color:#0f2a44}
-.chk-head span{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0a7a66;margin-top:2px}
-.chk-head-right{margin-left:auto;font-size:12px;font-weight:700;color:#667085;text-transform:uppercase;letter-spacing:.08em}
-.chk-title{text-align:center;font-size:20px;color:#0f2a44;margin:16px 10px 4px}
-.chk-sub{text-align:center;font-size:12.5px;color:#475467;margin:0 0 14px}
-.chk-table{width:100%;border-collapse:collapse;margin-bottom:14px}
-.chk-table td,.chk-table th{border:1px solid #344054;padding:6px 9px;font-size:13px;text-align:left;color:#111;vertical-align:top}
-.chk-fields .chk-lbl{font-weight:700;background:#eef4f8;color:#0f2a44;width:19%}
-.chk-fields td{height:30px}
-.chk-fields .chk-tall{height:52px}
-.chk-points th{background:#0f2a44;color:#fff}
-.chk-points .chk-no{width:34px;text-align:center}
-.chk-points .chk-tick{width:42px;text-align:center}
+/* Printable sheet: GTI black-band identity, distinct from IES */
+.chk-sheet{background:#fff;color:#101828;border:1px solid #0b1622;border-radius:14px;overflow:hidden;max-width:860px;margin:0 auto 24px;font-family:Arial,Helvetica,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:0 10px 34px rgba(0,0,0,.35)}
+.chk-head{display:flex;align-items:center;gap:16px;background:linear-gradient(100deg,#05090f 55%,#0b2a3a);color:#fff;padding:18px 24px;border-bottom:4px solid #14b8a6}
+.chk-logo{background:#fff;border-radius:12px;padding:6px 8px;display:grid;place-items:center;flex-shrink:0}
+.chk-logo img{height:56px;width:auto;display:block}
+.chk-brand b{display:block;font-size:20px;letter-spacing:.05em;color:#fff}
+.chk-brand span{display:block;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#2dd4bf;margin-top:4px}
+.chk-head-right{margin-left:auto;text-align:right}
+.chk-head-right strong{display:block;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.chk-head-right em{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#06231f;background:#2dd4bf;border-radius:999px;padding:3px 10px;margin-top:7px}
+.chk-titlebar{display:flex;align-items:center;gap:14px;padding:18px 26px 0}
+.chk-title{font-size:25px;color:#0b1622;margin:0;line-height:1.15}
+.chk-count{margin-left:auto;flex-shrink:0;font-size:12px;font-weight:800;color:#0a7a66;border:1.5px solid #14b8a6;border-radius:999px;padding:4px 12px;text-transform:uppercase;letter-spacing:.06em}
+.chk-sub{font-size:12.5px;color:#475467;margin:6px 26px 16px;padding-bottom:12px;border-bottom:2px solid #e3edf2}
+.chk-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;padding:0 26px;margin-bottom:18px}
+.chk-field{display:block}
+.chk-field span{display:block;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#0a7a66;margin-bottom:5px}
+.chk-field i{display:block;height:30px;background:#f4f8fa;border:1px solid #d7e4ea;border-bottom:2px solid #0b1622;border-radius:7px}
+.chk-table{width:calc(100% - 52px);margin:0 26px;border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid #0b1622;border-radius:10px}
+.chk-table td,.chk-table th{padding:7px 10px;font-size:13px;text-align:left;color:#101828;vertical-align:middle}
+.chk-points th{background:#0b1622;color:#fff;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase}
+.chk-points tbody tr:nth-child(even){background:#eef5f7}
+.chk-points tbody td{border-top:1px solid #d7e4ea;height:30px}
+.chk-points .chk-no{width:40px;text-align:center}
+.chk-points .chk-no span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0b2a3a;color:#2dd4bf;font-size:11.5px;font-weight:800}
+.chk-points .chk-tick{width:46px;text-align:center}
+.chk-points .chk-tick i{display:inline-block;width:17px;height:17px;border:1.8px solid #344054;border-radius:4px;background:#fff;vertical-align:middle}
 .chk-points .chk-remarks{width:24%}
-.chk-points td{height:28px}
-.chk-legend{font-size:12px;color:#475467;margin:-6px 0 14px}
-.chk-signs{display:flex;gap:36px;margin:34px 4px 16px}
+.chk-legend{display:flex;align-items:center;gap:7px;font-size:12px;color:#475467;margin:11px 26px 16px}
+.chk-key{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;border-radius:6px;color:#fff;font-size:11px;font-weight:800;margin-left:10px}
+.chk-key:first-child{margin-left:0}
+.chk-key.s{background:#0a7a66}.chk-key.u{background:#b42318}.chk-key.na{background:#667085}
+.chk-result{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 26px 14px;background:#f4f8fa;border:1px solid #d7e4ea;border-radius:10px;padding:12px 14px}
+.chk-result-lbl{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#0a7a66;margin-right:4px}
+.chk-pill{font-size:13px;font-weight:700;color:#0b1622;background:#fff;border:1.5px solid #0b1622;border-radius:999px;padding:6px 14px}
+.chk-defects{margin:0 26px 8px}
+.chk-defects i{height:56px;background:repeating-linear-gradient(#f4f8fa,#f4f8fa 27px,#d7e4ea 28px)}
+.chk-signs{display:flex;gap:30px;margin:38px 26px 20px}
 .chk-signs>div{flex:1}
-.chk-sign-rule{border-top:1.5px solid #0a7a66;margin-bottom:6px}
-.chk-signs span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0a7a66}
-.chk-foot{text-align:center;font-size:11px;color:#667085;margin:0}
+.chk-sign-rule{border-top:2px solid #0b1622;margin-bottom:7px}
+.chk-signs span{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#0a7a66}
+.chk-foot{background:#05090f;color:#d7e4ea;text-align:center;font-size:11px;margin:0;padding:11px 16px}
 @media print{
   .chk-wrap{padding:0}
-  .chk-sheet{border:0;max-width:none;margin:0;padding:6px 2px;page-break-after:always;break-after:page}
+  .chk-sheet{border:0;border-radius:0;box-shadow:none;max-width:none;margin:0;page-break-after:always;break-after:page}
   .chk-sheet:last-child{page-break-after:auto;break-after:auto}
-  .chk-head img{height:40px}
+  .chk-head{padding:11px 18px}
+  .chk-logo img{height:42px}
+  .chk-brand b{font-size:17px}
+  .chk-titlebar{padding:11px 18px 0}
+  .chk-title{font-size:20px}
+  .chk-sub{margin:4px 18px 10px;padding-bottom:8px}
+  .chk-fields{padding:0 18px;gap:8px 18px;margin-bottom:12px}
+  .chk-field i{height:22px}
+  .chk-table{width:calc(100% - 36px);margin:0 18px}
   .chk-points td{height:21px;padding:3px 8px;font-size:11.5px}
-  .chk-points th{padding:4px 8px;font-size:11.5px}
-  .chk-fields td{height:22px;padding:3px 8px;font-size:12px}
-  .chk-fields .chk-tall{height:38px}
-  .chk-table{margin-bottom:9px}
-  .chk-signs{margin:24px 4px 10px}
-  .chk-sub{margin-bottom:9px}
-  .chk-title{font-size:18px;margin:10px 10px 2px}
+  .chk-points th{padding:4px 8px;font-size:11px}
+  .chk-points .chk-tick i{width:14px;height:14px}
+  .chk-legend{margin:8px 18px 10px}
+  .chk-result{margin:0 18px 10px;padding:8px 12px}
+  .chk-defects{margin:0 18px 4px}
+  .chk-defects i{height:40px}
+  .chk-signs{margin:26px 18px 14px}
+  .chk-foot{padding:8px 12px}
 }
