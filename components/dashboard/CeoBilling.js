@@ -1,11 +1,20 @@
-// CEO billing page (Quotes / Invoices / Payments): real list + add/edit/
-// delete, backed by the server billing API. Honest empty state when
-// nothing is recorded yet.
+// CEO billing page (Quotes / Invoices / Payments / Orders): real list +
+// add/edit/delete, backed by the server billing API. Search + status
+// filter, linked records (payment→invoice, order→quote/invoice/payment,
+// quote→invoice conversion), computed invoice paid/partial/unpaid from
+// linked Received payments, and a printable quote/invoice view.
+// Honest empty state when nothing is recorded yet.
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BILLING_KINDS, loadBilling, saveBilling, deleteBilling, fmtSAR } from '../../lib/dashboard/billing';
+import { useRouter } from 'next/navigation';
+import {
+  BILLING_KINDS, loadBilling, saveBilling, deleteBilling, fmtSAR,
+  filterBilling, grandTotal, vatTotals, invoicePaymentState,
+  billingTotals, quoteToInvoice,
+} from '../../lib/dashboard/billing';
 import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
+import { openBillingPrint } from './BillingPrint';
 
 // Kept only so the old setup panel, if it ever renders, shows the safe
 // deny-all rule instead of the old permissive one. Billing now goes
@@ -16,39 +25,93 @@ const RULE_SNIPPET = `match /{document=**} {
   allow read, write: if false;
 }`;
 
-export default function CeoBilling({ kind }) {
+// Related collections each kind needs for links/badges. A failed related
+// load is non-fatal: selects just stay empty.
+const RELATED = {
+  quotes: ['invoices'],
+  invoices: ['payments'],
+  payments: ['invoices'],
+  orders: ['quotes', 'invoices', 'payments'],
+};
+
+function blankForm(kind) {
+  return {
+    status: BILLING_KINDS[kind].statuses[0],
+    date: new Date().toISOString().slice(0, 10),
+    amount: '', vatPercent: '',
+    client: '', clientId: '', title: '', dueDate: '', note: '',
+    site: '', city: '', service: '', inspector: '', reference: '',
+    itemsText: '', quoteId: '', invoiceId: '', paymentId: '',
+  };
+}
+
+function optionLabel(x) {
+  const ref = x.reference || x.id;
+  return ref + ' · ' + (x.client || '—') + ' · ' + fmtSAR(grandTotal(x)) + ' · ' + x.status;
+}
+
+export default function CeoBilling({ kind, heading, subheading }) {
   const meta = BILLING_KINDS[kind];
+  const router = useRouter();
   const [items, setItems] = useState(null);
+  const [related, setRelated] = useState({});
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState([]);
   const [checked, setChecked] = useState(false);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   function refresh() {
     loadBilling(kind)
       .then((list) => { setItems(list); setError(''); })
       .catch((e) => { setItems([]); setError(e && e.code === 'permission-denied' ? 'rules' : 'load'); });
+    for (const rel of RELATED[kind] || []) {
+      loadBilling(rel)
+        .then((list) => setRelated((r) => ({ ...r, [rel]: list })))
+        .catch(() => setRelated((r) => ({ ...r, [rel]: [] })));
+    }
   }
-  useEffect(refresh, [kind]);
+  useEffect(refresh, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sidebar/top-search links land with ?status=… and/or ?q=… — apply them.
+  useEffect(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const st = p.get('status');
+      if (st && meta.statuses.includes(st)) setStatusFilter(st);
+      const q = p.get('q');
+      if (q) setQuery(q);
+    } catch { /* no query — ignore */ }
+  }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sidebar "New quote/invoice/payment" links land here with #new —
   // open the add form straight away instead of just showing the list.
   useEffect(() => {
     function openFromHash() {
-      if (window.location.hash === '#new') {
-        setForm((f) => f || { status: meta.statuses[0], date: new Date().toISOString().slice(0, 10), amount: '', client: '', title: '', dueDate: '', note: '' });
-      }
+      if (window.location.hash === '#new') setForm((f) => f || blankForm(kind));
     }
     openFromHash();
     window.addEventListener('hashchange', openFromHash);
     return () => window.removeEventListener('hashchange', openFromHash);
-  }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kind]);
+
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   function checkEntries() {
     const errs = [];
     if (!String(form.client || '').trim()) errs.push('Client is required');
-    if (!(Number(form.amount) > 0)) errs.push('Amount (SAR) must be more than 0');
+    if (kind === 'orders') {
+      if (form.amount !== '' && !(Number(form.amount) >= 0)) errs.push('Amount (SAR) cannot be negative');
+    } else if (!(Number(form.amount) > 0)) {
+      errs.push('Amount (SAR) must be more than 0');
+    }
+    const vat = Number(form.vatPercent);
+    if (form.vatPercent !== '' && form.vatPercent != null && !(vat >= 0 && vat <= 100)) {
+      errs.push('VAT % must be between 0 and 100');
+    }
     if (!form.date) errs.push('Date is required');
     setErrors(errs); setChecked(true);
     return errs;
@@ -60,7 +123,7 @@ export default function CeoBilling({ kind }) {
     setBusy(true);
     try {
       await saveBilling(kind, form);
-      setForm(null);
+      setForm(null); setErrors([]); setChecked(false);
       refresh();
     } catch (e) {
       setError(e && e.code === 'permission-denied' ? 'rules' : 'load');
@@ -75,17 +138,91 @@ export default function CeoBilling({ kind }) {
     finally { setBusy(false); }
   }
 
-  const total = (items || []).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  async function onQuickStatus(item, status) {
+    setBusy(true);
+    try { await saveBilling(kind, { ...item, status }); refresh(); }
+    catch { setError('load'); }
+    finally { setBusy(false); }
+  }
+
+  async function onConvert(quote) {
+    if (!window.confirm('Create a draft invoice from this quote for ' + (quote.client || '—') + '?')) return;
+    setBusy(true);
+    try {
+      await saveBilling('invoices', quoteToInvoice(quote));
+      router.push('/dashboard/ceo/invoices');
+    } catch { setError('load'); setBusy(false); }
+  }
+
+  async function onPrint(item) {
+    const state = kind === 'invoices'
+      ? invoicePaymentState(item, related.payments || []) : null;
+    const ok = await openBillingPrint(kind, item, state);
+    if (!ok) setNotice('Print window was blocked — allow pop-ups for this site, then try again.');
+  }
+
+  // Picking a linked record fills empty client/detail fields from it.
+  function onLink(field, id, list) {
+    const linked = (list || []).find((x) => x.id === id);
+    const patch = { [field]: id };
+    if (linked) {
+      if (!String(form.client || '').trim()) patch.client = linked.client || '';
+      if (!form.clientId && linked.clientId) patch.clientId = linked.clientId;
+      if (field === 'invoiceId' && !String(form.reference || '').trim()) {
+        patch.reference = linked.reference || linked.id || '';
+      }
+      if (field === 'quoteId') {
+        for (const f of ['site', 'city', 'service', 'inspector']) {
+          if (!String(form[f] || '').trim() && linked[f]) patch[f] = linked[f];
+        }
+        if (!String(form.title || '').trim() && linked.title) patch.title = linked.title;
+      }
+    }
+    set(patch);
+  }
+
+  const shown = filterBilling(items || [], { query, status: statusFilter });
+  const shownTotal = shown.reduce((a, x) => a + grandTotal(x), 0);
+  const money = kind === 'invoices'
+    ? billingTotals(items || [], related.payments || []) : null;
+  const convertedQuoteIds = new Set((related.invoices || []).map((x) => x.quoteId).filter(Boolean));
+
+  function summaryLine() {
+    if (!items || items.length === 0) return '';
+    const base = shown.length + ' of ' + items.length + ' ' + meta.label.toLowerCase()
+      + ' shown · shown total ' + fmtSAR(shownTotal)
+      + (kind === 'quotes' || kind === 'invoices' ? ' (incl. VAT)' : '');
+    if (kind === 'invoices' && money) {
+      return base + ' · billed ' + fmtSAR(money.billed) + ' · received '
+        + fmtSAR(money.received) + ' · pending ' + fmtSAR(money.pending)
+        + ' · overdue ' + fmtSAR(money.overdue);
+    }
+    if (kind === 'payments') {
+      const received = shown.filter((x) => x.status === 'Received')
+        .reduce((a, x) => a + (Number(x.amount) || 0), 0);
+      return base + ' · received (shown) ' + fmtSAR(received);
+    }
+    return base;
+  }
+
+  const linkSelect = (label, field, list) => (
+    <label>{label}
+      <select value={form[field] || ''} onChange={(e) => onLink(field, e.target.value, list)}>
+        <option value="">— None —</option>
+        {(list || []).map((x) => <option key={x.id} value={x.id}>{optionLabel(x)}</option>)}
+      </select>
+    </label>
+  );
 
   return (
     <div className="ceo-page">
       <div className="ceo-greet">
         <div>
-          <h1>{meta.label}</h1>
-          <p className="ceo-note">Gulf Technical Inspection · CEO dashboard</p>
+          <h1>{heading || meta.label}</h1>
+          <p className="ceo-note">{subheading || 'Gulf Technical Inspection · CEO dashboard'}</p>
         </div>
         <div className="ceo-controls">
-          <button type="button" className="ceo-btn" onClick={() => setForm({ status: meta.statuses[0], date: new Date().toISOString().slice(0, 10), amount: '', client: '', title: '', dueDate: '', note: '' })}>
+          <button type="button" className="ceo-btn" onClick={() => setForm(blankForm(kind))}>
             + New {kind.slice(0, -1)}
           </button>
         </div>
@@ -103,6 +240,7 @@ export default function CeoBilling({ kind }) {
         </div>
       )}
       {error === 'load' && <p className="ceo-note">Could not load {meta.label.toLowerCase()}. Check your connection and refresh.</p>}
+      {notice && <p className="ceo-note">{notice}</p>}
 
       {form && (
         <form id="new" className="cf-form" onSubmit={onSave} noValidate>
@@ -113,25 +251,70 @@ export default function CeoBilling({ kind }) {
             { label: 'Dates & Sign-off', href: '#cf-dates' },
           ]} />
           <FormSection id="cf-client" title="Client">
-            <label>Client<input required value={form.client} onChange={(e) => setForm({ ...form, client: e.target.value })} /></label>
-            <label>Title / description<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+            <label>Client<input required value={form.client || ''} onChange={(e) => set({ client: e.target.value })} /></label>
+            <label>Title / description<input value={form.title || ''} onChange={(e) => set({ title: e.target.value })} /></label>
+            <label>Reference<input value={form.reference || ''} placeholder="e.g. GTI-Q-0001" onChange={(e) => set({ reference: e.target.value })} /></label>
+            {(kind === 'orders' || kind === 'quotes' || kind === 'invoices') && (
+              <>
+                <label>Site<input value={form.site || ''} onChange={(e) => set({ site: e.target.value })} /></label>
+                <label>City<input value={form.city || ''} onChange={(e) => set({ city: e.target.value })} /></label>
+                <label>Service<input value={form.service || ''} placeholder="e.g. Crane load test" onChange={(e) => set({ service: e.target.value })} /></label>
+              </>
+            )}
+            {kind === 'orders' && (
+              <label>Inspector<input value={form.inspector || ''} onChange={(e) => set({ inspector: e.target.value })} /></label>
+            )}
           </FormSection>
           <FormSection id="cf-particulars" title={meta.label + ' particulars'}>
-            <label>Amount (SAR)<input required type="number" min="0" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></label>
+            <label>{kind === 'orders' ? 'Amount (SAR, optional)' : 'Amount (SAR, before VAT)'}
+              <input type="number" min="0" step="0.01" value={form.amount}
+                onChange={(e) => set({ amount: e.target.value })} />
+            </label>
+            {(kind === 'quotes' || kind === 'invoices') && (
+              <>
+                <label>VAT %
+                  <input type="number" min="0" max="100" step="0.01" placeholder="e.g. 15" value={form.vatPercent ?? ''}
+                    onChange={(e) => set({ vatPercent: e.target.value })} />
+                </label>
+                <p className="ceo-note">
+                  Total incl. VAT: {fmtSAR(vatTotals(form.amount, form.vatPercent).total)}
+                  {' '}(VAT {fmtSAR(vatTotals(form.amount, form.vatPercent).vat)})
+                </p>
+                <label className="full">Line items (one per line: description | qty | unit price)
+                  <textarea rows={4} value={form.itemsText || ''}
+                    placeholder={'Crane load test | 2 | 1500\nMobilisation | 500'}
+                    onChange={(e) => set({ itemsText: e.target.value })} />
+                </label>
+              </>
+            )}
+            {kind === 'payments' && linkSelect('Invoice', 'invoiceId', related.invoices)}
+            {kind === 'orders' && (
+              <>
+                {linkSelect('Linked quote', 'quoteId', related.quotes)}
+                {linkSelect('Linked invoice', 'invoiceId', related.invoices)}
+                {linkSelect('Linked payment', 'paymentId', related.payments)}
+              </>
+            )}
             <div>
               <span className="cf-hint" style={{ display: 'block', marginBottom: 8 }}>Status</span>
               <div className="cf-status-pills">
                 {meta.statuses.map((st) => (
                   <button key={st} type="button" className={'cf-status-pill' + (form.status === st ? ' on' : '')}
-                    onClick={() => setForm({ ...form, status: st })}>{st}</button>
+                    onClick={() => set({ status: st })}>{st}</button>
                 ))}
               </div>
             </div>
           </FormSection>
           <FormSection id="cf-dates" title="Dates & Sign-off">
-            <label>Date<input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
-            <label>Due date<input type="date" value={form.dueDate || ''} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></label>
-            <label className="full">Note<input value={form.note || ''} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
+            <label>Date<input type="date" value={form.date || ''} onChange={(e) => set({ date: e.target.value })} /></label>
+            {kind !== 'payments' && (
+              <label>{kind === 'quotes' ? 'Valid until' : kind === 'orders' ? 'Target date' : 'Due date'}
+                <input type="date" value={form.dueDate || ''} onChange={(e) => set({ dueDate: e.target.value })} />
+              </label>
+            )}
+            <label className="full">Note
+              <textarea rows={2} value={form.note || ''} onChange={(e) => set({ note: e.target.value })} />
+            </label>
           </FormSection>
           <FormFooter errors={errors} checked={checked} onCheck={checkEntries}
             submitLabel={busy ? 'Saving…' : 'Save ' + kind.slice(0, -1)} saving={busy} />
@@ -140,6 +323,19 @@ export default function CeoBilling({ kind }) {
       )}
 
       <div className="ceo-panel">
+        <div className="ceo-controls" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+          <label style={{ flex: '1 1 220px' }}>Search
+            <input type="search" value={query} placeholder="Client, title, reference, site, inspector…"
+              onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <label>Status
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="all">All statuses</option>
+              {meta.statuses.map((st) => <option key={st} value={st}>{st}</option>)}
+            </select>
+          </label>
+        </div>
+
         {items === null && <p className="ceo-note">Loading…</p>}
         {items !== null && items.length === 0 && !error && (
           <>
@@ -147,22 +343,88 @@ export default function CeoBilling({ kind }) {
             <p className="ceo-note">Nothing recorded yet — this is a real zero. Use “+ New {kind.slice(0, -1)}” to add the first one.</p>
           </>
         )}
-        {items !== null && items.length > 0 && (
+        {items !== null && items.length > 0 && shown.length === 0 && (
+          <p className="ceo-note">No {meta.label.toLowerCase()} match this search/filter.</p>
+        )}
+        {items !== null && shown.length > 0 && (
           <>
-            <p className="ceo-note">{items.length} {meta.label.toLowerCase()} · total {fmtSAR(total)}</p>
+            <p className="ceo-note">{summaryLine()}</p>
             <table className="ceo-table">
-              <thead><tr><th>Client</th><th>Title</th><th>Amount</th><th>Status</th><th>Date</th><th>Due</th><th></th></tr></thead>
+              <thead><tr>
+                <th>Client</th>
+                <th>{kind === 'orders' ? 'Service / site' : kind === 'payments' ? 'Invoice' : 'Title'}</th>
+                <th>Amount</th>
+                {kind === 'invoices' && <th>Paid / balance</th>}
+                <th>Status</th><th>Date</th>
+                {kind !== 'payments' && <th>{kind === 'quotes' ? 'Valid until' : 'Due'}</th>}
+                <th></th>
+              </tr></thead>
               <tbody>
-                {items.map((x) => (
-                  <tr key={x.id}>
-                    <td>{x.client || '—'}</td><td>{x.title || '—'}</td><td>{fmtSAR(x.amount)}</td>
-                    <td>{x.status}</td><td>{x.date || '—'}</td><td>{x.dueDate || '—'}</td>
-                    <td>
-                      <button type="button" className="ceo-btn ghost small" onClick={() => setForm({ ...x })}>Edit</button>{' '}
-                      <button type="button" className="ceo-btn danger small" disabled={busy} onClick={() => onDelete(x)}>Delete</button>
-                    </td>
-                  </tr>
-                ))}
+                {shown.map((x) => {
+                  const pay = kind === 'invoices'
+                    ? invoicePaymentState(x, related.payments || []) : null;
+                  const linkedInvoice = kind === 'payments'
+                    ? (related.invoices || []).find((i) => i.id === x.invoiceId) : null;
+                  return (
+                    <tr key={x.id}>
+                      <td>{x.client || '—'}
+                        {x.reference && <><br /><span className="ceo-note">{x.reference}</span></>}
+                      </td>
+                      <td>
+                        {kind === 'orders' && ([x.service, x.site, x.city].filter(Boolean).join(' · ') || x.title || '—')}
+                        {kind === 'orders' && x.inspector && <><br /><span className="ceo-note">Inspector: {x.inspector}</span></>}
+                        {kind === 'payments' && (linkedInvoice
+                          ? <Link href="/dashboard/ceo/invoices">{linkedInvoice.reference || linkedInvoice.id}</Link>
+                          : (x.invoiceId || '—'))}
+                        {(kind === 'quotes' || kind === 'invoices') && (x.title || x.service || '—')}
+                        {kind === 'invoices' && x.quoteId && <><br /><span className="ceo-note">From quote {x.quoteId}</span></>}
+                        {kind === 'orders' && (x.quoteId || x.invoiceId || x.paymentId) && (
+                          <><br /><span className="ceo-note">
+                            {[x.quoteId && 'Quote ' + x.quoteId, x.invoiceId && 'Invoice ' + x.invoiceId,
+                              x.paymentId && 'Payment ' + x.paymentId].filter(Boolean).join(' · ')}
+                          </span></>
+                        )}
+                      </td>
+                      <td>{fmtSAR(grandTotal(x))}
+                        {(kind === 'quotes' || kind === 'invoices') && Number(x.vatPercent) > 0 && (
+                          <><br /><span className="ceo-note">incl. {x.vatPercent}% VAT</span></>
+                        )}
+                      </td>
+                      {kind === 'invoices' && (
+                        <td>
+                          <span className="ceo-badge">{pay.state}</span>
+                          <br /><span className="ceo-note">
+                            Paid {fmtSAR(pay.paid)} · Balance {fmtSAR(pay.balance)}
+                            {pay.overpaid > 0 ? ' · Overpaid ' + fmtSAR(pay.overpaid) : ''}
+                          </span>
+                        </td>
+                      )}
+                      <td>
+                        {kind === 'orders' ? (
+                          <select aria-label="Order status" value={x.status} disabled={busy}
+                            onChange={(e) => onQuickStatus(x, e.target.value)}>
+                            {meta.statuses.map((st) => <option key={st} value={st}>{st}</option>)}
+                          </select>
+                        ) : x.status}
+                      </td>
+                      <td>{x.date || '—'}</td>
+                      {kind !== 'payments' && <td>{x.dueDate || '—'}</td>}
+                      <td>
+                        {(kind === 'quotes' || kind === 'invoices') && (
+                          <><button type="button" className="ceo-btn ghost small" onClick={() => onPrint(x)}>Print / PDF</button>{' '}</>
+                        )}
+                        {kind === 'quotes' && (convertedQuoteIds.has(x.id)
+                          ? <><Link className="ceo-btn ghost small" href="/dashboard/ceo/invoices">Invoice created</Link>{' '}</>
+                          : <><button type="button" className="ceo-btn ghost small" disabled={busy}
+                              onClick={() => onConvert(x)}>Convert to invoice</button>{' '}</>)}
+                        <button type="button" className="ceo-btn ghost small"
+                          onClick={() => setForm({ ...blankForm(kind), ...x })}>Edit</button>{' '}
+                        <button type="button" className="ceo-btn danger small" disabled={busy}
+                          onClick={() => onDelete(x)}>Delete</button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </>

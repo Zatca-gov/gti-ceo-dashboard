@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { loadRecords, isExpired, hasCertificate } from '../../../../lib/dashboard/store';
+import { filterRecords } from '../../../../lib/dashboard/search';
 
 function csvCell(v) {
   const s = String(v == null ? '' : v);
@@ -12,6 +13,7 @@ function csvCell(v) {
 
 export default function CeoReports() {
   const [records, setRecords] = useState(null);
+  const [q, setQ] = useState('');
 
   useEffect(() => {
     loadRecords({ lite: true }).then((recs) => setRecords(recs || [])).catch(() => setRecords([]));
@@ -32,10 +34,14 @@ export default function CeoReports() {
   const thisMonth = records.filter((r) => (r.createdAt || '').slice(0, 7) === monthStr);
   const today = records.filter((r) => (r.createdAt || '').slice(0, 10) === todayStr);
 
+  // Search narrows the summary tables and the CSV to matching records;
+  // the cards above stay all-time totals.
+  const matching = q.trim() ? filterRecords(records, { q }) : records;
+
   const byCity = {};
   const byPerson = {};
   const byTrade = {};
-  records.forEach((r) => {
+  matching.forEach((r) => {
     const city = (r.city || '').trim() || 'Not set';
     const who = (r.createdBy || '').trim() || 'Not named';
     const trade = (r.trade || '').trim() || 'Not set';
@@ -48,7 +54,7 @@ export default function CeoReports() {
   function downloadCsv() {
     const header = ['Name', 'Trade', 'Company', 'City', 'Certificate no.', 'Sticker no.', 'Issue date', 'Expiry date', 'Examiner', 'Created by', 'Created at', 'Status'];
     const lines = [header.map(csvCell).join(',')];
-    [...records]
+    [...matching]
       .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
       .forEach((r) => {
         lines.push([
@@ -79,10 +85,28 @@ export default function CeoReports() {
         <div className="ceo-card"><span>Expired</span><b>{records.filter(isExpired).length}</b><span>past expiry date</span></div>
       </div>
 
+      <div className="ceo-panel" id="search">
+        <h2>Search reports</h2>
+        <p className="ceo-note">
+          Filter the tables and CSV below by name, company, city, trade, certificate or sticker number.
+          {q.trim() ? ' ' + matching.length + ' of ' + total + ' records match “' + q.trim() + '”.' : ''}
+        </p>
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="e.g. Riyadh, a company, Crane Operator…"
+          aria-label="Search reports"
+          style={{ width: '100%' }}
+        />
+      </div>
+
       <div className="ceo-panel">
         <h2 id="download">Download</h2>
-        <p className="ceo-note">Every record as a spreadsheet file (CSV) — name, trade, company, city, certificate and sticker numbers, dates, examiner, created by, status.</p>
-        <button type="button" className="ceo-btn" onClick={downloadCsv}>Download all records (CSV)</button>
+        <p className="ceo-note">{q.trim() ? 'The ' + matching.length + ' matching records' : 'Every record'} as a spreadsheet file (CSV) — name, trade, company, city, certificate and sticker numbers, dates, examiner, created by, status.</p>
+        <button type="button" className="ceo-btn" onClick={downloadCsv} disabled={matching.length === 0}>
+          {q.trim() ? 'Download matching records (CSV)' : 'Download all records (CSV)'}
+        </button>
       </div>
 
       <div className="ceo-grid2">

@@ -1,14 +1,36 @@
-// CEO — Settings. What the dashboard is set to, and the one setup step
-// still open (the Firestore rule for employee accounts). Nothing here
-// changes the live site on its own, and no secret is ever shown.
+// CEO — Settings. Editable company details (used on quotations and
+// other CEO documents; saved via /dashboard/api/ceo-data/settings,
+// CEO-only), plus what the dashboard is set to and the employee-account
+// setup status. No secret is ever shown.
 'use client';
 import { useEffect, useState } from 'react';
 import { EMPLOYEES_RULES_SNIPPET } from '../../../../lib/dashboard/employee-setup';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../../../../lib/dashboard/ceo-data';
 import { FormHeader, FormTabs } from '../../../../components/dashboard/FormChrome';
+
+const COMPANY_FIELDS = [
+  { key: 'companyName', label: 'Company name' },
+  { key: 'phone', label: 'Phone' },
+  { key: 'email', label: 'Email', type: 'email' },
+  { key: 'website', label: 'Website' },
+  { key: 'offices', label: 'Offices' },
+  { key: 'address', label: 'Address' },
+  { key: 'vat', label: 'VAT number' },
+];
+const BANK_FIELDS = [
+  { key: 'bankName', label: 'Bank name' },
+  { key: 'bankAccountTitle', label: 'Account title' },
+  { key: 'bankAccountNumber', label: 'Account number' },
+  { key: 'bankIban', label: 'IBAN' },
+];
 
 export default function CeoSettings() {
   const [session, setSession] = useState(null);
   const [teamStatus, setTeamStatus] = useState(null);
+  const [form, setForm] = useState(null); // null = loading
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetch('/dashboard/api/session', { credentials: 'same-origin' })
@@ -19,20 +41,74 @@ export default function CeoSettings() {
       .then((r) => r.json().then((j) => ({ ok: r.ok, ...j })).catch(() => ({ ok: false })))
       .then((j) => setTeamStatus(j))
       .catch(() => setTeamStatus({ ok: false }));
+    loadSettings({ throwOnError: true })
+      .then((settings) => setForm(settings))
+      .catch((e) => {
+        setForm({ ...DEFAULT_SETTINGS });
+        setError('Could not load saved settings (' + e.message + '). Showing defaults — saving will overwrite with what is in the form.');
+      });
   }, []);
+
+  async function onSave(e) {
+    e.preventDefault();
+    if (!form || saving) return;
+    setSaving(true);
+    setMsg('');
+    setError('');
+    try {
+      setForm(await saveSettings(form));
+      setMsg('Settings saved.');
+    } catch (err) {
+      setError(err.message || 'Could not save settings. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const field = (f) => (
+    <label key={f.key}>
+      {f.label}
+      <input
+        type={f.type || 'text'}
+        value={form ? form[f.key] || '' : ''}
+        disabled={!form || saving}
+        onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+      />
+    </label>
+  );
 
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'Not set';
 
   return (
     <div className="ceo-page">
       <FormHeader title="Settings" backHref="/dashboard/ceo" right="GTI · CEO dashboard" />
-      <p className="ceo-note" style={{ marginTop: 14 }}>How this dashboard is set up. Nothing on this page spends money or changes the live site.</p>
+      <p className="ceo-note" style={{ marginTop: 14 }}>Company details for quotations and documents, and how this dashboard is set up. Nothing on this page spends money.</p>
       <FormTabs items={[
-        { label: 'Signed in', href: '#signed-in', active: true },
+        { label: 'Company', href: '#company', active: true },
+        { label: 'Signed in', href: '#signed-in' },
         { label: 'Dashboard', href: '#dashboard' },
         { label: 'Employee accounts', href: '#employees' },
         { label: 'Billing', href: '#billing' },
       ]} />
+
+      <div className="ceo-panel">
+        <h2 id="company">Company details</h2>
+        <p className="ceo-note">Shown on quotations and CEO documents. VAT and bank details stay blank until you enter the real values.</p>
+        {form === null && <p className="ceo-note">Loading settings…</p>}
+        {form !== null && (
+          <form className="ceo-form" onSubmit={onSave}>
+            {COMPANY_FIELDS.map(field)}
+            {BANK_FIELDS.map(field)}
+            {error && <p className="ceo-form-error">{error}</p>}
+            {msg && <p className="ceo-form-ok">{msg}</p>}
+            <div className="ceo-btn-row">
+              <button type="submit" className="ceo-btn" disabled={saving}>
+                {saving ? 'Saving…' : 'Save settings'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
 
       <div className="ceo-panel">
         <h2 id="signed-in">Signed in</h2>

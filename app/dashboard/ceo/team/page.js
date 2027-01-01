@@ -30,6 +30,7 @@ export default function CeoTeam() {
   const [err, setErr] = useState('');
   const [errors, setErrors] = useState([]);
   const [checked, setChecked] = useState(false);
+  const [search, setSearch] = useState('');
 
   function load() {
     setLoadError('');
@@ -120,6 +121,13 @@ export default function CeoTeam() {
     }
   }
 
+  const shownEmployees = (employees || []).filter((emp) => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return true;
+    return [emp.name, emp.email, emp.active ? 'active' : 'deactivated']
+      .join(' ').toLowerCase().includes(needle);
+  });
+
   return (
     <div className="ceo-page">
       <h1>Team &amp; accounts</h1>
@@ -178,16 +186,29 @@ export default function CeoTeam() {
 
       <div className="ceo-panel">
         <h2 id="logins">Employee logins</h2>
+        {employees !== null && employees.length > 0 && (
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search employees by name, email or status…"
+            aria-label="Search employees"
+            style={{ width: '100%', marginBottom: 14 }}
+          />
+        )}
         {employees === null && !loadError && <p className="ceo-note">Loading…</p>}
         {loadError && <p className="ceo-note">{loadError}</p>}
         {employees !== null && employees.length === 0 && !rulesNeeded && (
           <p className="ceo-note">No employee accounts yet. Nothing has been created here, and no one has been given a sign-in.</p>
         )}
-        {employees !== null && employees.length > 0 && (
+        {employees !== null && employees.length > 0 && shownEmployees.length === 0 && (
+          <p className="ceo-note">No employee matches “{search}”.</p>
+        )}
+        {employees !== null && shownEmployees.length > 0 && (
           <table className="ceo-table">
             <thead><tr><th>Name</th><th>Email</th><th>Created</th><th>Status</th><th></th></tr></thead>
             <tbody>
-              {employees.map((emp) => (
+              {shownEmployees.map((emp) => (
                 <tr key={emp.email}>
                   <td>{emp.name}</td>
                   <td>{emp.email}</td>

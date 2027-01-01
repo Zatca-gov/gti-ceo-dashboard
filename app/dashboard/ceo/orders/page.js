@@ -1,10 +1,13 @@
-// CEO — Orders & Jobs. In GTI every job is an inspection that produced a
-// card/certificate, so this page lists the real records as jobs: newest
-// first, filterable by status. Counts only, no money.
+// CEO — Orders & Jobs. Top: the real jobs workflow (billing `orders`
+// CRUD — client, site, city, service, date, inspector, status, linked
+// quote/invoice/payment). Below: every inspection job that produced a
+// card/certificate (records), newest first, searchable and filterable
+// by status. Counts only on the records list, no money.
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { loadRecords, isExpired, fmtDate } from '../../../../lib/dashboard/store';
+import CeoBilling from '../../../../components/dashboard/CeoBilling';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -20,9 +23,10 @@ function statusOf(rec) {
   return 'Valid';
 }
 
-export default function CeoOrders() {
+function RecordJobs() {
   const [records, setRecords] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     loadRecords({ lite: true }).then((recs) => setRecords(recs || [])).catch(() => setRecords([]));
@@ -30,8 +34,8 @@ export default function CeoOrders() {
 
   if (records === null) {
     return (
-      <div className="ceo-page">
-        <h1>Orders &amp; Jobs</h1>
+      <div className="ceo-panel">
+        <h2>Inspection jobs (cards &amp; certificates)</h2>
         <p className="ceo-note">Loading jobs…</p>
       </div>
     );
@@ -41,20 +45,28 @@ export default function CeoOrders() {
   const expired = records.filter(isExpired);
   const expiringSoon = records.filter((r) => !isExpired(r) && daysToExpiry(r) !== null && daysToExpiry(r) <= 30);
   const valid = total - expired.length;
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
   const shown = [...records]
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
     .filter((r) => {
-      if (filter === 'valid') return statusOf(r) === 'Valid';
-      if (filter === 'expiring') return statusOf(r) === 'Expiring soon';
-      if (filter === 'expired') return statusOf(r) === 'Expired';
-      return true;
+      if (filter === 'valid' && statusOf(r) !== 'Valid') return false;
+      if (filter === 'expiring' && statusOf(r) !== 'Expiring soon') return false;
+      if (filter === 'expired' && statusOf(r) !== 'Expired') return false;
+      if (!words.length) return true;
+      const hay = [r.name, r.trade, r.company, r.city, r.id, statusOf(r)]
+        .map((v) => String(v || '').toLowerCase()).join(' ');
+      return words.every((w) => hay.includes(w));
     });
 
   return (
-    <div className="ceo-page">
-      <h1>Orders &amp; Jobs</h1>
-      <p className="ceo-note">Every inspection job that produced a card or certificate. Newest first — {total} in total.</p>
+    <>
+      <div className="ceo-greet">
+        <div>
+          <h1>Inspection Jobs</h1>
+          <p className="ceo-note">Every inspection job that produced a card or certificate. Newest first — {total} in total.</p>
+        </div>
+      </div>
 
       <div className="ceo-cards">
         <div className="ceo-card hero"><span>Total jobs</span><b>{total}</b><span>cards issued</span></div>
@@ -73,6 +85,13 @@ export default function CeoOrders() {
             <button type="button" className={filter === 'expired' ? 'on' : ''} onClick={() => setFilter('expired')}>Expired</button>
           </div>
         </div>
+        <div className="ceo-controls" style={{ marginBottom: 12 }}>
+          <label style={{ display: 'block' }}>Search jobs
+            <input type="search" value={query} placeholder="Person, trade, company, city…"
+              onChange={(e) => setQuery(e.target.value)} />
+          </label>
+        </div>
+        <p className="ceo-note">{shown.length} of {total} jobs shown.</p>
         {shown.length === 0 && <p className="ceo-note">No jobs in this view yet.</p>}
         {shown.length > 0 && (
           <table className="ceo-table">
@@ -92,6 +111,21 @@ export default function CeoOrders() {
           </table>
         )}
       </div>
-    </div>
+    </>
+  );
+}
+
+export default function CeoOrders() {
+  return (
+    <>
+      <CeoBilling
+        kind="orders"
+        heading="Orders & Jobs"
+        subheading="Job orders — client, site, service, inspector, linked quote / invoice / payment"
+      />
+      <div className="ceo-page">
+        <RecordJobs />
+      </div>
+    </>
   );
 }
