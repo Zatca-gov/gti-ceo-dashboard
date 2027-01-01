@@ -11,6 +11,8 @@ import {
   isCeoDataKind,
   isValidCeoDataId,
 } from '../../../../../../lib/dashboard/ceo-data-schema';
+import { hasPermission } from '../../../../../../lib/dashboard/permissions';
+const KIND_PERMISSION = { clients:'clients.view', clientMessages:'clients.view', clientFeedback:'clients.view', clientNotices:'clients.view', firReports:'certificates.fieldReports', gasCylinders:'certificates.gasCylinders', targets:'reports.view', incentiveRules:'reports.view', companies:'team.view', inspectors:'team.view' };
 
 
 export async function DELETE(req, ctx) {
@@ -24,8 +26,8 @@ export async function DELETE(req, ctx) {
   }
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
-  if (session.role !== 'ceo') {
-    return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  if (!hasPermission(session, KIND_PERMISSION[kind])) {
+    return NextResponse.json({ error: 'No permission for this section. Ask the CEO.' }, { status: 403 });
   }
   try {
     await getDb().collection(CEO_DATA_KINDS[kind].collection).doc(id).delete();

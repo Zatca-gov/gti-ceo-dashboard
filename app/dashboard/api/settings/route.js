@@ -9,6 +9,7 @@ import {
   validateExtendedInput,
 } from '../../../../lib/dashboard/settings-extended-schema';
 import { CEO_PORTAL_SOURCE } from '../../../../lib/dashboard/record-source';
+import { hasPermission } from '../../../../lib/dashboard/permissions';
 
 function fail(e, message) {
   if (isAdminConfigError(e)) {
@@ -68,8 +69,8 @@ export async function GET() {
   try {
     const settings = await readExtended();
     const facts = await numberingFacts(settings).catch(() => null);
-    if (session.role !== 'ceo') {
-      // Operational subset: no bank accounts for employees.
+    if (!hasPermission(session, 'settings.view')) {
+      // Operational subset: no bank accounts without Settings permission.
       return NextResponse.json({
         settings: { ...settings, bankAccounts: [] },
         numberingFacts: facts,
@@ -85,7 +86,7 @@ export async function POST(req) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
-  if (session.role !== 'ceo') return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  if (!hasPermission(session, 'settings.view')) return NextResponse.json({ error: 'No permission for Settings. Ask the CEO.' }, { status: 403 });
   let body = null;
   try { body = await req.json(); } catch {
     return NextResponse.json({ error: 'Invalid data.' }, { status: 400 });

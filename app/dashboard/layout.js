@@ -3,6 +3,9 @@ import { headers, cookies } from 'next/headers';
 import './dashboard.css';
 import CeoSidebar from '../../components/dashboard/CeoSidebar';
 import CeoTopbar from '../../components/dashboard/CeoTopbar';
+import { redirect } from 'next/navigation';
+import { getApiSession } from '../../lib/dashboard/server-auth';
+import { canAccessPath } from '../../lib/dashboard/permissions';
 
 // Dashboard pages are signed-in and read live Firestore data, so this
 // segment opts out of static-shell / instant-navigation validation.
@@ -37,14 +40,23 @@ async function DashboardShell({ children }) {
   if (bare) {
     return <>{children}</>;
   }
+  // Direct-URL permission guard: an employee opening a page the CEO did
+  // not grant goes back to their own dashboard (APIs also return 403).
+  let session = null;
+  if (signedIn && pathname.startsWith('/dashboard') && !pathname.startsWith('/dashboard/api')) {
+    session = await getApiSession().catch(() => null);
+    if (session && session.role === 'employee' && !canAccessPath(session, pathname)) {
+      redirect('/dashboard?denied=1');
+    }
+  }
   // One IES-style shell for the whole GTI dashboard (CEO + employee
   // pages, generate picker and every form): dark sidebar with
   // Favourites/sections, teal top bar, GTI name and data inside.
   return (
     <div className="ceo-scope">
       <div className="ceo-shell">
-        <CeoSidebar pathname={pathname} signedIn={signedIn} />
-        <main className="ceo-main"><CeoTopbar />{children}</main>
+        <CeoSidebar pathname={pathname} signedIn={signedIn} initialSession={session} />
+        <main className="ceo-main"><CeoTopbar initialSession={session} />{children}</main>
       </div>
     </div>
   );

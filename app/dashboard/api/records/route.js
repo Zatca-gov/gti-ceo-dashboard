@@ -15,6 +15,7 @@ import {
   validateRecordInput,
 } from '../../../../lib/dashboard/record-schema';
 import { claimSticker, StickerConflict } from '../../../../lib/dashboard/sticker-server';
+import { hasPermission } from '../../../../lib/dashboard/permissions';
 
 
 function notConfigured() {
@@ -59,7 +60,7 @@ export async function GET(req) {
       getDb(), lite ? [...LITE_FIELDS, 'certificatePdf.name'] : null,
     );
     const all = docs.map((d) => migrateRecord({ ...d.data(), id: d.id }));
-    const visible = sortRecords(all.filter((r) => sessionOwnsRecord(r, session)));
+    const visible = sortRecords(hasPermission(session, 'certificates.viewAll') ? all : all.filter((r) => sessionOwnsRecord(r, session)));
     return NextResponse.json({ records: lite ? visible.map(liteRecord) : visible });
   } catch (e) {
     if (isAdminConfigError(e)) return notConfigured();
@@ -73,6 +74,7 @@ export async function POST(req) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  if (!hasPermission(session, 'certificates.generate')) return NextResponse.json({ error: 'No permission to generate certificates. Ask the CEO.' }, { status: 403 });
   let body = null;
   try {
     body = await req.json();
@@ -83,9 +85,7 @@ export async function POST(req) {
   if (!ok) return NextResponse.json({ error }, { status: 400 });
   if (session.role === 'employee') {
     data.createdBy = session.name;
-    // A new record starts unreviewed; only the CEO sets the review.
-    delete data.reviewStatus;
-    delete data.reviewNote;
+    if (!hasPermission(session, 'certificates.review')) { delete data.reviewStatus; delete data.reviewNote; }
   }
   // Server-stamped source: every record created in the CEO portal
   // (equipment, operator, welder, bulk, import) is tagged, whatever

@@ -5,6 +5,7 @@ import { loadRecords, isExpired, hasCertificate, fmtDate } from '../../../lib/da
 import { loadTodos } from '../../../lib/dashboard/todos';
 import { loadBilling, billingTotals, fmtSAR, grandTotal } from '../../../lib/dashboard/billing';
 import { loadCeoData } from '../../../lib/dashboard/ceo-data';
+import { getSession } from '../../../lib/dashboard/session';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -87,6 +88,8 @@ export default function CeoDashboard() {
   const [money, setMoney] = useState(null);
   const [invoices, setInvoices] = useState([]);
   const [showMoney, setShowMoney] = useState(false);
+  const [isCeo, setIsCeo] = useState(false);
+  useEffect(() => { getSession().then((s) => setIsCeo(!!s && s.role === 'ceo')).catch(() => {}); }, []);
 
   function refresh() {
     loadRecords({ lite: true })
@@ -549,7 +552,7 @@ export default function CeoDashboard() {
       </div>
       )}
 
-      {visible.team && (
+      {visible.team && isCeo && (
       <div className="ceo-panel" id="team">
         <h2>Team &amp; accounts — CEO only</h2>
         {team === null && <p className="ceo-note">Loading team…</p>}

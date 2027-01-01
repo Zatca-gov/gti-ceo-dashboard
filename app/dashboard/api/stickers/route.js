@@ -6,6 +6,7 @@ import { getDb, isAdminConfigError } from '../../../../lib/dashboard/server-db';
 import { getApiSession, sameOrigin } from '../../../../lib/dashboard/server-auth';
 import { generateRange, parseStickerList } from '../../../../lib/dashboard/sticker-stock';
 import { addStickers, listStickerStock, nextSticker, updateStickers } from '../../../../lib/dashboard/sticker-server';
+import { hasPermission } from '../../../../lib/dashboard/permissions';
 
 function notConfigured() {
   return NextResponse.json({ error: 'Server database access is not configured yet.' }, { status: 503 });
@@ -14,7 +15,7 @@ function fail(e, message) {
   if (isAdminConfigError(e)) return notConfigured();
   return NextResponse.json({ error: message }, { status: 500 });
 }
-const isCeo = (session) => session && session.role !== 'employee';
+const isCeo = (session) => hasPermission(session, 'certificates.stickers');
 
 // GET /dashboard/api/stickers — full stock (CEO).
 // GET /dashboard/api/stickers?next=1 — next up + available count (team).
@@ -23,9 +24,10 @@ export async function GET(req) {
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
   try {
     if (new URL(req.url).searchParams.get('next') === '1') {
+      if (!hasPermission(session, 'certificates.generate') && !isCeo(session)) return NextResponse.json({ error: 'No permission.' }, { status: 403 });
       return NextResponse.json(await nextSticker(getDb()));
     }
-    if (!isCeo(session)) return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+    if (!isCeo(session)) return NextResponse.json({ error: 'No permission for sticker stock. Ask the CEO.' }, { status: 403 });
     return NextResponse.json(await listStickerStock(getDb()));
   } catch (e) {
     return fail(e, 'Could not load sticker stock. Try again.');
@@ -39,7 +41,7 @@ export async function POST(req) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
-  if (!isCeo(session)) return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  if (!isCeo(session)) return NextResponse.json({ error: 'No permission for sticker stock. Ask the CEO.' }, { status: 403 });
   let body = null;
   try { body = await req.json(); } catch {
     return NextResponse.json({ error: 'Invalid sticker data.' }, { status: 400 });
@@ -62,7 +64,7 @@ export async function PATCH(req) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
-  if (!isCeo(session)) return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  if (!isCeo(session)) return NextResponse.json({ error: 'No permission for sticker stock. Ask the CEO.' }, { status: 403 });
   let body = null;
   try { body = await req.json(); } catch {
     return NextResponse.json({ error: 'Invalid sticker data.' }, { status: 400 });

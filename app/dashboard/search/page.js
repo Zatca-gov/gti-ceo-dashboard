@@ -11,6 +11,8 @@ import {
   searchPages, searchRecords, countRecordMatches, searchBilling, billingHref,
   deriveClients, searchClients, recordTypeOf, recordStatusOf, RECORD_TYPE_LABELS,
 } from '../../../lib/dashboard/search';
+import { getSession } from '../../../lib/dashboard/session';
+import { canAccessHref, hasPermission } from '../../../lib/dashboard/permissions';
 
 const BILLING_GROUPS = [
   ['quotes', 'Quotes'],
@@ -25,14 +27,16 @@ export default function SearchPage() {
   const [records, setRecords] = useState(null);
   const [billing, setBilling] = useState({});
   const [q, setQ] = useState('');
+  const [session, setSession] = useState(null);
 
   useEffect(() => {
+    getSession().then((s) => {
+      setSession(s);
+      BILLING_GROUPS.filter(([kind]) => hasPermission(s, kind + '.view')).forEach(([kind]) => {
+        loadBilling(kind).then((items) => setBilling((b) => ({ ...b, [kind]: items || [] }))).catch(() => {});
+      });
+    }).catch(() => {});
     loadRecords({ lite: true }).then((r) => setRecords(r || [])).catch(() => setRecords([]));
-    BILLING_GROUPS.forEach(([kind]) => {
-      loadBilling(kind)
-        .then((items) => setBilling((b) => ({ ...b, [kind]: items || [] })))
-        .catch(() => {}); // CEO-only — employee accounts just get no group
-    });
     try {
       const initial = new URLSearchParams(window.location.search).get('q');
       if (initial) setQ(initial);
@@ -40,7 +44,7 @@ export default function SearchPage() {
   }, []);
 
   const query = q.trim();
-  const pages = useMemo(() => searchPages(query, undefined, GROUP_CAP), [query]);
+  const pages = useMemo(() => (session ? searchPages(query, undefined, GROUP_CAP).filter(({ page }) => canAccessHref(session, page.href)) : []), [query, session]);
   const recordHits = useMemo(
     () => (records ? searchRecords(records, query, RECORD_CAP) : []),
     [records, query],
@@ -50,11 +54,11 @@ export default function SearchPage() {
     [records, query],
   );
   const clients = useMemo(
-    () => searchClients(
+    () => (!hasPermission(session, 'clients.view') ? [] : searchClients(
       deriveClients(records || [], BILLING_GROUPS.map(([k]) => billing[k]).filter(Boolean)),
       query, GROUP_CAP,
-    ),
-    [records, billing, query],
+    )),
+    [records, billing, query, session],
   );
   const billingHits = useMemo(
     () => BILLING_GROUPS

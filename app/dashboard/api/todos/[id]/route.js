@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { getDb, isAdminConfigError } from '../../../../../lib/dashboard/server-db';
 import { getApiSession, sameOrigin } from '../../../../../lib/dashboard/server-auth';
+import { hasPermission } from '../../../../../lib/dashboard/permissions';
 import { sessionOwnsTodo, sortTodos } from '../../../../../lib/dashboard/todo-schema';
 
 
@@ -29,6 +30,7 @@ export async function PATCH(req, ctx) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  if (!hasPermission(session, 'team.view')) return NextResponse.json({ error: 'No permission for Team. Ask the CEO.' }, { status: 403 });
   const { id } = await ctx.params;
   let body = null;
   try {
@@ -51,6 +53,7 @@ export async function DELETE(req, ctx) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  if (!hasPermission(session, 'team.view')) return NextResponse.json({ error: 'No permission for Team. Ask the CEO.' }, { status: 403 });
   const { id } = await ctx.params;
   try {
     const current = await loadVisible(id, session);

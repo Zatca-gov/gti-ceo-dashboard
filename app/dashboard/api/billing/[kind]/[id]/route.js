@@ -5,29 +5,14 @@ import { NextResponse } from 'next/server';
 import { getDb, isAdminConfigError } from '../../../../../../lib/dashboard/server-db';
 import { getApiSession, sameOrigin } from '../../../../../../lib/dashboard/server-auth';
 import { isBillingKind } from '../../../../../../lib/dashboard/billing-schema';
-import {
-  EXTENDED_COLLECTION, EXTENDED_DOC_ID, mergeExtended,
-} from '../../../../../../lib/dashboard/settings-extended-schema';
+import { hasPermission } from '../../../../../../lib/dashboard/permissions';
 
-const PERMISSION_BY_KIND = {
-  quotes: 'employeeQuotes',
-  invoices: 'employeeInvoices',
-  payments: 'employeePayments',
-};
+const PERMISSION_BY_KIND = { orders: 'orders.view', quotes: 'quotes.view', invoices: 'invoices.view', payments: 'payments.view' };
 
 async function allowed(kind) {
   const session = await getApiSession();
   if (!session) return false;
-  if (session.role === 'ceo') return true;
-  const toggle = PERMISSION_BY_KIND[kind];
-  if (!toggle) return false;
-  try {
-    const snap = await getDb().collection(EXTENDED_COLLECTION).doc(EXTENDED_DOC_ID).get();
-    const settings = mergeExtended(snap.exists ? snap.data() : null);
-    return settings.permissions[toggle] === true;
-  } catch {
-    return false; // fail closed for employees
-  }
+  return hasPermission(session, PERMISSION_BY_KIND[kind]);
 }
 
 export async function DELETE(req, ctx) {
@@ -37,7 +22,7 @@ export async function DELETE(req, ctx) {
     return NextResponse.json({ error: 'Unknown billing type.' }, { status: 404 });
   }
   if (!(await allowed(kind))) {
-    return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+    return NextResponse.json({ error: 'No permission for this section. Ask the CEO.' }, { status: 403 });
   }
   try {
     await getDb().collection(kind).doc(id).delete();

@@ -16,6 +16,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { FormHeader, FormTabs, FormSection, FormFooter } from '../../../../components/dashboard/FormChrome';
+import { PERMISSION_GROUPS, ROLE_LABELS, normalizePermissions } from '../../../../lib/dashboard/permissions';
 
 export default function CeoTeam() {
   const [employees, setEmployees] = useState(null);
@@ -32,6 +33,13 @@ export default function CeoTeam() {
   const [checked, setChecked] = useState(false);
   const [search, setSearch] = useState('');
   const [view, setView] = useState('all'); // all | active | inactive
+  const [empRole, setEmpRole] = useState('employee');
+  const [phone, setPhone] = useState('');
+  const [editing, setEditing] = useState(null); // employee being permission-edited
+  const [editRole, setEditRole] = useState('employee');
+  const [editPhone, setEditPhone] = useState('');
+  const [editPerms, setEditPerms] = useState({});
+  const [savingPerms, setSavingPerms] = useState(false);
 
   // Sidebar Active/Inactive logins links land with ?view=active|inactive.
   useEffect(() => {
@@ -95,7 +103,7 @@ export default function CeoTeam() {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, email, password, empRole, phone }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -107,6 +115,8 @@ export default function CeoTeam() {
       setMsg(`Login created for ${j.employee.name} (${j.employee.email}). They sign in at /dashboard/login with this email and the password you set.`);
       setName('');
       setEmail('');
+      setPhone('');
+      setEmpRole('employee');
       setPassword('');
       setConfirm('');
       load();
@@ -139,6 +149,31 @@ export default function CeoTeam() {
     }
   }
 
+  function openPermissions(emp) {
+    setEditing(emp);
+    setEditRole(emp.empRole === 'manager' ? 'manager' : 'employee');
+    setEditPhone(emp.phone || '');
+    setEditPerms(normalizePermissions(emp.empRole, emp.permissions));
+    setErr(''); setMsg('');
+  }
+  async function savePermissions() {
+    if (!editing) return;
+    setSavingPerms(true); setErr(''); setMsg('');
+    try {
+      const r = await fetch('/dashboard/api/employees', {
+        method: 'PATCH', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: editing.email, empRole: editRole, phone: editPhone, permissions: editPerms }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { setErr(j.error || 'Could not save permissions.'); setSavingPerms(false); return; }
+      setMsg('Permissions saved for ' + editing.name + '. They apply on their next page load.');
+      setEditing(null);
+      load();
+    } catch { setErr('Something went wrong. Try again.'); }
+    setSavingPerms(false);
+  }
+
   const activeCount = (employees || []).filter((e) => e.active).length;
   const inactiveCount = (employees || []).length - activeCount;
   const shownEmployees = (employees || []).filter((emp) => {
@@ -146,7 +181,7 @@ export default function CeoTeam() {
     if (view === 'inactive' && emp.active) return false;
     const needle = search.trim().toLowerCase();
     if (!needle) return true;
-    return [emp.name, emp.email, emp.active ? 'active' : 'deactivated']
+    return [emp.name, emp.email, emp.phone || '', emp.empRole || '', emp.active ? 'active' : 'deactivated']
       .join(' ').toLowerCase().includes(needle);
   });
 
@@ -190,6 +225,16 @@ export default function CeoTeam() {
             <label>Email (this is their login)
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. ahmed@gulftechnicalinspection.com" required />
             </label>
+            <label>Phone (optional)
+              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. +966 5x xxx xxxx" />
+            </label>
+            <label>Role
+              <select value={empRole} onChange={(e) => setEmpRole(e.target.value)}>
+                <option value="employee">{ROLE_LABELS.employee}</option>
+                <option value="manager">{ROLE_LABELS.manager}</option>
+              </select>
+            </label>
+            <p className="ceo-note">New Employee/Admin starts restricted: own dashboard, generate certificates, own records and checklists only. Money, reports, settings and team stay hidden until you grant them in Edit Permissions below.</p>
           </FormSection>
           <FormSection id="cf-signin" title="Sign-in">
             <label>Password
@@ -240,24 +285,66 @@ export default function CeoTeam() {
         )}
         {employees !== null && shownEmployees.length > 0 && (
           <table className="ceo-table">
-            <thead><tr><th>Name</th><th>Email</th><th>Created</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Created</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {shownEmployees.map((emp) => (
                 <tr key={emp.email}>
                   <td>{emp.name}</td>
                   <td>{emp.email}</td>
+                  <td>{emp.phone || '—'}</td>
+                  <td>{emp.empRole === 'manager' ? 'Manager' : 'Employee/Admin'}</td>
                   <td>{emp.createdAt ? emp.createdAt.slice(0, 10) : '—'}</td>
                   <td>{emp.active ? 'Active' : 'Deactivated'}</td>
-                  <td><button type="button" className={'ceo-btn small ' + (emp.active ? 'danger' : 'ghost')} onClick={() => toggle(emp)}>{emp.active ? 'Deactivate' : 'Reactivate'}</button></td>
+                  <td>
+                    <button type="button" className="ceo-btn small ghost" onClick={() => openPermissions(emp)}>Edit Permissions</button>{' '}
+                    <button type="button" className={'ceo-btn small ' + (emp.active ? 'danger' : 'ghost')} onClick={() => toggle(emp)}>{emp.active ? 'Deactivate' : 'Reactivate'}</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
+        {editing && (
+          <div className="ceo-panel" style={{ marginTop: 18 }}>
+            <h2>Edit Permissions — {editing.name}</h2>
+            <p className="ceo-note">Manager = full portal except creating accounts, editing permissions and system health/backup. Employee/Admin = only the toggles you switch on. Off sections are hidden and blocked by direct link and API.</p>
+            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', marginBottom: 14 }}>
+              <label>Role
+                <select value={editRole} onChange={(e) => setEditRole(e.target.value)} style={{ width: '100%' }}>
+                  <option value="employee">{ROLE_LABELS.employee}</option>
+                  <option value="manager">{ROLE_LABELS.manager}</option>
+                </select>
+              </label>
+              <label>Phone (optional)
+                <input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} style={{ width: '100%' }} />
+              </label>
+            </div>
+            {editRole === 'manager' ? (
+              <p className="ceo-note">Manager preset: every section below is ON. Switch role to Employee/Admin to grant only some sections.</p>
+            ) : PERMISSION_GROUPS.map(([group, items]) => (
+              <fieldset key={group} style={{ border: '1px solid #2a3831', borderRadius: 10, marginBottom: 12, padding: '10px 14px' }}>
+                <legend style={{ padding: '0 6px', fontWeight: 700 }}>{group}</legend>
+                {items.map(([key, label]) => (
+                  <label key={key} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={!!editPerms[key]}
+                      onChange={(e) => setEditPerms({ ...editPerms, [key]: e.target.checked })} />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+            {err && <p className="ceo-form-error">{err}</p>}
+            <div className="ceo-btn-row">
+              <button type="button" className="ceo-btn" disabled={savingPerms} onClick={savePermissions}>{savingPerms ? 'Saving…' : 'Save permissions'}</button>
+              <button type="button" className="ceo-btn ghost" disabled={savingPerms} onClick={() => setEditing(null)}>Cancel</button>
+            </div>
+          </div>
+        )}
         <p className="ceo-note">
           How isolation works: an employee signs in at <Link href="/dashboard/login">/dashboard/login</Link> and
-          sees only their own cards and certificates, starting from zero. They cannot open this CEO
-          dashboard, and they cannot see another employee’s work. Older records with no “Created by”
+          sees only their own cards and certificates, starting from zero, plus only the sections
+          you grant in Edit Permissions. They cannot see another employee’s work unless you grant
+          “View ALL certificates”. Older records with no “Created by”
           stay visible to the CEO only. The CEO sees every employee’s work in the CEO dashboard —
           counts, Recent records, By employee and the charts.
         </p>

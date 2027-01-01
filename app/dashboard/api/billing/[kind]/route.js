@@ -14,16 +14,9 @@ import {
   sortBillingItems,
   validateBillingInput,
 } from '../../../../../lib/dashboard/billing-schema';
-import {
-  EXTENDED_COLLECTION, EXTENDED_DOC_ID, mergeExtended,
-} from '../../../../../lib/dashboard/settings-extended-schema';
+import { hasPermission } from '../../../../../lib/dashboard/permissions';
 
-const PERMISSION_BY_KIND = {
-  quotes: 'employeeQuotes',
-  invoices: 'employeeInvoices',
-  payments: 'employeePayments',
-  // orders: no employee toggle — CEO only.
-};
+const PERMISSION_BY_KIND = { orders: 'orders.view', quotes: 'quotes.view', invoices: 'invoices.view', payments: 'payments.view' };
 
 function notConfigured() {
   return NextResponse.json(
@@ -40,16 +33,7 @@ function notConfigured() {
 async function allowed(kind) {
   const session = await getApiSession();
   if (!session) return false;
-  if (session.role === 'ceo') return true;
-  const toggle = PERMISSION_BY_KIND[kind];
-  if (!toggle) return false;
-  try {
-    const snap = await getDb().collection(EXTENDED_COLLECTION).doc(EXTENDED_DOC_ID).get();
-    const settings = mergeExtended(snap.exists ? snap.data() : null);
-    return settings.permissions[toggle] === true;
-  } catch {
-    return false;
-  }
+  return hasPermission(session, PERMISSION_BY_KIND[kind]);
 }
 
 // GET /dashboard/api/billing/<kind> — list one billing collection.
@@ -58,7 +42,7 @@ export async function GET(req, ctx) {
   if (!isBillingKind(kind)) {
     return NextResponse.json({ error: 'Unknown billing type.' }, { status: 404 });
   }
-  if (!(await allowed(kind))) return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  if (!(await allowed(kind))) return NextResponse.json({ error: 'No permission for this section. Ask the CEO.' }, { status: 403 });
   try {
     const snap = await getDb().collection(kind).get();
     const items = sortBillingItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
@@ -77,7 +61,7 @@ export async function POST(req, ctx) {
   if (!isBillingKind(kind)) {
     return NextResponse.json({ error: 'Unknown billing type.' }, { status: 404 });
   }
-  if (!(await allowed(kind))) return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  if (!(await allowed(kind))) return NextResponse.json({ error: 'No permission for this section. Ask the CEO.' }, { status: 403 });
   let body = null;
   try {
     body = await req.json();

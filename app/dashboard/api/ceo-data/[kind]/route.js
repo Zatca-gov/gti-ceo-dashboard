@@ -35,6 +35,8 @@ import {
   validateCeoDataInput,
   validateSettingsInput,
 } from '../../../../../lib/dashboard/ceo-data-schema';
+import { hasPermission } from '../../../../../lib/dashboard/permissions';
+const KIND_PERMISSION = { clients:'clients.view', clientMessages:'clients.view', clientFeedback:'clients.view', clientNotices:'clients.view', firReports:'certificates.fieldReports', gasCylinders:'certificates.gasCylinders', targets:'reports.view', incentiveRules:'reports.view', settings:'settings.view' };
 
 
 function notConfigured() {
@@ -54,12 +56,15 @@ function fail(e, message) {
 // lists for entry forms); settings is CEO-only too.
 function guard(kind, session, write) {
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
-  const ceo = session.role === 'ceo';
-  if (!ceo && !isSharedCeoDataKind(kind)) {
-    return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  if (session.role === 'ceo') return null;
+  if (isSharedCeoDataKind(kind)) {
+    // Dropdown names for entry forms; editing details needs team.view
+    // (narrowed further in POST: name-only add without it).
+    return null;
   }
-  void write; // companies/inspectors writes are narrowed in POST below
-  return null;
+  const key = KIND_PERMISSION[kind];
+  if (key && hasPermission(session, key)) return null;
+  return NextResponse.json({ error: 'No permission for this section. Ask the CEO.' }, { status: 403 });
 }
 
 async function readSettings() {
@@ -121,10 +126,9 @@ export async function POST(req, ctx) {
     }
 
     const ceo = session.role === 'ceo';
-    // Employees (entry forms) may only add a name; the CEO sends full
-    // details and may edit by id.
+    const fullEdit = ceo || !isSharedCeoDataKind(kind) || hasPermission(session, 'team.view');
     const { ok, id: givenId, data, error } = validateCeoDataInput(kind, body, {
-      nameOnly: !ceo,
+      nameOnly: !fullEdit,
     });
     if (!ok) return NextResponse.json({ error }, { status: 400 });
 

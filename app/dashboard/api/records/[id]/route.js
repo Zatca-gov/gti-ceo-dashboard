@@ -12,6 +12,7 @@ import {
 } from '../../../../../lib/dashboard/record-schema';
 import { claimSticker, spoilSticker, StickerConflict } from '../../../../../lib/dashboard/sticker-server';
 import { stickerDocId, stickerKey } from '../../../../../lib/dashboard/sticker-stock';
+import { hasPermission } from '../../../../../lib/dashboard/permissions';
 
 
 function notConfigured() {
@@ -28,7 +29,7 @@ async function loadVisible(id, session) {
   // Main-dashboard cards are not visible/editable in the CEO portal,
   // even by direct link (same 404 as a missing record).
   if (!isCeoPortalRecord(rec)) return null;
-  return sessionOwnsRecord(rec, session) ? rec : null;
+  return (hasPermission(session, 'certificates.viewAll') || sessionOwnsRecord(rec, session)) ? rec : null;
 }
 
 export async function GET(req, ctx) {
@@ -61,9 +62,8 @@ export async function PATCH(req, ctx) {
   // An employee can never move a record to someone else, and the
   // certificate-review decision is the CEO's alone.
   if (session.role === 'employee') {
-    delete data.createdBy;
-    delete data.reviewStatus;
-    delete data.reviewNote;
+    if (!hasPermission(session, 'certificates.viewAll')) delete data.createdBy;
+    if (!hasPermission(session, 'certificates.review')) { delete data.reviewStatus; delete data.reviewNote; }
   }
   try {
     const current = await loadVisible(id, session);

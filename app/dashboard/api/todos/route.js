@@ -4,6 +4,7 @@
 import { NextResponse } from 'next/server';
 import { getDb, isAdminConfigError } from '../../../../lib/dashboard/server-db';
 import { getApiSession, sameOrigin } from '../../../../lib/dashboard/server-auth';
+import { hasPermission } from '../../../../lib/dashboard/permissions';
 import { sessionOwnsTodo, sortTodos } from '../../../../lib/dashboard/todo-schema';
 
 
@@ -17,6 +18,7 @@ function notConfigured() {
 export async function GET() {
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  if (!hasPermission(session, 'team.view')) return NextResponse.json({ error: 'No permission for Team. Ask the CEO.' }, { status: 403 });
   try {
     const snap = await getDb().collection('todos').get();
     const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -33,6 +35,7 @@ export async function POST(req) {
   if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  if (!hasPermission(session, 'team.view')) return NextResponse.json({ error: 'No permission for Team. Ask the CEO.' }, { status: 403 });
   let body = null;
   try {
     body = await req.json();

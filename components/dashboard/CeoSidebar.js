@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { loadRecords, loadStickerStock } from '../../lib/dashboard/store';
 import { loadBilling } from '../../lib/dashboard/billing';
 import { recordTypeOf, recordStatusOf, dataQuality, deriveClients } from '../../lib/dashboard/search';
+import { getSession } from '../../lib/dashboard/session';
+import { canAccessHref, hasPermission } from '../../lib/dashboard/permissions';
 
 // GTI CEO sidebar — style copied from Sameer's screenshot (dark, coloured
 // icon chips, counts, chevrons).
@@ -176,19 +178,21 @@ const BILLING_KINDS = ['orders', 'quotes', 'invoices', 'payments'];
 
 // Fetch every count source once; each fails independently to null
 // (no number shown) instead of breaking the sidebar.
-function fetchCounts() {
+function fetchCounts(session) {
+  const billingKinds = BILLING_KINDS.filter((k) => hasPermission(session, k + '.view'));
   const safe = (p) => p.then((v) => v).catch(() => null);
   return Promise.all([
     safe(loadRecords({ lite: true })),
-    ...BILLING_KINDS.map((kind) => safe(loadBilling(kind))),
-    safe(fetch('/dashboard/api/employees', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : null))),
-    safe(loadStickerStock()),
+    ...billingKinds.map((kind) => safe(loadBilling(kind))),
+    session && session.role === 'ceo'
+      ? safe(fetch('/dashboard/api/employees', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)))
+      : Promise.resolve(null),
+    hasPermission(session, 'certificates.stickers') ? safe(loadStickerStock()) : Promise.resolve(null),
   ]).then(([records, ...rest]) => {
     const billing = {};
-    BILLING_KINDS.forEach((kind, i) => { billing[kind] = rest[i]; });
-    const employeesJson = rest[BILLING_KINDS.length];
-    const stickers = rest[BILLING_KINDS.length + 1];
+    billingKinds.forEach((kind, i) => { billing[kind] = rest[i]; });
+    const employeesJson = rest[billingKinds.length];
+    const stickers = rest[billingKinds.length + 1];
     const counts = {};
 
     if (Array.isArray(records)) {
@@ -261,28 +265,41 @@ function fetchCounts() {
   });
 }
 
-export default function CeoSidebar({ pathname = '', signedIn = false }) {
+export default function CeoSidebar({ pathname = '', signedIn = false, initialSession = null }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [counts, setCounts] = useState({});
+  const [session, setSession] = useState(initialSession);
   const activeSection = SECTIONS.findIndex((s) => pathname === s.href || pathname.startsWith(s.href + '/'));
   const [open, setOpen] = useState(activeSection >= 0 ? activeSection : -1);
 
   useEffect(() => {
     let alive = true;
-    fetchCounts().then((c) => { if (alive) setCounts(c); }).catch(() => {});
+    getSession().then((s) => {
+      if (!alive) return;
+      setSession(s);
+      fetchCounts(s).then((c) => { if (alive) setCounts(c); }).catch(() => {});
+    }).catch(() => {});
     return () => { alive = false; };
   }, []);
 
   const q = query.trim().toLowerCase();
   const match = (label) => !q || label.toLowerCase().includes(q);
-  const favs = FAVOURITES.filter((f) => match(f.label));
+  // Permission filter: until the session loads, show nothing sectioned
+  // (never flash sections the employee was not granted).
+  const allowed = (href) => !!session && canAccessHref(session, href);
+  const favs = !session ? [] : FAVOURITES
+    .map((f) => (f.label === 'Dashboard' && !hasPermission(session, 'dashboard.full') ? { ...f, href: '/dashboard' } : f))
+    .filter((f) => match(f.label) && allowed(f.href));
   const sections = useMemo(
-    () => SECTIONS.map((s) => ({ ...s, shown: s.items.filter(([label]) => match(label) || match(s.label)) }))
-      .filter((s) => !q || match(s.label) || s.shown.length > 0),
-    [q]
+    () => (!session ? [] : SECTIONS
+      .map((s) => ({ ...s, items: s.items.filter(([, href]) => canAccessHref(session, href)) }))
+      .filter((s) => s.items.length > 0)
+      .map((s) => ({ ...s, shown: s.items.filter(([label]) => match(label) || match(s.label)) }))
+      .filter((s) => !q || match(s.label) || s.shown.length > 0)),
+    [q, session]
   );
   const firstMatch = favs[0]?.href || sections[0]?.shown[0]?.[1] || sections[0]?.href;
   const countOf = (key) => (key && typeof counts[key] === 'number' ? counts[key] : null);
@@ -317,8 +334,7 @@ export default function CeoSidebar({ pathname = '', signedIn = false }) {
             ))}
           </div>
         )}
-        {sections.map((s) => {
-          const i = SECTIONS.indexOf(SECTIONS.find((x) => x.label === s.label));
+        {sections.map((s, i) => {
           const expanded = q ? true : open === i;
           const active = pathname === s.href || pathname.startsWith(s.href + '/');
           const sectionCount = s.items.length; // sub-page count, like IES

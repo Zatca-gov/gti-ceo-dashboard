@@ -86,9 +86,14 @@ export default function CeoSettings() {
       .then((r) => (r.ok ? r.json().catch(() => null) : null))
       .then((j) => setSession(j))
       .catch(() => setSession(null));
-    fetch('/dashboard/api/employees', { credentials: 'same-origin' })
-      .then((r) => r.json().then((j) => ({ ok: r.ok, ...j })).catch(() => ({ ok: false })))
-      .then((j) => setTeamStatus(j))
+    fetch('/dashboard/api/session', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json().catch(() => null) : null))
+      .then((s) => {
+        if (!s || s.role !== 'ceo') { setTeamStatus({ ok: false, ceoOnly: true }); return null; }
+        return fetch('/dashboard/api/employees', { credentials: 'same-origin' })
+          .then((r) => r.json().then((j) => ({ ok: r.ok, ...j })).catch(() => ({ ok: false })))
+          .then((j) => setTeamStatus(j));
+      })
       .catch(() => setTeamStatus({ ok: false }));
     loadSettings({ throwOnError: true })
       .then((settings) => setForm(settings))

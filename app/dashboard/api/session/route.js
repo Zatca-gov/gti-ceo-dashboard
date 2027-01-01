@@ -10,5 +10,5 @@ export async function GET() {
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
   if (session.role === 'ceo') return NextResponse.json({ role: 'ceo' });
-  return NextResponse.json({ role: 'employee', email: session.email, name: session.name });
+  return NextResponse.json({ role: 'employee', email: session.email, name: session.name, empRole: session.empRole, phone: session.phone, permissions: session.permissions });
 }

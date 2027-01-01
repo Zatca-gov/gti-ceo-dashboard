@@ -9,6 +9,8 @@ import {
   searchPages, searchRecords, searchBilling, billingHref,
   deriveClients, searchClients, recordTypeOf, RECORD_TYPE_LABELS,
 } from '../../lib/dashboard/search';
+import { getSession } from '../../lib/dashboard/session';
+import { canAccessHref, hasPermission } from '../../lib/dashboard/permissions';
 
 // Teal top bar, style copied from Sameer's IES screenshot — GTI name and
 // real GTI pages only. Shown on every dashboard page (CEO + employee).
@@ -81,7 +83,7 @@ const rowStyle = (active) => ({
 });
 const subStyle = { fontSize: 12, color: '#93a3b3' };
 
-export default function CeoTopbar() {
+export default function CeoTopbar({ initialSession = null }) {
   const pathname = usePathname() || '';
   const router = useRouter();
   const [q, setQ] = useState('');
@@ -91,6 +93,8 @@ export default function CeoTopbar() {
   const [data, setData] = useState(null); // { records, billing: {kind: []} }
   const [loading, setLoading] = useState(false);
   const [theme, setTheme] = useState('dark');
+  const [session, setSession] = useState(initialSession);
+  useEffect(() => { getSession().then(setSession).catch(() => {}); }, []);
   const inputRef = useRef(null);
   const loadStarted = useRef(false);
 
@@ -132,12 +136,13 @@ export default function CeoTopbar() {
     loadStarted.current = true;
     setLoading(true);
     const safe = (p, fallback) => p.then((v) => v || fallback).catch(() => fallback);
+    const kinds = BILLING_GROUPS.filter(([kind]) => hasPermission(session, kind + '.view'));
     Promise.all([
       safe(loadRecords({ lite: true }), []),
-      ...BILLING_GROUPS.map(([kind]) => safe(loadBilling(kind), [])),
+      ...kinds.map(([kind]) => safe(loadBilling(kind), [])),
     ]).then(([records, ...lists]) => {
       const billing = {};
-      BILLING_GROUPS.forEach(([kind], i) => { billing[kind] = lists[i]; });
+      kinds.forEach(([kind], i) => { billing[kind] = lists[i]; });
       setData({ records, billing });
       setLoading(false);
     });
@@ -147,7 +152,7 @@ export default function CeoTopbar() {
     const query = debouncedQ.trim();
     if (!query) return [];
     const out = [];
-    const pages = searchPages(query, undefined, 4);
+    const pages = searchPages(query, undefined, 12).filter(({ page }) => session && canAccessHref(session, page.href)).slice(0, 4);
     if (pages.length) {
       out.push({
         label: 'Pages',
@@ -169,7 +174,7 @@ export default function CeoTopbar() {
           })),
         });
       }
-      const clients = searchClients(
+      const clients = !hasPermission(session, 'clients.view') ? [] : searchClients(
         deriveClients(data.records, BILLING_GROUPS.map(([k]) => data.billing[k])),
         query, 3,
       );
@@ -201,7 +206,7 @@ export default function CeoTopbar() {
       });
     }
     return out;
-  }, [debouncedQ, data]);
+  }, [debouncedQ, data, session]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
   const showDrop = open && q.trim().length > 0;
@@ -230,13 +235,13 @@ export default function CeoTopbar() {
   return (
     <header className="ceo-topbar">
       <div className="ceo-topbar-left">
-        <Link href="/dashboard/ceo" className="ceo-topbar-back" aria-label="Back to dashboard">
+        <Link href={hasPermission(session, 'dashboard.full') ? '/dashboard/ceo' : '/dashboard'} className="ceo-topbar-back" aria-label="Back to dashboard">
           <TIcon d="M15 5l-7 7 7 7" />
         </Link>
         <span className="ceo-topbar-title">GTI <span aria-hidden="true">·</span> {title}</span>
       </div>
       <div className="ceo-topbar-right">
-        <Link href="/dashboard/ceo/generate" className="ceo-topbar-new">+ New</Link>
+        {hasPermission(session, 'certificates.generate') && <Link href="/dashboard/ceo/generate" className="ceo-topbar-new">+ New</Link>}
         <CeoNotifications />
         <form
           className="ceo-topbar-search"
@@ -306,14 +311,16 @@ export default function CeoTopbar() {
             </div>
           )}
         </form>
+        {hasPermission(session, 'team.view') && (
         <Link href="/dashboard/todos" className="ceo-topbar-msg">
           <TIcon d="M4 5h16v11H9l-5 4z" /> Messages
-        </Link>
+        </Link>)}
+        {hasPermission(session, 'settings.view') && (
         <Link href="/dashboard/ceo/settings" className="ceo-topbar-icon" aria-label="Settings" title="Settings">
           <TIcon d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2 2M16.5 16.5l2 2M18.5 5.5l-2 2M7.5 16.5l-2 2" />
-        </Link>
+        </Link>)}
         <button type="button" className="ceo-theme-toggle" onClick={toggleTheme} aria-label="Toggle dark and light mode" title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? '☀' : '☾'}</button>
-        <span className="ceo-topbar-avatar" title="Mehtab (CEO)">M</span>
+        <span className="ceo-topbar-avatar" title={session && session.role === 'employee' ? session.name : 'Mehtab (CEO)'}>{session && session.role === 'employee' ? (session.name || 'E').slice(0, 1).toUpperCase() : 'M'}</span>
       </div>
     </header>
   );

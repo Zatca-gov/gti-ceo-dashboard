@@ -906,51 +906,27 @@ function EmployeesSection({ teamStatus }) {
           ({teamStatus.employees.filter((e) => e.active).length} active).
         </p>
       )}
-      {teamStatus && !teamStatus.ok && !teamStatus.rulesNeeded && (
+      {teamStatus && teamStatus.ceoOnly && <p className="ceo-note">Employee accounts and permissions are managed by the CEO only.</p>}
+      {teamStatus && !teamStatus.ok && !teamStatus.rulesNeeded && !teamStatus.ceoOnly && (
         <p className="ceo-note">Could not check the employee setup. Open Team &amp; accounts to try again.</p>
       )}
+      {!(teamStatus && teamStatus.ceoOnly) && (
       <div className="ceo-btn-row">
         <Link className="ceo-btn" href="/dashboard/ceo/team">Open Team &amp; accounts</Link>
-      </div>
+      </div>)}
     </Panel>
   );
 }
 
-const PERMISSION_ROWS = [
-  ['employeeQuotes', 'Employees can work on quotations', 'Off = quotations stay CEO-only.'],
-  ['employeeInvoices', 'Employees can work on invoices', 'Off = invoices stay CEO-only.'],
-  ['employeePayments', 'Employees can work on payments', 'Off = payments stay CEO-only.'],
-  ['employeeSettings', 'Employees can open Settings', 'Off = Settings stays CEO-only. Bank accounts are never shown to employees.'],
-];
-
-function PermissionsSection({ ext, saveSection }) {
-  const [values, setValues] = useState(() => ({ ...ext.permissions }));
-  const { busy, msg, error, run } = useSave(saveSection);
-  async function save() {
-    const saved = await run({ permissions: values }, 'Permissions saved.');
-    if (saved) setValues({ ...saved.permissions });
-  }
+function PermissionsSection() {
   return (
     <Panel
       id="permissions"
       title="Permissions"
-      note="What employee logins are allowed to do. Everything off is the safest setting and matches how the dashboard works today."
+      note="Permissions are per employee now (like IES): Manager sees the full portal except accounts and backup; Employee/Admin sees only what you grant. New employees start with own dashboard, generate and checklists only."
     >
-      {PERMISSION_ROWS.map(([key, label, note]) => (
-        <Toggle
-          key={key}
-          label={label}
-          note={note}
-          checked={values[key]}
-          disabled={busy}
-          onChange={(v) => setValues({ ...values, [key]: v })}
-        />
-      ))}
-      <Msg msg={msg} error={error} />
       <div className="ceo-btn-row">
-        <button type="button" className="ceo-btn" disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save permissions'}
-        </button>
+        <Link className="ceo-btn" href="/dashboard/ceo/team">Open Team &amp; accounts — Edit Permissions</Link>
       </div>
     </Panel>
   );

@@ -5,7 +5,7 @@ import {
   getEmployee,
   isAdminConfigError,
   listEmployees,
-  setEmployeeActive,
+  updateEmployeeAccess,
 } from '../../../../lib/dashboard/server-db';
 import { forgetEmployeeActive, getApiSession, sameOrigin } from '../../../../lib/dashboard/server-auth';
 
@@ -59,6 +59,9 @@ export async function POST(req) {
   const name = String((body && body.name) || '').trim();
   const email = String((body && body.email) || '').trim().toLowerCase();
   const password = String((body && body.password) || '');
+  const empRole = body && body.empRole === 'manager' ? 'manager' : 'employee';
+  const phone = String((body && body.phone) || '').trim().slice(0, 40);
+  const permissions = body && body.permissions && typeof body.permissions === 'object' ? body.permissions : undefined;
   if (name.length < 2 || name.length > 80) {
     return NextResponse.json({ error: 'Enter the employee’s full name.' }, { status: 400 });
   }
@@ -77,7 +80,7 @@ export async function POST(req) {
       );
     }
     const { salt, hash } = hashPassword(password);
-    const employee = await createEmployee({ name, email, salt, hash });
+    const employee = await createEmployee({ name, email, salt, hash, empRole, phone, permissions });
     forgetEmployeeActive(email);
     return NextResponse.json({ employee }, { status: 201 });
   } catch (e) {
@@ -98,12 +101,17 @@ export async function PATCH(req) {
     return NextResponse.json({ error: 'Send email and active.' }, { status: 400 });
   }
   const email = String((body && body.email) || '').trim().toLowerCase();
-  const active = (body && body.active) === true;
+  const patch = {};
+  if (body && 'active' in body) patch.active = body.active === true;
+  if (body && 'empRole' in body) patch.empRole = body.empRole === 'manager' ? 'manager' : 'employee';
+  if (body && 'phone' in body) patch.phone = String(body.phone || '').trim().slice(0, 40);
+  if (body && body.permissions && typeof body.permissions === 'object') patch.permissions = body.permissions;
   if (!EMAIL_RE.test(email)) {
     return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 });
   }
   try {
-    const employee = await setEmployeeActive(email, active);
+    const employee = await updateEmployeeAccess(email, patch);
+    if (!employee) return NextResponse.json({ error: 'Employee not found.' }, { status: 404 });
     forgetEmployeeActive(email);
     return NextResponse.json({ employee });
   } catch (e) {

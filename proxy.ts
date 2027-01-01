@@ -137,15 +137,9 @@ export async function proxy(req: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
-  // The CEO dashboard is CEO-only: an employee who opens its URL goes to
-  // the employee dashboard instead. There is no link to it anywhere in
-  // the employee dashboard.
-  if (pathname.startsWith("/dashboard/ceo") && !isCeo) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/dashboard";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
+  // Employee access to /dashboard/ceo/* pages is per-permission: the
+  // dashboard layout (server, with the employee's stored permissions)
+  // redirects ungranted pages, and every API route returns 403.
   // The CEO page is the default dashboard: a CEO opening /dashboard
   // lands on /dashboard/ceo (server-side, before any page loads, so
   // it stays fast). The old portal-home tiles stay reachable for the

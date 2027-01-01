@@ -6,6 +6,8 @@ import { loadBilling } from '../../lib/dashboard/billing';
 import { loadCeoData } from '../../lib/dashboard/ceo-data';
 import { CERTIFICATE_TYPES } from '../../lib/dashboard/certificate-types';
 import { loadTodos } from '../../lib/dashboard/todos';
+import { getSession } from '../../lib/dashboard/session';
+import { hasPermission } from '../../lib/dashboard/permissions';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -33,23 +35,30 @@ export default function Dashboard() {
   const [loadError, setLoadError] = useState(false);
   const [period, setPeriod] = useState('month');
   const [business, setBusiness] = useState(null);
+  const [session, setSession] = useState(null);
+  const [denied, setDenied] = useState(false);
 
   useEffect(() => {
+    try { setDenied(new URLSearchParams(window.location.search).get('denied') === '1'); } catch {}
+    getSession().then(setSession).catch(() => {});
     loadRecords({ lite: true })
       .then((recs) => setRecords(recs || []))
       .catch(() => { setRecords([]); setLoadError(true); });
     loadTodos().then((tds) => setTodos(tds || [])).catch(() => []);
     // Business counts for the tiles (CEO portal data only). Any source
     // the signed-in role cannot read shows as —, never a fake zero.
-    Promise.all([
-      loadBilling('quotes').then((x) => x.length).catch(() => null),
-      loadBilling('invoices').then((x) => x.length).catch(() => null),
-      loadBilling('payments').then((x) => x.length).catch(() => null),
-      loadBilling('orders').then((x) => x.length).catch(() => null),
-      loadCeoData('clients').then((x) => x.length).catch(() => null),
-      loadNextSticker().then((x) => (x ? x.available : null)).catch(() => null),
-    ]).then(([quotes, invoices, payments, orders, clients, stickers]) =>
-      setBusiness({ quotes, invoices, payments, orders, clients, stickers }));
+    getSession().then((s) => {
+      const maybe = (key, fn) => (hasPermission(s, key) ? fn().catch(() => null) : Promise.resolve(null));
+      return Promise.all([
+        maybe('quotes.view', () => loadBilling('quotes').then((x) => x.length)),
+        maybe('invoices.view', () => loadBilling('invoices').then((x) => x.length)),
+        maybe('payments.view', () => loadBilling('payments').then((x) => x.length)),
+        maybe('orders.view', () => loadBilling('orders').then((x) => x.length)),
+        maybe('clients.view', () => loadCeoData('clients').then((x) => x.length)),
+        maybe('certificates.stickers', () => loadNextSticker().then((x) => (x ? x.available : null))),
+      ]);
+    }).then(([quotes, invoices, payments, orders, clients, stickers]) =>
+      setBusiness({ quotes, invoices, payments, orders, clients, stickers })).catch(() => {});
   }, []);
 
   if (records === null) {
@@ -128,6 +137,7 @@ export default function Dashboard() {
         </div>
         <div className="crumb">Home &gt; Dashboard</div>
       </div>
+      {denied && <p className="login-error" style={{ marginBottom: 16 }}>That page is not allowed for your account. Ask the CEO to give permission.</p>}
       <div className="tiles-row">
         <Link className="tile tile-cyan" href="/dashboard/ceo/certificates">
           <span className="tile-body"><b>{total}</b><span className="tile-label">Certificates generated in CEO portal</span><span className="tile-icon">{ICON_CARD}</span></span>
@@ -147,40 +157,54 @@ export default function Dashboard() {
         </Link>
       </div>
       <div className="tiles-cities">
-        <Link className="tile tile-blue" href="/dashboard/ceo/quotes">
+        {hasPermission(session, 'quotes.view') && (
+<Link className="tile tile-blue" href="/dashboard/ceo/quotes">
           <span className="tile-body"><b>{biz(business && business.quotes)}</b><span className="tile-label">Quotes</span><span className="tile-icon">{ICON_ID}</span></span>
           <span className="tile-more">Open Quotes ›</span>
         </Link>
-        <Link className="tile tile-red" href="/dashboard/ceo/invoices">
+)}
+        {hasPermission(session, 'invoices.view') && (
+<Link className="tile tile-red" href="/dashboard/ceo/invoices">
           <span className="tile-body"><b>{biz(business && business.invoices)}</b><span className="tile-label">Invoices</span><span className="tile-icon">{ICON_ID}</span></span>
           <span className="tile-more">Open Invoices ›</span>
         </Link>
-        <Link className="tile tile-pink" href="/dashboard/ceo/payments">
+)}
+        {hasPermission(session, 'payments.view') && (
+<Link className="tile tile-pink" href="/dashboard/ceo/payments">
           <span className="tile-body"><b>{biz(business && business.payments)}</b><span className="tile-label">Payments</span><span className="tile-icon">{ICON_ID}</span></span>
           <span className="tile-more">Open Payments ›</span>
         </Link>
-        <Link className="tile tile-cyan" href="/dashboard/ceo/orders">
+)}
+        {hasPermission(session, 'orders.view') && (
+<Link className="tile tile-cyan" href="/dashboard/ceo/orders">
           <span className="tile-body"><b>{biz(business && business.orders)}</b><span className="tile-label">Orders &amp; Jobs</span><span className="tile-icon">{ICON_ID}</span></span>
           <span className="tile-more">Open Orders ›</span>
         </Link>
-        <Link className="tile tile-orangered" href="/dashboard/ceo/clients">
+)}
+        {hasPermission(session, 'clients.view') && (
+<Link className="tile tile-orangered" href="/dashboard/ceo/clients">
           <span className="tile-body"><b>{biz(business && business.clients)}</b><span className="tile-label">Clients</span><span className="tile-icon">{ICON_ID}</span></span>
           <span className="tile-more">Open Clients ›</span>
         </Link>
-        <Link className="tile tile-grey" href="/dashboard/ceo/stickers">
+)}
+        {hasPermission(session, 'certificates.stickers') && (
+<Link className="tile tile-grey" href="/dashboard/ceo/stickers">
           <span className="tile-body"><b>{biz(business && business.stickers)}</b><span className="tile-label">Stickers available</span><span className="tile-icon">{ICON_ID}</span></span>
           <span className="tile-more">Sticker stock ›</span>
         </Link>
-        <Link className="tile tile-green" href="/dashboard/checklists">
+)}
+        {hasPermission(session, 'certificates.checklists') && (
+<Link className="tile tile-green" href="/dashboard/checklists">
           <span className="tile-body"><b>{CERTIFICATE_TYPES.length}</b><span className="tile-label">Checklists</span><span className="tile-icon">{ICON_ID}</span></span>
           <span className="tile-more">Open Checklists ›</span>
         </Link>
+)}
       </div>
       <div className="btn-row dash-actions">
-        <Link className="btn" href="/dashboard/new">+ New Entry</Link>
+        {hasPermission(session, 'certificates.generate') && <Link className="btn" href="/dashboard/new">+ New Entry</Link>}
         <Link className="btn ghost" href="/dashboard/cards">View Cards</Link>
         <Link className="btn ghost" href="/dashboard/certificates">View Certificates</Link>
-        <Link className="btn ghost todo-btn" href="/dashboard/todos"><span className="nav-todo-check">✓</span> Todo List {openTodos > 0 && <span className="todo-badge">{openTodos} open</span>}</Link>
+        {hasPermission(session, 'team.view') && (<Link className="btn ghost todo-btn" href="/dashboard/todos"><span className="nav-todo-check">✓</span> Todo List {openTodos > 0 && <span className="todo-badge">{openTodos} open</span>}</Link>)}
       </div>
       {loadError && <p className="login-error" style={{ marginBottom: 16 }}>Could not reach the saved data — showing an empty dashboard. Check your connection and refresh.</p>}
 
@@ -257,6 +281,7 @@ export default function Dashboard() {
           ))}
           <p className="panel-note"><Link href="/dashboard/expired">See all expired inspections →</Link></p>
         </div>
+        {hasPermission(session, 'team.view') && (
         <div className="panel">
           <h2>Todo List</h2>
           <p className="panel-note">
@@ -272,6 +297,7 @@ export default function Dashboard() {
           ))}
           <p className="panel-note"><Link href="/dashboard/todos">Open Todo List →</Link></p>
         </div>
+        )}
       </div>
 
       <div className="panel dash-recent">
