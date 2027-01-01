@@ -4,116 +4,111 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   CERTIFICATE_TYPES, IES_CHECKLIST_GROUPS, OPERATOR_CATEGORIES,
-  checklistFor, typeById, formDataFor, displayNameFor,
+  typeById, displayNameFor,
   checklistCategoryFor, checklistOrderedTypes,
 } from '../../../lib/dashboard/certificate-types';
+import { sheetModelFor } from '../../../lib/dashboard/checklist-sheet';
 
-// Blank site checklists with GTI's own design (changed from the IES
-// look at Sameer's ask, 2027-01-01):
-// search, category sections with counts, type cards with view / share /
-// download-print, and "Download all" printing every checklist (one per
-// page) so it can be saved as one PDF. Points come from the same
-// checklistFor() resolution the certificate uses, so each type shows
-// its own points. Operator/welder types have no equipment template, so
-// they get a candidate-assessment checklist.
-const OPERATOR_CHECKLIST = [
-  'Candidate identity document checked (Iqama / passport)',
-  'Candidate medical / fitness declaration received',
-  'Theory assessment completed',
-  'Theory assessment result recorded',
-  'Practical assessment completed on the equipment / task',
-  'Pre-start inspection demonstrated by candidate',
-  'Safe operation, controls and warning devices demonstrated',
-  'Load / task handling and shutdown demonstrated safely',
-  'Emergency procedure knowledge checked',
-  'Assessor comments recorded',
-];
-
-function pointsFor(type) {
-  return type.kind === 'operator' ? OPERATOR_CHECKLIST : checklistFor(type);
+// Blank site checklists: search, category sections with counts, type
+// cards with view / share / download-print, and "Download all"
+// printing every checklist so it can be saved as one PDF. The sheet
+// layout is similar to the IES checklist PDF (white A4, particulars,
+// results/examination sections, defects, conclusion) with GTI's own
+// logo/name — see lib/dashboard/checklist-sheet.js.
+function LineFields({ fields }) {
+  return (
+    <div className="chk-lines">
+      {fields.map((label) => (
+        <div key={label} className="chk-line"><span>{label}</span><i /></div>
+      ))}
+    </div>
+  );
 }
 
+function SheetSection({ section }) {
+  return (
+    <div className="chk-sec">
+      <h3 className="chk-sec-title">{section.title}</h3>
+      {section.kind === 'lines' && <LineFields fields={section.fields} />}
+      {section.kind === 'points' && (
+        <table className="chk-table">
+          <thead>
+            <tr><th className="chk-no">No.</th><th>Inspection Point</th><th className="chk-tick">S</th><th className="chk-tick">U</th><th className="chk-tick">N/A</th><th className="chk-remarks">Remarks</th></tr>
+          </thead>
+          <tbody>
+            {section.points.map((point, i) => (
+              <tr key={i}>
+                <td className="chk-no">{i + 1}</td>
+                <td>{point}</td>
+                <td className="chk-tick" /><td className="chk-tick" /><td className="chk-tick" />
+                <td className="chk-remarks" />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {section.kind === 'table' && (
+        <table className="chk-table">
+          <thead>
+            <tr>{section.columns.map((c) => <th key={c}>{c}</th>)}</tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: section.rows }, (_, r) => (
+              <tr key={r}>{section.columns.map((c) => <td key={c} />)}</tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+// White A4 sheet, layout similar to the IES checklist PDF: GTI
+// shield/name left, CHECKLIST FOR <TYPE> right, standard under the
+// title, PARTICULARS label + line fields, results / examination
+// sections, DEFECTS FOUND / REMARKS, CONCLUSION, signature + date.
 function ChecklistSheet({ type }) {
-  const points = pointsFor(type);
-  const operator = type.kind === 'operator';
-  const fdata = (!operator && formDataFor(type)) || {};
-  const particularLabels = (fdata.particulars || [])
-    .filter((f) => !/^(client|location \/ site|date of inspection|next inspection)$/i.test(f.trim()))
-    .slice(0, 6);
-  const fields = [
-    ['Client / Company', 'Site / Location'],
-    ['Date', 'Inspector / Assessor'],
-    [operator ? 'Candidate name' : 'Equipment / Serial No.', operator ? 'Iqama / Passport No.' : 'ID / Plate / Sticker No.'],
-    ...particularLabels.reduce((rows, label, i) => {
-      if (i % 2 === 0) rows.push([label]); else rows[rows.length - 1].push(label);
-      return rows;
-    }, []),
-  ];
+  const m = sheetModelFor(type);
   return (
     <section className="chk-sheet">
       <div className="chk-head">
-        <span className="chk-logo"><img src="/card-logos/gti-shield.png" alt="GTI shield" /></span>
         <div className="chk-brand">
-          <b>GULF TECHNICAL INSPECTION</b>
-          <span>Inspection · Testing · Certification</span>
+          <img src="/card-logos/gti-shield.png" alt="GTI shield" />
+          <div>
+            <b>GULF TECHNICAL<br />INSPECTION</b>
+            <span>Inspection · Testing · Certification</span>
+          </div>
         </div>
         <div className="chk-head-right">
-          <strong>Site Inspection Checklist</strong>
-          <em>{checklistCategoryFor(type)}{type.gtiOnly ? ' · GTI' : ''}</em>
+          <h2 className="chk-title">{m.title}</h2>
+          {m.standard ? <p className="chk-standard">{m.standard}</p> : null}
         </div>
       </div>
-      <div className="chk-titlebar">
-        <h2 className="chk-title">{displayNameFor(type)}</h2>
-        <span className="chk-count">{points.length} points</span>
+      <div className="chk-sec">
+        <h3 className="chk-sec-title">PARTICULARS</h3>
+        <LineFields fields={m.particulars} />
       </div>
-      <p className="chk-sub">Print one before going to site · Tick S / U / N/A for every point{fdata.standard ? ' · Reference: ' + fdata.standard : ''}</p>
-      <div className="chk-fields">
-        {fields.flat().map((label) => (
-          <label key={label} className="chk-field"><span>{label}</span><i /></label>
-        ))}
+      {m.specs.length > 0 && (
+        <div className="chk-sec">
+          <h3 className="chk-sec-title">SPECIFICATIONS</h3>
+          <LineFields fields={m.specs} />
+        </div>
+      )}
+      {m.sections.map((section) => <SheetSection key={section.title} section={section} />)}
+      <div className="chk-sec">
+        <h3 className="chk-sec-title">DEFECTS FOUND / REMARKS</h3>
+        <div className="chk-box" />
       </div>
-      <table className="chk-table chk-points">
-        <thead>
-          <tr>
-            <th className="chk-no">#</th>
-            <th>Inspection point</th>
-            <th className="chk-tick">S</th>
-            <th className="chk-tick">U</th>
-            <th className="chk-tick">N/A</th>
-            <th className="chk-remarks">Remarks</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((point, i) => (
-            <tr key={point}>
-              <td className="chk-no"><span>{i + 1}</span></td>
-              <td>{point}</td>
-              <td className="chk-tick"><i /></td>
-              <td className="chk-tick"><i /></td>
-              <td className="chk-tick"><i /></td>
-              <td className="chk-remarks" />
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="chk-legend">
-        <span className="chk-key s">S</span> Satisfactory
-        <span className="chk-key u">U</span> Unsatisfactory
-        <span className="chk-key na">N/A</span> Not applicable
-      </p>
-      <div className="chk-result">
-        <span className="chk-result-lbl">Overall result</span>
-        <span className="chk-pill">☐ Fit / Pass</span>
-        <span className="chk-pill">☐ Unfit / Fail</span>
-        <span className="chk-pill">☐ Re-inspection required</span>
+      <div className="chk-sec">
+        <h3 className="chk-sec-title">CONCLUSION</h3>
+        <div className="chk-conclusion">{m.conclusion}</div>
       </div>
-      <label className="chk-field chk-defects"><span>Defects / comments</span><i /></label>
       <div className="chk-signs">
-        <div><div className="chk-sign-rule" /><span>Inspector / Assessor signature</span></div>
-        <div><div className="chk-sign-rule" /><span>Client representative signature</span></div>
-        <div><div className="chk-sign-rule" /><span>Date</span></div>
+        <div><span>Inspector Name</span><i /></div>
+        <div><span>Inspector Signature</span><i /></div>
+        <div><span>Date</span><i /></div>
       </div>
-      <p className="chk-foot">Gulf Technical Inspection · +966 50 962 4697 · info@gulftechnicalinspection.com · Dammam | Riyadh | Jeddah | Jubail, Kingdom of Saudi Arabia</p>
+      <p className="chk-foot">Gulf Technical Inspection · +966 50 962 4697 · info@gulftechnicalinspection.com · Kingdom of Saudi Arabia</p>
     </section>
   );
 }
@@ -202,7 +197,7 @@ function ChecklistsInner() {
         <div className="chk-toolbar no-print">
           <div>
             <h1>{displayNameFor(viewType)} checklist</h1>
-            <p className="lead">{checklistCategoryFor(viewType)}{viewType.gtiOnly ? ' · GTI' : ''} · {pointsFor(viewType).length} points · blank site checklist</p>
+            <p className="lead">{checklistCategoryFor(viewType)}{viewType.gtiOnly ? ' · GTI' : ''} · {sheetModelFor(viewType).pointsShown || sheetModelFor(viewType).sections.length} {sheetModelFor(viewType).pointsShown ? 'points' : 'result sections'} · blank site checklist</p>
           </div>
           <div className="chk-actions">
             <button type="button" className="btn" onClick={() => window.print()}>Download / Print</button>

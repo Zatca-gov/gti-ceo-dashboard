@@ -1392,70 +1392,50 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
 .chk-card-actions{display:flex;gap:6px;flex-shrink:0}
 .chk-card-actions a,.chk-card-actions button{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid #22364d;background:#0b1622;color:#c9d8cf;cursor:pointer;text-decoration:none}
 .chk-card-actions a:hover,.chk-card-actions button:hover{color:#2dd4bf;border-color:#14b8a6}
-/* Printable sheet: GTI black-band identity, distinct from IES */
-.chk-sheet{background:#fff;color:#101828;border:1px solid #0b1622;border-radius:14px;overflow:hidden;max-width:860px;margin:0 auto 24px;font-family:Arial,Helvetica,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:0 10px 34px rgba(0,0,0,.35)}
-.chk-head{display:flex;align-items:center;gap:16px;background:linear-gradient(100deg,#05090f 55%,#0b2a3a);color:#fff;padding:18px 24px;border-bottom:4px solid #14b8a6}
-.chk-logo{background:#fff;border-radius:12px;padding:6px 8px;display:grid;place-items:center;flex-shrink:0}
-.chk-logo img{height:56px;width:auto;display:block}
-.chk-brand b{display:block;font-size:20px;letter-spacing:.05em;color:#fff}
-.chk-brand span{display:block;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#2dd4bf;margin-top:4px}
-.chk-head-right{margin-left:auto;text-align:right}
-.chk-head-right strong{display:block;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#fff}
-.chk-head-right em{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#06231f;background:#2dd4bf;border-radius:999px;padding:3px 10px;margin-top:7px}
-.chk-titlebar{display:flex;align-items:center;gap:14px;padding:18px 26px 0}
-.chk-title{font-size:25px;color:#0b1622;margin:0;line-height:1.15}
-.chk-count{margin-left:auto;flex-shrink:0;font-size:12px;font-weight:800;color:#0a7a66;border:1.5px solid #14b8a6;border-radius:999px;padding:4px 12px;text-transform:uppercase;letter-spacing:.06em}
-.chk-sub{font-size:12.5px;color:#475467;margin:6px 26px 16px;padding-bottom:12px;border-bottom:2px solid #e3edf2}
-.chk-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;padding:0 26px;margin-bottom:18px}
-.chk-field{display:block}
-.chk-field span{display:block;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#0a7a66;margin-bottom:5px}
-.chk-field i{display:block;height:30px;background:#f4f8fa;border:1px solid #d7e4ea;border-bottom:2px solid #0b1622;border-radius:7px}
-.chk-table{width:calc(100% - 52px);margin:0 26px;border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid #0b1622;border-radius:10px}
-.chk-table td,.chk-table th{padding:7px 10px;font-size:13px;text-align:left;color:#101828;vertical-align:middle}
-.chk-points th{background:#0b1622;color:#fff;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase}
-.chk-points tbody tr:nth-child(even){background:#eef5f7}
-.chk-points tbody td{border-top:1px solid #d7e4ea;height:30px}
-.chk-points .chk-no{width:40px;text-align:center}
-.chk-points .chk-no span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0b2a3a;color:#2dd4bf;font-size:11.5px;font-weight:800}
-.chk-points .chk-tick{width:46px;text-align:center}
-.chk-points .chk-tick i{display:inline-block;width:17px;height:17px;border:1.8px solid #344054;border-radius:4px;background:#fff;vertical-align:middle}
-.chk-points .chk-remarks{width:24%}
-.chk-legend{display:flex;align-items:center;gap:7px;font-size:12px;color:#475467;margin:11px 26px 16px}
-.chk-key{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;border-radius:6px;color:#fff;font-size:11px;font-weight:800;margin-left:10px}
-.chk-key:first-child{margin-left:0}
-.chk-key.s{background:#0a7a66}.chk-key.u{background:#b42318}.chk-key.na{background:#667085}
-.chk-result{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 26px 14px;background:#f4f8fa;border:1px solid #d7e4ea;border-radius:10px;padding:12px 14px}
-.chk-result-lbl{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#0a7a66;margin-right:4px}
-.chk-pill{font-size:13px;font-weight:700;color:#0b1622;background:#fff;border:1.5px solid #0b1622;border-radius:999px;padding:6px 14px}
-.chk-defects{margin:0 26px 8px}
-.chk-defects i{height:56px;background:repeating-linear-gradient(#f4f8fa,#f4f8fa 27px,#d7e4ea 28px)}
-.chk-signs{display:flex;gap:30px;margin:38px 26px 20px}
-.chk-signs>div{flex:1}
-.chk-sign-rule{border-top:2px solid #0b1622;margin-bottom:7px}
-.chk-signs span{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#0a7a66}
-.chk-foot{background:#05090f;color:#d7e4ea;text-align:center;font-size:11px;margin:0;padding:11px 16px}
+/* Printable checklist sheet: white A4, layout similar to the IES
+   checklist PDF (GTI shield/name left, CHECKLIST FOR <TYPE> right,
+   particulars label+line, results tables, defects, conclusion).
+   All colours explicit so the dark dashboard theme cannot wash the
+   title out (pale-title bug). Screen and print use the same sheet. */
+.chk-sheet{background:#fff;color:#111;border:1px solid #cfd8dc;max-width:820px;margin:0 auto 24px;padding:34px 42px 26px;font-family:Arial,Helvetica,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:0 10px 34px rgba(0,0,0,.35)}
+.chk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;border-bottom:2px solid #0e8a6d;padding-bottom:12px;margin-bottom:16px}
+.chk-brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chk-brand img{height:52px;width:auto;display:block}
+.chk-brand b{display:block;font-size:15px;line-height:1.15;letter-spacing:.04em;color:#0b2a3a}
+.chk-brand span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0e8a6d;margin-top:3px}
+.chk-head-right{text-align:right;min-width:0}
+.chk-sheet .chk-title{font-size:17px;font-weight:800;letter-spacing:.02em;color:#111;margin:4px 0 0;line-height:1.25;text-transform:uppercase}
+.chk-standard{font-size:11.5px;color:#333;margin:3px 0 0}
+.chk-sec{margin-bottom:16px}
+.chk-sheet .chk-sec-title{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:#0a6e57;margin:0 0 9px;text-transform:uppercase}
+.chk-lines{display:grid;grid-template-columns:1fr 1fr;gap:9px 34px}
+.chk-line{display:flex;align-items:flex-end;gap:8px;font-size:12.5px;color:#111}
+.chk-line span{font-weight:700;white-space:nowrap}
+.chk-line i{flex:1;border-bottom:1px solid #8a9ba3;height:16px;min-width:40px}
+.chk-table{width:100%;border-collapse:collapse}
+.chk-table th,.chk-table td{border:1px solid #b9c6cc;padding:5px 8px;font-size:12px;text-align:left;color:#111;vertical-align:middle}
+.chk-table thead th{background:#eef4f2;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#0b2a3a}
+.chk-table tbody td{height:24px}
+.chk-table .chk-no{width:36px;text-align:center}
+.chk-table .chk-tick{width:42px;text-align:center}
+.chk-table .chk-remarks{width:22%}
+.chk-box{border:1px solid #b9c6cc;height:64px}
+.chk-conclusion{border:1px solid #b9c6cc;padding:10px 12px;font-size:12.5px;line-height:1.55;color:#111;min-height:44px}
+.chk-signs{display:flex;gap:34px;margin-top:30px}
+.chk-signs>div{flex:1;display:flex;align-items:flex-end;gap:8px;font-size:12px;color:#111}
+.chk-signs span{font-weight:700;white-space:nowrap}
+.chk-signs i{flex:1;border-bottom:1px solid #8a9ba3;height:18px}
+.chk-foot{text-align:center;font-size:10.5px;color:#555;margin:20px 0 0;border-top:1px solid #d7e4ea;padding-top:9px}
+@media (max-width:700px){.chk-sheet{padding:22px 18px}.chk-lines{grid-template-columns:1fr}.chk-head{flex-direction:column}.chk-head-right{text-align:left}.chk-signs{flex-direction:column;gap:18px}}
 @media print{
+  @page{size:A4;margin:12mm}
   .chk-wrap{padding:0}
-  .chk-sheet{border:0;border-radius:0;box-shadow:none;max-width:none;margin:0;page-break-after:always;break-after:page}
+  .chk-sheet{border:0;box-shadow:none;max-width:none;margin:0;padding:0;page-break-after:always;break-after:page}
   .chk-sheet:last-child{page-break-after:auto;break-after:auto}
-  .chk-head{padding:11px 18px}
-  .chk-logo img{height:42px}
-  .chk-brand b{font-size:17px}
-  .chk-titlebar{padding:11px 18px 0}
-  .chk-title{font-size:20px}
-  .chk-sub{margin:4px 18px 10px;padding-bottom:8px}
-  .chk-fields{padding:0 18px;gap:8px 18px;margin-bottom:12px}
-  .chk-field i{height:22px}
-  .chk-table{width:calc(100% - 36px);margin:0 18px}
-  .chk-points td{height:21px;padding:3px 8px;font-size:11.5px}
-  .chk-points th{padding:4px 8px;font-size:11px}
-  .chk-points .chk-tick i{width:14px;height:14px}
-  .chk-legend{margin:8px 18px 10px}
-  .chk-result{margin:0 18px 10px;padding:8px 12px}
-  .chk-defects{margin:0 18px 4px}
-  .chk-defects i{height:40px}
-  .chk-signs{margin:26px 18px 14px}
-  .chk-foot{padding:8px 12px}
+  .chk-table thead{display:table-header-group}
+  .chk-table tr{page-break-inside:avoid;break-inside:avoid}
+  .chk-sec{page-break-inside:auto}
+  .chk-box{height:52px}
 }
 
 /* Sticker stock (GTI dark shell) */
