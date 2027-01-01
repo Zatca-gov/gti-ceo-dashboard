@@ -13,7 +13,7 @@ for (const type of CERTIFICATE_TYPES) {
   assert.ok(m.title.startsWith('CHECKLIST FOR '), type.id + ' title');
   assert.ok(m.particulars.length >= 4, type.id + ' particulars');
   assert.ok(m.sections.length >= 1, type.id + ' sections');
-  assert.ok(m.conclusion && m.conclusion.length > 10, type.id + ' conclusion');
+  assert.equal(m.conclusion, '', type.id + ' blank conclusion box like IES sheet');
   for (const s of m.sections) {
     assert.ok(s.title, type.id + ' section title');
     if (s.kind === 'table') assert.ok(s.columns.length >= 3 && s.rows >= 3, type.id + ' table ' + s.title);
@@ -45,12 +45,18 @@ assert.equal(bolt.title, 'CHECKLIST FOR BOLT TIGHTENING INSPECTION');
 assert.equal(bolt.standard, 'ASTM F3125/F3125M-19');
 assert.equal(bolt.particulars.length, 17);
 assert.deepEqual(bolt.sections[0].columns,
-  ['Bracket / Joint Ref.', 'Bolt Reference', 'Required Torque (Nm)', 'Measured Torque (Nm)', 'Final Result', 'Comments']);
+  ['BRACKET / JOINT REF.', 'BOLT REFERENCE', 'REQUIRED TORQUE (NM)', 'MEASURED TORQUE (NM)', 'FINAL RESULT', 'COMMENTS']);
+assert.equal(bolt.sections[0].rows, 10, 'bolt 10 rows');
 const crane = byId('mobile-crane');
 assert.equal(crane.pointsShown, 23, 'mobile crane 23 points');
 assert.ok(crane.sections.some((s) => /LOAD TEST/.test(s.title) && s.kind === 'table'), 'crane load test table');
 const gauge = byId('pressure-gauge');
-assert.ok(gauge.sections.some((s) => s.title === 'CALIBRATION RESULTS'), 'gauge calibration results');
+const gaugeCal = gauge.sections.find((s) => s.title === 'CALIBRATION RESULTS');
+assert.ok(gaugeCal, 'gauge calibration results');
+assert.deepEqual(gaugeCal.columns,
+  ['NO.', 'REFERENCE VALUE', 'INSTRUMENT READING', 'TOLERANCE', 'ERROR', 'RESULT']);
+assert.equal(gaugeCal.rows, 5, 'gauge 5 rows');
+assert.deepEqual(gaugeCal.rowData.map((r) => r[1]), ['0% FS', '25% FS', '50% FS', '75% FS', '100% FS']);
 assert.deepEqual(gauge.specs, ['Range', 'Unit', 'Dial Size', 'Accuracy Class']);
 const rig = byId('drilling-rig');
 assert.equal(rig.pointsShown, 117, 'drilling rig 117 points, none dropped');

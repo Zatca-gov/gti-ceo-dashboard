@@ -1426,12 +1426,31 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
 .chk-signs span{font-weight:700;white-space:nowrap}
 .chk-signs i{flex:1;border-bottom:1px solid #8a9ba3;height:18px}
 .chk-foot{text-align:center;font-size:10.5px;color:#555;margin:20px 0 0;border-top:1px solid #d7e4ea;padding-top:9px}
+/* Title must stay dark on the white sheet in BOTH themes: the
+   dark-theme h2 rule (html[data-theme="dark"] .dash-scope h2) and
+   .ceo-main h2 outrank .chk-sheet .chk-title and painted it
+   white-on-white. These selectors outrank both, print included. */
+html[data-theme="dark"] .dash-scope .chk-sheet h2.chk-title,
+html[data-theme="light"] .dash-scope .chk-sheet h2.chk-title,
+.dash-scope .ceo-main .chk-sheet h2.chk-title,
+.dash-scope .shell .chk-sheet h2.chk-title{color:#111 !important}
+html[data-theme="dark"] .dash-scope .chk-sheet h3.chk-sec-title,
+html[data-theme="light"] .dash-scope .chk-sheet h3.chk-sec-title{color:#0a6e57 !important}
+.dash-scope .chk-sheet{color:#111}
+.chk-conclusion{min-height:64px;background:repeating-linear-gradient(#fff,#fff 21px,#d7e4ea 22px)}
+.chk-signs{display:grid;grid-template-columns:1fr 1fr;gap:18px 44px}
+.chk-sign-block{display:grid;gap:20px}
+.chk-sign-block>div{display:flex;align-items:flex-end;gap:8px;font-size:12px;color:#111}
+.chk-sign-block span{font-weight:700;white-space:nowrap}
+.chk-sign-block i{flex:1;border-bottom:1px solid #8a9ba3;height:18px;min-width:40px}
+@media (max-width:700px){.chk-signs{grid-template-columns:1fr}}
 @media (max-width:700px){.chk-sheet{padding:22px 18px}.chk-lines{grid-template-columns:1fr}.chk-head{flex-direction:column}.chk-head-right{text-align:left}.chk-signs{flex-direction:column;gap:18px}}
 @media print{
   @page{size:A4;margin:12mm}
   .chk-wrap{padding:0}
   .chk-sheet{border:0;box-shadow:none;max-width:none;margin:0;padding:0;page-break-after:always;break-after:page}
   .chk-sheet:last-child{page-break-after:auto;break-after:auto}
+  .chk-sheet h2.chk-title{color:#111 !important}
   .chk-table thead{display:table-header-group}
   .chk-table tr{page-break-inside:avoid;break-inside:avoid}
   .chk-sec{page-break-inside:auto}

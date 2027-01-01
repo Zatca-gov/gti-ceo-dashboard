@@ -54,7 +54,9 @@ function SheetSection({ section }) {
           </thead>
           <tbody>
             {Array.from({ length: section.rows }, (_, r) => (
-              <tr key={r}>{section.columns.map((c) => <td key={c} />)}</tr>
+              <tr key={r}>{section.columns.map((c, ci) => (
+                <td key={c}>{(section.rowData && section.rowData[r] && section.rowData[r][ci]) || ''}</td>
+              ))}</tr>
             ))}
           </tbody>
         </table>
@@ -104,11 +106,18 @@ function ChecklistSheet({ type }) {
         <div className="chk-conclusion">{m.conclusion}</div>
       </div>
       <div className="chk-signs">
-        <div><span>Inspector Name</span><i /></div>
-        <div><span>Inspector Signature</span><i /></div>
-        <div><span>Date</span><i /></div>
+        <div className="chk-sign-block">
+          <div><span>Inspector Name</span><i /></div>
+          <div><span>Inspector Signature</span><i /></div>
+          <div><span>Date</span><i /></div>
+        </div>
+        <div className="chk-sign-block">
+          <div><span>Client Representative Name</span><i /></div>
+          <div><span>Client Representative Signature</span><i /></div>
+          <div><span>Date</span><i /></div>
+        </div>
       </div>
-      <p className="chk-foot">Gulf Technical Inspection · +966 50 962 4697 · info@gulftechnicalinspection.com · Kingdom of Saudi Arabia</p>
+      <p className="chk-foot">Site checklist from the GTI portal · printed {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · Gulf Technical Inspection · +966 50 962 4697 · info@gulftechnicalinspection.com</p>
     </section>
   );
 }
