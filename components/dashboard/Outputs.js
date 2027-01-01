@@ -760,6 +760,10 @@ export function EquipmentCertificateView({ rec }) {
         {rec.equipmentDescription ? <tr><td className="eq-lbl">Description</td><td colSpan="3">{rec.equipmentDescription}</td></tr> : null}
         {rec.equipmentSize ? <tr><td className="eq-lbl">Size</td><td colSpan="3">{rec.equipmentSize}</td></tr> : null}
         {rec.craneType ? <tr><td className="eq-lbl">Type of Crane / Hoist</td><td colSpan="3">{rec.craneType}</td></tr> : null}
+        {rec.gaugeType ? <tr><td className="eq-lbl">Gauge Type</td><td>{rec.gaugeType}</td><td className="eq-lbl">Range</td><td>{[rec.gaugeRange, rec.gaugeRangeUnit].filter(Boolean).join(' ') || '—'}</td></tr> : null}
+        {rec.gaugeAccuracy ? <tr><td className="eq-lbl">Accuracy</td><td>±{rec.gaugeAccuracy}%FS</td><td className="eq-lbl">Equipment ID</td><td>{rec.equipmentId || rec.equipmentSerial || '—'}</td></tr> : null}
+        {rec.calibrationCustomer ? <tr><td className="eq-lbl">Customer</td><td colSpan="3">{rec.calibrationCustomer}{rec.calibrationAddress ? ' — ' + rec.calibrationAddress : ''}</td></tr> : null}
+        {rec.calibrationTemperature ? <tr><td className="eq-lbl">Temperature</td><td>{rec.calibrationTemperature}</td><td className="eq-lbl">Humidity</td><td>{rec.calibrationHumidity || '—'}</td></tr> : null}
         {particulars.map(([k, v]) => (
           <tr key={k}><td className="eq-lbl">{k}</td><td colSpan="3">{v}</td></tr>
         ))}

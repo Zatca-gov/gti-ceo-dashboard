@@ -38,10 +38,13 @@ assert.equal(typeById('manlift').validity, '6 months');
 // types, unpriced stay blank; 25 card-6 + 5 inner-6, 3 inner-3, rest 12.
 // No blanket Access/Lifting 6 months.
 assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.priceSar != null).length, 70, '70 IES-priced types');
-assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.validity === '6 months').length, 30, '30 six-month types');
+assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.validity === '6 months').length, 32, '32 six-month types');
 assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.validity === '3 months').length, 3, '3 three-month cranes');
-assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.validity === '12 months').length, 225, '225 twelve-month types');
-assert.equal(typeById('chain-sling').validity, '12 months');
+assert.equal(EQUIPMENT_TYPE_LIST.filter((t) => t.validity === '12 months').length, 223, '223 twelve-month types');
+assert.equal(typeById('chain-sling').validity, '6 months', 'chain sling inner-form validity');
+assert.equal(typeById('pressure-gauge').validity, '6 months', 'pressure gauge inner-form validity');
+assert.equal(typeById('pressure-gauge').priceSar, 200, 'pressure gauge priced variant kept editable');
+assert.ok(conclusionFor(typeById('pressure-gauge')).includes('calibrated'), 'pressure gauge calibrated-fit conclusion');
 assert.equal(typeById('scissor-lift').validity, '12 months');
 assert.equal(typeById('scaffolding').validity, '12 months');
 assert.equal(typeById('shackle').validity, '12 months');

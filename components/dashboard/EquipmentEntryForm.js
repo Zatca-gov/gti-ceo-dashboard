@@ -101,12 +101,17 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       validity, savedModel: '', equipmentManufacturer: '', equipmentModel: '', equipmentPlateId: '',
       equipmentSerial: '', equipmentYear: '', equipmentLocation: '', referenceStandard: startType.standard || '',
       owner: '', ageExceeding15: 'No', previousInspection: 'N/A', capacity: '',
-      specifications: specLabelsFor(startType).map((label) => ({ label, value: '' })),
+      specifications: specLabelsFor(startType).map((label, i) => ({ label, value: startType.id === 'chain-sling' && i === 0 ? '2' : '' })),
       documentation: { ...DOC_DEFAULTS }, conclusion: conclusionFor(startType),
       equipmentDescription: '', equipmentSize: '', ownerAddress: '',
       businessName: 'Gulf Technical Inspection',
       businessAddress: 'Dammam | Riyadh | Jeddah | Jubail, Kingdom of Saudi Arabia',
-      defects: '', inspectionNote: '', craneType: '', particulars: {},
+      defects: startType.id === 'pressure-gauge' ? 'NONE' : 'None',
+      inspectionNote: 'Visual and functional examination carried out at the time of inspection.',
+      craneType: '', particulars: {},
+      gaugeType: 'Single', gaugeRange: '', gaugeRangeUnit: 'psi', gaugeAccuracy: '1',
+      equipmentId: '', stickerKind: 'calibration', calibrationCustomer: '',
+      calibrationAddress: '', calibrationTemperature: '25 ± 2 °C', calibrationHumidity: '45 ± 5 %',
       loadTestRows: [emptyLoadTest()],
       examiner: 'Mehtab Ur Rahman', verifiedBy: '', createdBy: '', checklist: {}, checklistRemarks: {},
       variantRows: [emptyVariant()], measurementRows: [emptyMeasure(), emptyMeasure(), emptyMeasure()],
@@ -144,13 +149,15 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
   useEffect(() => {
     loadCompanies().then(setCompanies).catch(() => {});
     loadInspectors().then(setInspectors).catch(() => {});
+    loadRecords({ lite: true }).then((r) => setRecords(r || [])).catch(() => {});
+    // Certificate number prefill must not wait for the records list
+    // (screenshots showed it blank): numbering + settings only.
+    if (!editing) setCertHint('Loading next certificate number…');
     Promise.all([
-      loadRecords({ lite: true }).catch(() => []),
       loadExtendedSettings().catch(() => null),
       // All cert numbers incl. hidden main-dashboard cards (collision check).
       loadCertNumbers().catch(() => []),
-    ]).then(([r, ext, allCertNos]) => {
-      setRecords(r || []);
+    ]).then(([ext, allCertNos]) => {
       if (ext) {
         setServices(ext.services || {});
         // Price default from Settings for the current type, unless the
@@ -205,9 +212,10 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
     setForm((f) => ({
       ...f, priceSar: effectiveService(next, services).price, validity: next.validity,
       expiryDate: expiryFor(f.issueDate, next.validity), referenceStandard: next.standard || '',
-      specifications: specLabelsFor(next).map((label) => ({ label, value: '' })),
+      specifications: specLabelsFor(next).map((label, i) => ({ label, value: next.id === 'chain-sling' && i === 0 ? '2' : '' })),
       checklist: {}, checklistRemarks: {}, description: next.description, savedModel: '',
       conclusion: conclusionFor(next), particulars: {}, craneType: '',
+      defects: next.id === 'pressure-gauge' ? 'NONE' : 'None',
       loadTestRows: [emptyLoadTest()],
     }));
   }
@@ -249,6 +257,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
         ['equipmentPlateId', 'ID number'], ['equipmentSerial', 'Serial number'],
         ['equipmentYear', 'Manufacturing year'], ['referenceStandard', 'Reference standard'], ['owner', 'Owner']);
     }
+    if (type.family === 'crane') need.push(['craneType', type.id === 'builders-hoist' ? 'Type of Hoist' : 'Type of Crane']);
     need.forEach(([k, label]) => { if (!String(form[k] == null ? '' : form[k]).trim()) errs.push(label + ' is required'); });
     if (form.priceSar === '' || form.priceSar == null || Number.isNaN(Number(form.priceSar)) || Number(form.priceSar) < 0) errs.push('Price (SAR) is required — enter 0 if no price is set');
     if (form.issueDate && new Date(form.issueDate + 'T00:00:00').getDay() === 5) errs.push('Date of inspection is a Friday — inspections are never on a Friday, check the date');
@@ -276,6 +285,8 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       measurementRows: (f.measurementRows || []).filter((r) => r.point || r.reference || r.measured),
       loadTestRows: (f.loadTestRows || []).filter((r) => r.radius || r.boomLength || r.testLoad || r.swl),
       particulars: Object.fromEntries(Object.entries(f.particulars || {}).filter(([, v]) => String(v || '').trim())),
+      equipmentId: f.equipmentId || f.equipmentSerial || '',
+      calibrationCustomer: f.calibrationCustomer || f.company || '',
       createdBy: lockedBy || f.createdBy,
     };
   }
@@ -477,8 +488,8 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
           </label>
         ))}
         {type.family === 'crane' && (<>
-          <label>{type.id === 'builders-hoist' ? 'Type of Hoist' : 'Type of Crane'}
-            <input type="text" value={form.craneType || ''} placeholder={displayName} onChange={(e) => set('craneType', e.target.value)} /></label>
+          <label>{type.id === 'builders-hoist' ? 'Type of Hoist *' : 'Type of Crane *'}
+            <input type="text" required value={form.craneType || ''} placeholder={displayName} onChange={(e) => set('craneType', e.target.value)} /></label>
           <label>Owner name and address<input type="text" value={form.ownerAddress || ''} placeholder="Owner business address" onChange={(e) => set('ownerAddress', e.target.value)} /></label>
           <label>Rated capacity *<input type="text" value={form.capacity} placeholder="e.g. 50 T" onChange={(e) => set('capacity', e.target.value)} /></label>
           <label>Load test — test load<input type="text" value={form.documentation.loadTestLoad || ''} onChange={(e) => set('documentation', { ...form.documentation, loadTestLoad: e.target.value })} /></label>
@@ -489,9 +500,34 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
             </select>
           </label>
         </>)}
+        {type.id === 'pressure-gauge' && (<>
+          <label>Gauge Type
+            <select value={form.gaugeType || 'Single'} onChange={(e) => set('gaugeType', e.target.value)}>
+              <option>Single</option><option>Manifold</option>
+            </select>
+          </label>
+          <label>Range (full scale)<input type="text" value={form.gaugeRange || ''} placeholder="e.g. 0–250" onChange={(e) => set('gaugeRange', e.target.value)} /></label>
+          <label>Range unit
+            <select value={form.gaugeRangeUnit || 'psi'} onChange={(e) => set('gaugeRangeUnit', e.target.value)}>
+              {['psi', 'bar', 'kPa', 'MPa', 'kg/cm2'].map((u) => <option key={u}>{u}</option>)}
+            </select>
+          </label>
+          <label>Accuracy (±%FS)<input type="text" value={form.gaugeAccuracy || ''} placeholder="1" onChange={(e) => set('gaugeAccuracy', e.target.value)} /></label>
+          <label>Equipment ID<input type="text" value={form.equipmentId || form.equipmentSerial || ''} placeholder="Auto — same as serial number" onChange={(e) => set('equipmentId', e.target.value)} /></label>
+          <label>Sticker kind
+            <select value={form.stickerKind || 'calibration'} onChange={(e) => set('stickerKind', e.target.value)}>
+              <option value="calibration">Calibration sticker</option>
+              <option value="equipment">Equipment sticker</option>
+            </select>
+          </label>
+          <label>Calibration Info — Customer<input type="text" value={form.calibrationCustomer || form.company || ''} onChange={(e) => set('calibrationCustomer', e.target.value)} /></label>
+          <label>Calibration Info — Address<input type="text" value={form.calibrationAddress || ''} onChange={(e) => set('calibrationAddress', e.target.value)} /></label>
+          <label>Temperature<input type="text" value={form.calibrationTemperature || ''} onChange={(e) => set('calibrationTemperature', e.target.value)} /></label>
+          <label>Humidity<input type="text" value={form.calibrationHumidity || ''} onChange={(e) => set('calibrationHumidity', e.target.value)} /></label>
+        </>)}
         {type.family === 'chain-sling' && (<>
           <label>Number of legs
-            <select value={form.specifications[0] ? form.specifications[0].value : '1'} onChange={(e) => setSpec(0, 'value', e.target.value)}>
+            <select value={form.specifications[0] && form.specifications[0].value ? form.specifications[0].value : '2'} onChange={(e) => setSpec(0, 'value', e.target.value)}>
               <option>1</option><option>2</option><option>4</option>
             </select>
           </label>
