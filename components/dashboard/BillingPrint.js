@@ -60,6 +60,7 @@ export function normalizeSettings(raw) {
 }
 
 async function loadPrintSettings() {
+  let settings = normalizeSettings(null);
   try {
     const mod = await import('../../lib/dashboard/ceo-data.js');
     let raw = null;
@@ -68,16 +69,39 @@ async function loadPrintSettings() {
     }
     if (!raw && mod && mod.DEFAULT_SETTINGS) raw = mod.DEFAULT_SETTINGS;
     if (raw && mod && mod.DEFAULT_SETTINGS) raw = { ...mod.DEFAULT_SETTINGS, ...(raw.settings || raw) };
-    return normalizeSettings(raw);
-  } catch {
-    return normalizeSettings(null);
-  }
+    settings = normalizeSettings(raw);
+  } catch { /* fallback settings above */ }
+  // Extended Settings: default bank account + quotation wording +
+  // scope exclusions. Fail soft to null (old terms text, company bank
+  // fields). Employees receive bankAccounts: [] from the API, so an
+  // employee print falls back to the company bank fields.
+  let extended = null;
+  try {
+    const ext = await import('../../lib/dashboard/settings-extended.js');
+    extended = await ext.loadExtendedSettings();
+  } catch { extended = null; }
+  return { settings, extended };
 }
 
 const ar = (text) => '<span class="ar" dir="rtl">' + text + '</span>';
 
-export function billingPrintHtml(kind, item, settings, paymentState) {
+// extended (optional): merged extended Settings. When present, its
+// default bank account replaces the company bank fields and its
+// quotation wording / scope exclusions print in Terms. When absent,
+// the previous fixed terms text and company bank fields are used.
+export function billingPrintHtml(kind, item, settings, paymentState, extended) {
   const s = normalizeSettings(settings);
+  const ext = extended && typeof extended === 'object' ? extended : null;
+  const defaultBank = ext && Array.isArray(ext.bankAccounts) && ext.bankAccounts.length
+    ? (ext.bankAccounts.find((a) => a && a.isDefault) || ext.bankAccounts[0])
+    : null;
+  if (defaultBank) {
+    s.bankName = defaultBank.bankName || '';
+    s.accountName = defaultBank.accountTitle || '';
+    s.accountNumber = defaultBank.accountNumber || '';
+    s.iban = defaultBank.iban || '';
+    s.swift = ''; // extended accounts have no SWIFT — never mix banks
+  }
   const isQuote = kind === 'quotes';
   const t = vatTotals(item.amount, item.vatPercent);
   const titleEn = isQuote ? 'Quotation' : (t.vatPercent > 0 ? 'Tax Invoice' : 'Invoice');
@@ -112,6 +136,24 @@ export function billingPrintHtml(kind, item, settings, paymentState) {
   const termsAr = isQuote
     ? 'هذا العرض صالح لمدة 30 يوماً من التاريخ أعلاه ما لم يُذكر تاريخ انتهاء. يبدأ العمل بعد القبول الكتابي.'
     : 'يستحق الدفع في تاريخ الاستحقاق الموضح أعلاه. يرجى ذكر مرجع الفاتورة عند الدفع.';
+  // Settings wording sections. Quote: basis + payment terms + general
+  // conditions. Invoice: general conditions only (basis/payment terms
+  // are quotation-acceptance wording). Scope exclusions print on both.
+  const wording = (ext && ext.quotationWording) || {};
+  const multiline = (v) => esc(String(v || '').trim()).replace(/\n/g, '<br>');
+  const termSections = [];
+  if (ext) {
+    if (isQuote && wording.basis) termSections.push(['Basis of quotation', wording.basis]);
+    if (isQuote && wording.paymentTerms) termSections.push(['Payment terms', wording.paymentTerms]);
+    if (wording.generalConditions) termSections.push(['General conditions', wording.generalConditions]);
+    if (ext.scopeExclusions) termSections.push(['Scope & exclusions', ext.scopeExclusions]);
+  }
+  const termsHtml = termSections.length
+    ? termSections.map(([h, v]) => '<p style="margin-top:6px"><b>' + esc(h) + ':</b> '
+        + multiline(v) + '</p>').join('')
+      + '<p class="ar" dir="rtl" style="text-align:left;margin-top:6px">' + esc(termsAr) + '</p>'
+    : '<p>' + esc(terms) + '</p><p class="ar" dir="rtl" style="text-align:left;margin-top:6px">'
+      + esc(termsAr) + '</p>';
 
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
     + '<title>' + esc(titleEn) + ' ' + esc(ref) + ' — GTI</title><style>'
@@ -208,8 +250,7 @@ export function billingPrintHtml(kind, item, settings, paymentState) {
     + '</tbody></table>'
     + (item.note ? '<p style="margin-top:12px"><b>Note ' + ar('ملاحظة') + ':</b> ' + esc(item.note) + '</p>' : '')
     + '<h3 class="sec">Terms ' + ar('الشروط') + '</h3>'
-    + '<div class="terms-box"><p>' + esc(terms) + '</p><p class="ar" dir="rtl" style="text-align:left;margin-top:6px">'
-    + esc(termsAr) + '</p></div>'
+    + '<div class="terms-box">' + termsHtml + '</div>'
     + '<div class="bank"><b>Bank details ' + ar('البيانات البنكية') + '</b>'
     + (bankLines.length
       ? bankLines.map((r) => '<div>' + r[0] + ' ' + ar(r[1]) + ': <b>' + esc(r[2]) + '</b></div>').join('')
@@ -238,9 +279,9 @@ export async function openBillingPrint(kind, item, paymentState) {
   const w = window.open('', '_blank');
   if (!w) return false;
   w.document.write('<!DOCTYPE html><title>Preparing…</title><p style="font-family:Arial">Preparing print view…</p>');
-  const settings = await loadPrintSettings();
+  const { settings, extended } = await loadPrintSettings();
   w.document.open();
-  w.document.write(billingPrintHtml(kind, item, settings, paymentState));
+  w.document.write(billingPrintHtml(kind, item, settings, paymentState, extended));
   w.document.close();
   w.focus();
   setTimeout(() => { try { w.focus(); w.print(); } catch { /* user can use the Print button */ } }, 600);

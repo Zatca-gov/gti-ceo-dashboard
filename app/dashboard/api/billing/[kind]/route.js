@@ -1,7 +1,10 @@
 // CEO billing API — quotes / invoices / payments / orders.
-// CEO only, exactly as the billing pages already are (the proxy refuses
-// employees on /dashboard/ceo; this route refuses them too, even if the
-// API is called directly). The browser never talks to Firestore.
+// CEO always allowed. Employees are allowed read/write only when the
+// matching Settings permission toggle is on (employeeQuotes /
+// employeeInvoices / employeePayments in ceoSettings/extended);
+// orders have no toggle and stay CEO-only. Default toggles are off,
+// so default behaviour is exactly the old CEO-only API. The browser
+// never talks to Firestore.
 import { NextResponse } from 'next/server';
 import { getDb, isAdminConfigError } from '../../../../../lib/dashboard/server-db';
 import { getApiSession, sameOrigin } from '../../../../../lib/dashboard/server-auth';
@@ -11,7 +14,16 @@ import {
   sortBillingItems,
   validateBillingInput,
 } from '../../../../../lib/dashboard/billing-schema';
+import {
+  EXTENDED_COLLECTION, EXTENDED_DOC_ID, mergeExtended,
+} from '../../../../../lib/dashboard/settings-extended-schema';
 
+const PERMISSION_BY_KIND = {
+  quotes: 'employeeQuotes',
+  invoices: 'employeeInvoices',
+  payments: 'employeePayments',
+  // orders: no employee toggle — CEO only.
+};
 
 function notConfigured() {
   return NextResponse.json(
@@ -20,9 +32,24 @@ function notConfigured() {
   );
 }
 
-async function ceoOnly() {
+// True when the session may read/write this billing kind. Employee
+// permission is read fresh from extended settings on every request,
+// so turning a toggle off in Settings revokes access immediately.
+// If settings cannot be read, employees are refused (fail closed);
+// the CEO path never depends on the settings read.
+async function allowed(kind) {
   const session = await getApiSession();
-  return !!session && session.role === 'ceo';
+  if (!session) return false;
+  if (session.role === 'ceo') return true;
+  const toggle = PERMISSION_BY_KIND[kind];
+  if (!toggle) return false;
+  try {
+    const snap = await getDb().collection(EXTENDED_COLLECTION).doc(EXTENDED_DOC_ID).get();
+    const settings = mergeExtended(snap.exists ? snap.data() : null);
+    return settings.permissions[toggle] === true;
+  } catch {
+    return false;
+  }
 }
 
 // GET /dashboard/api/billing/<kind> — list one billing collection.
@@ -31,7 +58,7 @@ export async function GET(req, ctx) {
   if (!isBillingKind(kind)) {
     return NextResponse.json({ error: 'Unknown billing type.' }, { status: 404 });
   }
-  if (!(await ceoOnly())) return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  if (!(await allowed(kind))) return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
   try {
     const snap = await getDb().collection(kind).get();
     const items = sortBillingItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
@@ -50,7 +77,7 @@ export async function POST(req, ctx) {
   if (!isBillingKind(kind)) {
     return NextResponse.json({ error: 'Unknown billing type.' }, { status: 404 });
   }
-  if (!(await ceoOnly())) return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  if (!(await allowed(kind))) return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
   let body = null;
   try {
     body = await req.json();

@@ -15,6 +15,20 @@ import {
 } from '../../lib/dashboard/billing';
 import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
 import { openBillingPrint } from './BillingPrint';
+import { loadExtendedSettings } from '../../lib/dashboard/settings-extended';
+import { safeNextNumber } from '../../lib/dashboard/settings-extended-schema';
+
+// Next quote/invoice reference from Settings numbering: configured
+// prefix + safe next (never reuses an existing reference). Editable
+// in the form; empty when numbering settings are unavailable.
+function nextReference(kind, numbering, existing) {
+  if (!numbering || (kind !== 'quotes' && kind !== 'invoices')) return '';
+  const prefix = kind === 'quotes' ? numbering.quotePrefix : numbering.invoicePrefix;
+  const configured = kind === 'quotes' ? numbering.quoteNext : numbering.invoiceNext;
+  const refs = (existing || []).map((x) => x && (x.reference || x.id));
+  const next = safeNextNumber(prefix || '', configured, refs);
+  return String(prefix || '') + String(next).padStart(4, '0');
+}
 
 // Kept only so the old setup panel, if it ever renders, shows the safe
 // deny-all rule instead of the old permissive one. Billing now goes
@@ -63,6 +77,33 @@ export default function CeoBilling({ kind, heading, subheading }) {
   const [checked, setChecked] = useState(false);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [numbering, setNumbering] = useState(null);
+
+  // Settings numbering (prefix/next) for new quote/invoice references.
+  // Fail soft: loadExtendedSettings returns defaults on error.
+  useEffect(() => {
+    let live = true;
+    loadExtendedSettings()
+      .then((s) => { if (live) setNumbering(s.numbering); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  const newForm = () => ({
+    ...blankForm(kind),
+    reference: nextReference(kind, numbering, items || []),
+  });
+
+  // The #new hash can open the form before items/numbering load; fill
+  // the reference once they arrive, only while it is still empty and
+  // the form is a new (unsaved) quote/invoice.
+  useEffect(() => {
+    if (!numbering || items === null) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time fill of an empty reference once async data lands
+    setForm((f) => (f && !f.id && !String(f.reference || '').trim()
+      ? { ...f, reference: nextReference(kind, numbering, items) }
+      : f));
+  }, [numbering, items, kind]);
 
   function refresh() {
     loadBilling(kind)
@@ -149,7 +190,14 @@ export default function CeoBilling({ kind, heading, subheading }) {
     if (!window.confirm('Create a draft invoice from this quote for ' + (quote.client || '—') + '?')) return;
     setBusy(true);
     try {
-      await saveBilling('invoices', quoteToInvoice(quote));
+      const draft = quoteToInvoice(quote);
+      // Converted invoice gets the next invoice number (Settings
+      // numbering) instead of inheriting the quote reference, when
+      // the invoice list is loaded so the number cannot be reused.
+      if (numbering && Array.isArray(related.invoices)) {
+        draft.reference = nextReference('invoices', numbering, related.invoices);
+      }
+      await saveBilling('invoices', draft);
       router.push('/dashboard/ceo/invoices');
     } catch { setError('load'); setBusy(false); }
   }
@@ -222,7 +270,7 @@ export default function CeoBilling({ kind, heading, subheading }) {
           <p className="ceo-note">{subheading || 'Gulf Technical Inspection · CEO dashboard'}</p>
         </div>
         <div className="ceo-controls">
-          <button type="button" className="ceo-btn" onClick={() => setForm(blankForm(kind))}>
+          <button type="button" className="ceo-btn" onClick={() => setForm(newForm())}>
             + New {kind.slice(0, -1)}
           </button>
         </div>

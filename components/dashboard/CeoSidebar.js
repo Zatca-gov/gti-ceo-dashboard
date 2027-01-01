@@ -149,11 +149,13 @@ const SECTIONS = [
     ['Import Cards data', '/dashboard/import'],
   ] },
   { label: 'Settings', icon: 'gear', color: '#4b5563', href: '/dashboard/ceo/settings', items: [
-    ['All settings', '/dashboard/ceo/settings'],
-    ['Signed in', '/dashboard/ceo/settings#signed-in'],
-    ['Dashboard setup', '/dashboard/ceo/settings#dashboard'],
-    ['Employee accounts', '/dashboard/ceo/settings#employees'],
-    ['Employee view', '/dashboard'],
+    ['Settings', '/dashboard/ceo/settings'],
+    ['Services & prices', '/dashboard/ceo/settings#services'],
+    ['Scope & exclusions', '/dashboard/ceo/settings#scope-exclusions'],
+    ['Price list tools', '/dashboard/ceo/settings#price-list-tools'],
+    ['Import from Excel', '/dashboard/ceo/settings#import-excel'],
+    ['Regenerate certificates', '/dashboard/ceo/settings#regenerate'],
+    ['System health & backup', '/dashboard/ceo/settings#system-health'],
     ['Sign out', '/dashboard/api/logout'],
   ] },
 ];

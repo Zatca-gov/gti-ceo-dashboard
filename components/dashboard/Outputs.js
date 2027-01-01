@@ -3,6 +3,52 @@ import { useEffect, useId, useState } from 'react';
 import QRCode from 'qrcode';
 import { fmtDate, verificationCode, verificationUrl, isWelder, isEquipment } from '../../lib/dashboard/store';
 import { typeById, typeByName, checklistFor } from '../../lib/dashboard/certificate-types';
+import { loadExtendedSettings } from '../../lib/dashboard/settings-extended';
+
+// Settings signatures (Settings → Signatures), loaded once per page
+// session and shared by every card/certificate signature block.
+// Fail soft to {} — Mehtab/Ziad fallback images still apply.
+let signaturesPromise = null;
+function useSettingsSignatures() {
+  const [signatures, setSignatures] = useState({});
+  useEffect(() => {
+    let live = true;
+    if (!signaturesPromise) {
+      signaturesPromise = loadExtendedSettings()
+        .then((s) => s.signatures || {})
+        .catch(() => ({}));
+    }
+    signaturesPromise.then((s) => { if (live) setSignatures(s); });
+    return () => { live = false; };
+  }, []);
+  return signatures;
+}
+
+const plainName = (name) => String(name || '').trim().toLowerCase().replace(/^engr\.?\s*/, '').trim();
+
+// Signature image for a name: per-record upload first, then the
+// Settings entry matching the name (case-insensitive; inspector role
+// preferred for inspectors), then — for the Verified By block only —
+// any verifier-role Settings entry, then the Mehtab/Ziad images.
+function signatureSrc(signatures, name, uploaded, role) {
+  const up = String(uploaded || '').trim();
+  if (up) return up;
+  const plain = plainName(name);
+  const entries = Object.entries(signatures || {})
+    .map(([key, v]) => ({ key, ...(v || {}) }))
+    .filter((e) => e.dataUrl);
+  const matches = entries.filter((e) => plain
+    && (plainName(e.name) === plain || plainName(e.key) === plain));
+  const byName = matches.find((e) => e.role !== 'verifier') || matches[0];
+  if (byName) return byName.dataUrl;
+  if (role === 'verifier') {
+    const verifier = entries.find((e) => e.role === 'verifier');
+    if (verifier) return verifier.dataUrl;
+  }
+  if (plain === 'mehtab ur rahman') return '/card-logos/examiner-signature-mehtab.png';
+  if (plain === 'ziad') return '/card-logos/examiner-signature-ziad.png';
+  return '';
+}
 
 export function Qr({ text, size = 120 }) {
   const [src, setSrc] = useState('');
@@ -53,20 +99,16 @@ function Silhouette() {
 // Examiner signature in the bottom row of the card front (Haris design).
 // The name comes from the record's examiner field; the signature comes
 // from the record's examinerSignature field (an uploaded image).
-// Priority: an uploaded signature for this record wins; otherwise Mehtab
+// Priority: an uploaded signature for this record wins; then a Settings
+// signature matching the examiner name; otherwise Mehtab
 // Ur Rahman gets his saved signature image, and Engr. Ziad gets his
 // (cropped from the card photo Sameer sent, public/card-logos/
 // examiner-signature-ziad.png); any other examiner without an uploaded
 // signature is shown in script text instead.
 function ExaminerSignature({ rec }) {
+  const signatures = useSettingsSignatures();
   const name = (rec.examiner || '').trim();
-  const uploaded = (rec.examinerSignature || '').trim();
-  const plain = name.toLowerCase().replace(/^engr\.?\s*/, '').trim();
-  const isMehtab = plain === 'mehtab ur rahman';
-  const isZiad = plain === 'ziad';
-  const sigSrc = uploaded
-    || (isMehtab ? '/card-logos/examiner-signature-mehtab.png' : '')
-    || (isZiad ? '/card-logos/examiner-signature-ziad.png' : '');
+  const sigSrc = signatureSrc(signatures, name, rec.examinerSignature, 'inspector');
   return (
     <>
       {sigSrc
@@ -365,12 +407,9 @@ function CertRosette() {
 }
 
 function CertSignature({ rec }) {
+  const signatures = useSettingsSignatures();
   const name = (rec.examiner || '').trim();
-  const uploaded = (rec.examinerSignature || '').trim();
-  const plain = name.toLowerCase().replace(/^engr\.?\s*/, '').trim();
-  const sigSrc = uploaded
-    || (plain === 'mehtab ur rahman' ? '/card-logos/examiner-signature-mehtab.png' : '')
-    || (plain === 'ziad' ? '/card-logos/examiner-signature-ziad.png' : '');
+  const sigSrc = signatureSrc(signatures, name, rec.examinerSignature, 'inspector');
   return (
     <>
       {sigSrc
@@ -507,12 +546,10 @@ function longDate(iso) {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-function EqSignature({ name, uploaded }) {
+function EqSignature({ name, uploaded, role }) {
+  const signatures = useSettingsSignatures();
   const clean = (name || '').trim();
-  const plain = clean.toLowerCase().replace(/^engr\.?\s*/, '').trim();
-  const sigSrc = (uploaded || '').trim()
-    || (plain === 'mehtab ur rahman' ? '/card-logos/examiner-signature-mehtab.png' : '')
-    || (plain === 'ziad' ? '/card-logos/examiner-signature-ziad.png' : '');
+  const sigSrc = signatureSrc(signatures, clean, uploaded, role || 'inspector');
   return sigSrc
     ? <img src={sigSrc} alt={'Signature of ' + clean} className="eq-cert-sign-img" />
     : <div className="eq-cert-sign-script">{clean || '—'}</div>;
@@ -800,7 +837,7 @@ export function EquipmentCertificateView({ rec }) {
         </div>
         <GtiStamp />
         <div className="eq-cert-sign eq-cert-sign-right">
-          <EqSignature name={rec.verifiedBy} uploaded="" />
+          <EqSignature name={rec.verifiedBy} uploaded="" role="verifier" />
           <div className="eq-cert-sign-rule" />
           <span className="eq-cert-sign-role">Verified By</span>
           <b>{rec.verifiedBy || '—'}</b>

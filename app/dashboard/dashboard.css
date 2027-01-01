@@ -1483,3 +1483,93 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
 .dash-scope .stk-status.used { background: rgba(88,166,255,.16); color: #79b8ff; }
 .dash-scope .stk-status.void { background: rgba(255,123,114,.16); color: #ff7b72; }
 @media (max-width: 900px) { .dash-scope .stk-range { grid-template-columns: 1fr 1fr; } }
+
+/* --- GTI Settings hub (set-*) — appended settings section only --- */
+.dash-scope .set-layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 18px; align-items: start; }
+.dash-scope .set-nav { position: sticky; top: 16px; background: var(--ceo-panel, #161e27); border: 1px solid var(--ceo-border, #26313d); border-radius: 12px; padding: 12px; }
+.dash-scope .set-nav-group { margin-bottom: 12px; }
+.dash-scope .set-nav-group:last-child { margin-bottom: 0; }
+.dash-scope .set-nav-label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ceo-muted, #93a3b3); margin: 2px 8px 6px; }
+.dash-scope .set-nav-link { display: block; padding: 7px 8px; border-radius: 8px; color: #c9d4df; text-decoration: none; font-size: 13.5px; font-weight: 600; }
+.dash-scope .set-nav-link:hover { background: var(--ceo-panel2, #1a232e); color: #fff; }
+.dash-scope .set-nav-link.active { background: rgba(14,138,109,.18); color: #7fd6bd; }
+.dash-scope .set-main { min-width: 0; }
+.dash-scope .set-group { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ceo-muted, #93a3b3); margin: 22px 0 10px; }
+.dash-scope .set-main > .set-group:first-child { margin-top: 2px; }
+.dash-scope .set-panel { scroll-margin-top: 18px; }
+.dash-scope .set-msg { margin: 10px 0 0; }
+.dash-scope .set-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.dash-scope .set-search, .dash-scope .set-select, .dash-scope .set-input, .dash-scope .set-textarea { background: #0b1016; border: 1px solid var(--ceo-border, #26313d); border-radius: 9px; color: var(--ceo-text, #e8eef4); padding: 10px 12px; font-size: 14px; font-family: inherit; box-sizing: border-box; }
+.dash-scope .set-search { flex: 1 1 240px; min-width: 0; }
+.dash-scope .set-search:focus, .dash-scope .set-select:focus, .dash-scope .set-input:focus, .dash-scope .set-textarea:focus { border-color: var(--ceo-accent, #0e8a6d); outline: none; }
+.dash-scope .set-check { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+.dash-scope .set-check input { width: auto !important; accent-color: #0e8a6d; }
+.dash-scope .set-field { margin-bottom: 12px; }
+.dash-scope .set-field-wide { max-width: none; }
+.dash-scope .set-textarea { width: 100%; line-height: 1.55; resize: vertical; }
+.dash-scope .set-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dash-scope .set-spacer { flex: 1; }
+.dash-scope .set-badge { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 800; margin-left: 8px; background: rgba(147,163,179,.18); color: #c9d4df; vertical-align: 1px; }
+.dash-scope .set-badge.ok { background: rgba(14,138,109,.2); color: #7fd6bd; }
+.dash-scope .set-badge.warn { background: rgba(242,201,76,.16); color: #f2c94c; }
+.dash-scope .set-badge.bad { background: rgba(255,123,114,.16); color: #ff8a80; margin-left: 0; }
+.dash-scope .set-warning { grid-column: 1 / -1; color: #f2c94c; font-size: 13px; line-height: 1.55; margin: 2px 0 0; }
+.dash-scope .set-service-head, .dash-scope .set-service-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 120px auto; gap: 10px; align-items: start; }
+.dash-scope .set-service-head { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--ceo-muted, #93a3b3); padding: 4px 0 8px; }
+.dash-scope .set-service-row { padding: 9px 0; border-top: 1px solid #202a35; }
+.dash-scope .set-service-row.is-hidden { opacity: .62; }
+.dash-scope .set-service-row .set-input { width: 100%; padding: 9px 11px; }
+.dash-scope .set-service-meta { display: block; font-size: 12px; color: var(--ceo-muted, #93a3b3); margin-top: 5px; }
+.dash-scope .set-row-actions { display: flex; gap: 7px; }
+.dash-scope .set-bank-card { border: 1px solid var(--ceo-border, #26313d); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: var(--ceo-panel2, #1a232e); }
+.dash-scope .set-bank-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.dash-scope .set-bank-card .set-field { margin-bottom: 0; }
+.dash-scope .set-bank-card .set-input { width: 100%; }
+.dash-scope .set-sig-row { display: grid; grid-template-columns: minmax(150px, 1fr) 190px auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid #202a35; }
+.dash-scope .set-sig-preview { background: #fff; border-radius: 8px; min-height: 56px; display: grid; place-items: center; color: #667085; font-size: 12.5px; padding: 6px; }
+.dash-scope .set-sig-preview img { max-width: 100%; max-height: 72px; object-fit: contain; }
+.dash-scope .set-sig-controls { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.dash-scope .set-file-btn { cursor: pointer; }
+.dash-scope .set-num-head, .dash-scope .set-num-row { display: grid; grid-template-columns: minmax(150px, 1.2fr) 130px 150px 1fr; gap: 10px; align-items: center; }
+.dash-scope .set-num-head { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--ceo-muted, #93a3b3); padding: 4px 0 8px; }
+.dash-scope .set-num-row { padding: 8px 0; border-top: 1px solid #202a35; }
+.dash-scope .set-num-row .set-input { width: 100%; padding: 9px 11px; }
+.dash-scope .set-num-label { font-weight: 700; font-size: 14px; }
+.dash-scope .set-num-safe { color: #7fd6bd; font-weight: 700; font-size: 14px; }
+.dash-scope .set-toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #202a35; }
+.dash-scope .set-toggle-row:first-of-type { border-top: 0; }
+.dash-scope .set-toggle-label { font-weight: 700; font-size: 14px; }
+.dash-scope .set-toggle-note { color: var(--ceo-muted, #93a3b3); font-size: 12.5px; line-height: 1.5; margin-top: 2px; }
+.dash-scope .set-toggle { position: relative; flex: none; cursor: pointer; }
+.dash-scope .set-toggle input { position: absolute; opacity: 0; width: 46px !important; height: 26px; margin: 0; cursor: pointer; }
+.dash-scope .set-toggle span { display: block; width: 46px; height: 26px; border-radius: 999px; background: #2c3844; transition: background .15s ease; }
+.dash-scope .set-toggle span::after { content: ''; display: block; width: 20px; height: 20px; border-radius: 50%; background: #e8eef4; margin: 3px; transition: transform .15s ease; }
+.dash-scope .set-toggle input:checked + span { background: #0e8a6d; }
+.dash-scope .set-toggle input:checked + span::after { transform: translateX(20px); }
+.dash-scope .set-toggle input:focus-visible + span { outline: 2px solid #7fd6bd; outline-offset: 2px; }
+.dash-scope .set-toggle input:disabled + span { opacity: .55; }
+.dash-scope .set-template { margin-bottom: 18px; }
+.dash-scope .set-preview { background: #0b1016; border: 1px solid var(--ceo-border, #26313d); border-radius: 10px; padding: 12px 14px; }
+.dash-scope .set-preview-label { display: block; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ceo-muted, #93a3b3); margin-bottom: 6px; }
+.dash-scope .set-preview p { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
+.dash-scope .set-preview p:last-child { margin-bottom: 0; }
+.dash-scope .set-error-list, .dash-scope .set-health-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: #ff8a80; }
+.dash-scope .set-health-list { padding-left: 0; list-style: none; color: var(--ceo-text, #e8eef4); }
+.dash-scope .set-health-list li { display: flex; gap: 9px; align-items: center; padding: 3px 0; }
+@media (max-width: 980px) {
+  .dash-scope .set-layout { grid-template-columns: 1fr; }
+  .dash-scope .set-nav { position: static; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .dash-scope .set-nav-group { margin-bottom: 6px; }
+  .dash-scope .set-nav-link { display: inline-block; }
+}
+@media (max-width: 760px) {
+  .dash-scope .set-service-head { display: none; }
+  .dash-scope .set-service-row { grid-template-columns: 1fr 1fr; }
+  .dash-scope .set-service-name { grid-column: 1 / -1; }
+  .dash-scope .set-sig-row { grid-template-columns: 1fr; }
+  .dash-scope .set-num-head { display: none; }
+  .dash-scope .set-num-row { grid-template-columns: 1fr 1fr; }
+  .dash-scope .set-num-label { grid-column: 1 / -1; }
+  .dash-scope .set-grid2 { grid-template-columns: 1fr; }
+}
+/* --- end GTI Settings hub --- */

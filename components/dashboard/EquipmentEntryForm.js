@@ -5,6 +5,8 @@ import { loadCompanies, loadInspectors, loadRecords, addCompany, addInspector, l
 import { getSession } from '../../lib/dashboard/session';
 import { EQUIPMENT_TYPE_LIST, VALIDITY_OPTIONS, typeById, typeByName, specLabelsFor, checklistFor } from '../../lib/dashboard/certificate-types';
 import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
+import { loadExtendedSettings } from '../../lib/dashboard/settings-extended';
+import { effectiveService, safeNextNumber } from '../../lib/dashboard/settings-extended-schema';
 
 const CITIES = ['Dammam', 'Riyadh', 'Jeddah', 'Jubail', 'Neom', 'Jizan', 'RedSea'];
 const DOC_DEFAULTS = {
@@ -114,6 +116,15 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
   const [photoMsg, setPhotoMsg] = useState('');
   const [draftMsg, setDraftMsg] = useState('');
   const [stickerHint, setStickerHint] = useState('');
+  // Settings > Services & prices / Numbering. Null until loaded; on any
+  // failure loadExtendedSettings returns defaults, so the form keeps
+  // today's catalogue price + next-from-records behaviour.
+  const [services, setServices] = useState(null);
+  const [certHint, setCertHint] = useState('');
+  const priceTouchedRef = useRef(false);
+  const typeRef = useRef(startType);
+  const eff = effectiveService(type, services);
+  const displayName = eff.name;
   const nameplateRef = useRef(null);
   const cameraRef = useRef(null);
   const photosRef = useRef(null);
@@ -121,9 +132,33 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
   useEffect(() => {
     loadCompanies().then(setCompanies).catch(() => {});
     loadInspectors().then(setInspectors).catch(() => {});
-    loadRecords({ lite: true }).then((r) => {
+    Promise.all([
+      loadRecords({ lite: true }).catch(() => []),
+      loadExtendedSettings().catch(() => null),
+    ]).then(([r, ext]) => {
       setRecords(r || []);
-      if (!editing) setForm((f) => (f.certNo ? f : { ...f, certNo: nextCertNo(r), referenceId: f.referenceId || nextCertNo(r) }));
+      if (ext) {
+        setServices(ext.services || {});
+        // Price default from Settings for the current type, unless the
+        // price was already typed by hand or this is a saved record.
+        if (!editing && !priceTouchedRef.current) {
+          const price = effectiveService(typeRef.current, ext.services || {}).price;
+          setForm((f) => ({ ...f, priceSar: price }));
+        }
+      }
+      if (editing) return;
+      const numbering = (ext && ext.numbering) || {};
+      let cert = '';
+      if (numbering.equipmentNext != null) {
+        // Configured numbering wins, but safeNextNumber never reuses a
+        // number already on a record with this prefix.
+        const prefix = numbering.equipmentPrefix || '';
+        cert = prefix + safeNextNumber(prefix, numbering.equipmentNext, (r || []).map((x) => x.certNo));
+        setCertHint('Next number from Settings numbering — editable.');
+      } else {
+        cert = nextCertNo(r);
+      }
+      setForm((f) => (f.certNo ? f : { ...f, certNo: cert, referenceId: f.referenceId || cert }));
     }).catch(() => {});
     getSession().then((s) => {
       if (s && s.role === 'employee') { setLockedBy(s.name); setForm((f) => ({ ...f, createdBy: s.name })); }
@@ -147,11 +182,14 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
 
   function set(key, v) { setForm((f) => ({ ...f, [key]: v })); }
   function changeType(name) {
-    const next = typeByName(name);
+    const wanted = String(name || '').trim().toLowerCase();
+    const next = typeByName(name) || EQUIPMENT_TYPE_LIST.find((t) => effectiveService(t, services).name.toLowerCase() === wanted);
     if (!next || next.kind !== 'equipment' || editing) return;
     setType(next);
+    typeRef.current = next;
+    priceTouchedRef.current = false;
     setForm((f) => ({
-      ...f, priceSar: next.priceSar, validity: next.validity,
+      ...f, priceSar: effectiveService(next, services).price, validity: next.validity,
       expiryDate: expiryFor(f.issueDate, next.validity), referenceStandard: next.standard || '',
       specifications: specLabelsFor(next).map((label) => ({ label, value: '' })),
       checklist: {}, checklistRemarks: {}, description: next.description, savedModel: '',
@@ -212,6 +250,9 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
     return {
       ...f,
       recordType: 'equipment', certificateTypeId: type.id, certificateCategory: type.category,
+      // Stored trade/name stay the catalogue name even when Settings
+      // renames the service: typeByName/checklist/cert lookup key on it.
+      // The renamed name is display-only in this form and the picker.
       trade: type.name, name: (type.name + ' ' + (f.equipmentSerial || f.equipmentPlateId || '')).trim(),
       iqama: '', employeeNo: 'NA', referenceId: f.referenceId || f.certNo,
       modelLevel: f.equipmentModel || '', priceSar: Number(f.priceSar),
@@ -249,7 +290,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
     } catch { setDraftMsg('Could not save this view (photos too large for browser storage).'); }
   }
   function blankChecklist() {
-    const text = type.name + ' — blank checklist\n\n' + checklistFor(type).map((item, i) => (i + 1) + '. ' + item + '  [ ] Satisfactory  [ ] Unsatisfactory  [ ] N/A   Remarks: ______').join('\n');
+    const text = displayName + ' — blank checklist\n\n' + checklistFor(type).map((item, i) => (i + 1) + '. ' + item + '  [ ] Satisfactory  [ ] Unsatisfactory  [ ] N/A   Remarks: ______').join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     a.download = type.id + '-blank-checklist.txt'; a.click();
@@ -303,15 +344,18 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
 
       <FormSection id="eq-equipment" title="Equipment & price">
         <label>Equipment type *
-          <input list="eq-types" required value={type.name} disabled={editing}
+          <input list="eq-types" required value={displayName} disabled={editing}
             onChange={(e) => changeType(e.target.value)} aria-label="Equipment type" />
-          <datalist id="eq-types">{EQUIPMENT_TYPE_LIST.map((t) => <option key={t.id} value={t.name}>{t.category}</option>)}</datalist>
-          <span className="cf-hint">{type.category} · {EQUIPMENT_TYPE_LIST.length} equipment types{editing ? ' · type cannot change on a saved record' : ''}</span>
+          <datalist id="eq-types">{EQUIPMENT_TYPE_LIST
+            .map((t) => ({ t, e: effectiveService(t, services) }))
+            .filter(({ t, e }) => !e.hidden || t.id === type.id)
+            .map(({ t, e }) => <option key={t.id} value={e.name}>{t.category}</option>)}</datalist>
+          <span className="cf-hint">{type.category} · {EQUIPMENT_TYPE_LIST.filter((t) => !effectiveService(t, services).hidden).length} equipment types{editing ? ' · type cannot change on a saved record' : ''}{displayName !== type.name ? ' · saved as ' + type.name : ''}</span>
         </label>
         <label>Price (SAR) *
           <input type="number" min="0" step="0.01" required value={form.priceSar == null ? '' : form.priceSar}
-            onChange={(e) => set('priceSar', e.target.value)} />
-          <span className="cf-hint">{type.priceSar == null ? 'No price set for ' + type.name + ' — enter the price (0 if none).' : 'Default price for ' + type.name + ', editable.'}</span>
+            onChange={(e) => { priceTouchedRef.current = true; set('priceSar', e.target.value); }} />
+          <span className="cf-hint">{eff.price == null ? 'No price set for ' + displayName + ' — enter the price (0 if none).' : 'Default price for ' + displayName + ' from Settings, editable.'}</span>
         </label>
         <div className="full">
           <span className="cf-hint" style={{ display: 'block', marginBottom: 8 }}>Payment status</span>
@@ -327,6 +371,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       <FormSection id="eq-certificate" title="Certificate">
         <label>Certificate number *
           <input type="text" required value={form.certNo} onChange={(e) => setForm((f) => ({ ...f, certNo: e.target.value, referenceId: e.target.value }))} />
+          {certHint && <span className="cf-hint">{certHint}</span>}
         </label>
         <label>Sticker number *
           <input type="text" required value={form.stickerNo} placeholder="e.g. STK-2000000" onChange={(e) => set('stickerNo', e.target.value)} />
@@ -588,7 +633,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       </FormSection>
 
       <FormFooter errors={errors} checked={checked} onCheck={checkEntries}
-        summary={type.name + ' · ' + (form.priceSar == null || form.priceSar === '' ? '—' : Number(form.priceSar).toFixed(2)) + ' SAR · ' + (form.issueDate || '—')}
+        summary={displayName + ' · ' + (form.priceSar == null || form.priceSar === '' ? '—' : Number(form.priceSar).toFixed(2)) + ' SAR · ' + (form.issueDate || '—')}
         submitLabel={submitLabel || 'Generate Certificate'} saving={saving} />
     </form>
   );

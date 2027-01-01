@@ -1,0 +1,96 @@
+// Extended Settings API (like IES Settings). CEO reads/writes all;
+// signed-in employees read the operational subset only (no bank
+// accounts). Firestore deny-all; Admin SDK after session check.
+import { NextResponse } from 'next/server';
+import { getDb, isAdminConfigError } from '../../../../lib/dashboard/server-db';
+import { getApiSession, sameOrigin } from '../../../../lib/dashboard/server-auth';
+import {
+  EXTENDED_COLLECTION, EXTENDED_DOC_ID, mergeExtended, safeNextNumber,
+  validateExtendedInput,
+} from '../../../../lib/dashboard/settings-extended-schema';
+
+function fail(e, message) {
+  if (isAdminConfigError(e)) {
+    return NextResponse.json({ error: 'Server database access is not configured yet.' }, { status: 503 });
+  }
+  return NextResponse.json({ error: message }, { status: 500 });
+}
+
+async function readExtended() {
+  const snap = await getDb().collection(EXTENDED_COLLECTION).doc(EXTENDED_DOC_ID).get();
+  return mergeExtended(snap.exists ? snap.data() : null);
+}
+
+// Highest existing numbers, so numbering settings can show a safe next
+// value that never reuses a certificate/invoice/quote number.
+async function numberingFacts(settings) {
+  const db = getDb();
+  const [records, quotes, invoices] = await Promise.all([
+    db.collection('records').select('certNo', 'recordType', 'trade').limit(5000).get(),
+    db.collection('quotes').select('reference').limit(2000).get().catch(() => ({ docs: [] })),
+    db.collection('invoices').select('reference').limit(2000).get().catch(() => ({ docs: [] })),
+  ]);
+  const certNos = records.docs.map((d) => (d.data() || {}).certNo);
+  const n = settings.numbering;
+  return {
+    equipmentNextSafe: safeNextNumber(n.equipmentPrefix, n.equipmentNext, certNos),
+    operatorNextSafe: safeNextNumber(n.operatorPrefix, n.operatorNext, certNos),
+    welderNextSafe: safeNextNumber(n.welderPrefix, n.welderNext, certNos),
+    invoiceNextSafe: safeNextNumber(n.invoicePrefix, n.invoiceNext,
+      invoices.docs.map((d) => (d.data() || {}).reference)),
+    quoteNextSafe: safeNextNumber(n.quotePrefix, n.quoteNext,
+      quotes.docs.map((d) => (d.data() || {}).reference)),
+    recordCount: records.size,
+  };
+}
+
+export async function GET() {
+  const session = await getApiSession();
+  if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  try {
+    const settings = await readExtended();
+    const facts = await numberingFacts(settings).catch(() => null);
+    if (session.role !== 'ceo') {
+      // Operational subset: no bank accounts for employees.
+      return NextResponse.json({
+        settings: { ...settings, bankAccounts: [] },
+        numberingFacts: facts,
+      });
+    }
+    return NextResponse.json({ settings, numberingFacts: facts });
+  } catch (e) {
+    return fail(e, 'Could not load settings. Try again.');
+  }
+}
+
+export async function POST(req) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: 'Bad origin.' }, { status: 403 });
+  const session = await getApiSession();
+  if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
+  if (session.role !== 'ceo') return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
+  let body = null;
+  try { body = await req.json(); } catch {
+    return NextResponse.json({ error: 'Invalid data.' }, { status: 400 });
+  }
+  try {
+    const current = await readExtended();
+    const { ok, data, error } = validateExtendedInput(body, current);
+    if (!ok) return NextResponse.json({ error }, { status: 400 });
+    // Numbering safeguard: a configured next below the safe value is
+    // raised to the safe value, never allowed to reuse a number.
+    const facts = await numberingFacts(data).catch(() => null);
+    if (facts) {
+      const pairs = [['equipmentNext', facts.equipmentNextSafe],
+        ['operatorNext', facts.operatorNextSafe], ['welderNext', facts.welderNextSafe],
+        ['invoiceNext', facts.invoiceNextSafe], ['quoteNext', facts.quoteNextSafe]];
+      for (const [key, safe] of pairs) {
+        if (data.numbering[key] != null && data.numbering[key] < safe) data.numbering[key] = safe;
+      }
+    }
+    await getDb().collection(EXTENDED_COLLECTION).doc(EXTENDED_DOC_ID)
+      .set({ ...data, updatedAt: new Date().toISOString() }, { merge: true });
+    return NextResponse.json({ settings: data, numberingFacts: facts });
+  } catch (e) {
+    return fail(e, 'Could not save settings. Try again.');
+  }
+}

@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { loadRecords, isWelder } from '../../../../lib/dashboard/store';
 import { CERTIFICATE_TYPES, EQUIPMENT_CATEGORIES, OPERATOR_CATEGORIES } from '../../../../lib/dashboard/certificate-types';
+import { loadExtendedSettings } from '../../../../lib/dashboard/settings-extended';
+import { effectiveService } from '../../../../lib/dashboard/settings-extended-schema';
 
 const CATEGORIES = [...EQUIPMENT_CATEGORIES, ...OPERATOR_CATEGORIES];
 function hrefFor(type) {
@@ -18,9 +20,9 @@ function TypeCard({ type, count }) {
       <span className="gen-card-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" /></svg>
       </span>
-      <b>{type.name}</b>
+      <b>{type.displayName || type.name}</b>
       <span>{type.description}</span>
-      <span>{type.category} · {type.validity}{type.priceSar != null ? ' · ' + type.priceSar + ' SAR' : ''}{count > 0 ? ' · ' + count + ' saved' : ''}</span>
+      <span>{type.category} · {type.validity}{type.effPrice != null ? ' · ' + type.effPrice + ' SAR' : ''}{type.arabic ? ' · ' + type.arabic : ''}{count > 0 ? ' · ' + count + ' saved' : ''}</span>
     </Link>
   );
 }
@@ -33,6 +35,14 @@ function typeIdOf(r) {
 
 export default function GenerateCertificate() {
   const [records, setRecords] = useState(null);
+  // Services settings (rename / price / hide). Null until loaded and on
+  // any failure: the picker then shows the plain catalogue, never breaks.
+  const [services, setServices] = useState(null);
+  useEffect(() => { loadExtendedSettings().then((x) => setServices(x.services || {})).catch(() => setServices(null)); }, []);
+  const visibleTypes = useMemo(() => CERTIFICATE_TYPES
+    .map((t) => { const e = effectiveService(t, services); return { ...t, displayName: e.name, effPrice: e.price, arabic: e.arabic, hidden: e.hidden }; })
+    .filter((t) => !t.hidden), [services]);
+  const visibleById = useMemo(() => new Map(visibleTypes.map((t) => [t.id, t])), [visibleTypes]);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('All types');
   useEffect(() => { loadRecords({ lite: true }).then((r) => setRecords(r || [])).catch(() => setRecords([])); }, []);
@@ -44,18 +54,20 @@ export default function GenerateCertificate() {
   const recent = useMemo(() => {
     const seen = [];
     (records || []).forEach((r) => { const id = typeIdOf(r); if (id && !seen.includes(id)) seen.push(id); });
-    return seen.slice(0, 6).map((id) => CERTIFICATE_TYPES.find((t) => t.id === id)).filter(Boolean);
-  }, [records]);
-  const mostUsed = useMemo(() => Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8)
-    .map(([id]) => CERTIFICATE_TYPES.find((t) => t.id === id)).filter(Boolean), [counts]);
+    return seen.map((id) => visibleById.get(id)).filter(Boolean).slice(0, 6);
+  }, [records, visibleById]);
+  const mostUsed = useMemo(() => Object.entries(counts).sort((a, b) => b[1] - a[1])
+    .map(([id]) => visibleById.get(id)).filter(Boolean).slice(0, 8), [counts, visibleById]);
   const query = q.trim().toLowerCase();
   const filtering = Boolean(query) || cat !== 'All types';
-  const shown = useMemo(() => CERTIFICATE_TYPES.filter((t) =>
+  const shown = useMemo(() => visibleTypes.filter((t) =>
     (cat === 'All types' || t.category === cat) &&
-    (!query || t.name.toLowerCase().includes(query) || t.category.toLowerCase().includes(query) || t.description.toLowerCase().includes(query))
-  ), [cat, query]);
+    (!query || t.displayName.toLowerCase().includes(query) || t.name.toLowerCase().includes(query) ||
+      (t.arabic || '').toLowerCase().includes(query) || t.category.toLowerCase().includes(query) || t.description.toLowerCase().includes(query))
+  ), [cat, query, visibleTypes]);
   const grouped = CATEGORIES.map((c) => ({ category: c, types: shown.filter((t) => t.category === c) })).filter((g) => g.types.length);
-  const catTypeCount = (c) => CERTIFICATE_TYPES.filter((t) => t.category === c).length;
+  const catTypeCount = (c) => visibleTypes.filter((t) => t.category === c).length;
+  const shownCategories = CATEGORIES.filter((c) => catTypeCount(c) > 0 || cat === c);
 
   return (
     <div className="ceo-page gen-page">
@@ -76,7 +88,7 @@ export default function GenerateCertificate() {
         <kbd>/</kbd>
       </div>
       <div className="gen-pills" role="tablist" aria-label="Categories">
-        {['All types', ...CATEGORIES].map((name) => (
+        {['All types', ...shownCategories].map((name) => (
           <button key={name} type="button" role="tab" aria-selected={cat === name}
             className={'gen-pill' + (cat === name ? ' active' : '')} onClick={() => setCat(name)}>{name}</button>
         ))}
@@ -84,9 +96,9 @@ export default function GenerateCertificate() {
       <div className="gen-layout">
         <aside className="gen-cats">
           <button type="button" className={'gen-cat' + (cat === 'All types' ? ' active' : '')} onClick={() => setCat('All types')}>
-            <span>All types</span><span>{CERTIFICATE_TYPES.length}</span>
+            <span>All types</span><span>{visibleTypes.length}</span>
           </button>
-          {CATEGORIES.map((c) => (
+          {shownCategories.map((c) => (
             <button key={c} type="button" className={'gen-cat' + (cat === c ? ' active' : '')} onClick={() => setCat(c)}>
               <span>{c}</span><span>{catTypeCount(c)}</span>
             </button>
@@ -115,9 +127,9 @@ export default function GenerateCertificate() {
           ))}
           {!filtering && (
             <section className="gen-panel">
-              <div className="gen-panel-head"><span>ALL TYPES · {CERTIFICATE_TYPES.length}</span></div>
+              <div className="gen-panel-head"><span>ALL TYPES · {visibleTypes.length}</span></div>
               <h2>Pick a category or search</h2>
-              <p className="ceo-note">249 equipment types and 52 operator / welder types. Choose a category on the left, or search above — for example “excavator”, “chain sling”, “fire extinguisher”, “pressure gauge”.</p>
+              <p className="ceo-note">{visibleTypes.filter((t) => t.kind === 'equipment').length} equipment types and {visibleTypes.filter((t) => t.kind !== 'equipment').length} operator / welder types. Choose a category on the left, or search above — for example “excavator”, “chain sling”, “fire extinguisher”, “pressure gauge”.</p>
             </section>
           )}
         </div>

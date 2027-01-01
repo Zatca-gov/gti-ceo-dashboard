@@ -1,8 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { loadCompanies, loadInspectors, addCompany, addInspector, loadNextSticker } from '../../lib/dashboard/store';
+import { loadCompanies, loadInspectors, addCompany, addInspector, loadNextSticker, loadRecords } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
 import { FormHeader, FormTabs, FormSection, Checklist, ValidityPills, FormFooter, missingFields } from './FormChrome';
+import { typeById } from '../../lib/dashboard/certificate-types';
+import { loadExtendedSettings } from '../../lib/dashboard/settings-extended';
+import { effectiveService, safeNextNumber } from '../../lib/dashboard/settings-extended-schema';
+
+const WELDER_TYPE = typeById('op-welder');
 
 /**
  * Welder-only entry form — separate from the operator EntryForm, modelled
@@ -42,7 +47,7 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
     positionsQualified: 'F.H OH - FILLET', electrodeClass: 'E7018 R',
     fNo: '4', jointType: 'T (Plate To Pipe)', testMethod: 'Mechanical',
     placeOfIssue: '', stickerNo: '', issueDate: todayStr(), expiryDate: addMonthsStr(todayStr(), 6),
-    status: 'Enabled', checklist: {}, photo: null, createdBy: '',
+    status: 'Enabled', checklist: {}, photo: null, createdBy: '', priceSar: '',
   };
   const [form, setForm] = useState(() => {
     const remembered = typeof window !== 'undefined' ? (window.localStorage.getItem('gti-created-by') || '') : '';
@@ -66,6 +71,13 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
   const [errors, setErrors] = useState([]);
   const [checked, setChecked] = useState(false);
   const [stickerHint, setStickerHint] = useState('');
+  // Settings > Services & prices / Numbering (null until loaded; failure
+  // returns defaults, so the form keeps today's behaviour).
+  const [services, setServices] = useState(null);
+  const [certHint, setCertHint] = useState('');
+  const priceTouchedRef = useRef(false);
+  const isNew = !((initial || {}).id || (initial || {}).certNo || (initial || {}).symbolId);
+  const displayName = WELDER_TYPE ? effectiveService(WELDER_TYPE, services).name : 'Welder';
   const photoRef = useRef(null);
   const cameraRef = useRef(null);
 
@@ -81,6 +93,27 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
   useEffect(() => {
     loadCompanies().then(setCompanies);
     loadInspectors().then(setInspectors);
+    loadExtendedSettings().then((ext) => {
+      setServices(ext.services || {});
+      if (!isNew) return;
+      // Price default from Settings, unless typed by hand.
+      if (WELDER_TYPE && !priceTouchedRef.current) {
+        const price = effectiveService(WELDER_TYPE, ext.services || {}).price;
+        if (price != null) setForm((f) => ({ ...f, priceSar: price }));
+      }
+      const numbering = ext.numbering || {};
+      const prefix = numbering.welderPrefix || '';
+      loadRecords({ lite: true }).then((records) => {
+        const existing = (records || []).map((r) => r.certNo);
+        // Prefill only when a next number is configured or records with
+        // this prefix already exist — never invent e.g. GR1 from nothing.
+        const prefixSeen = prefix && existing.some((c) => String(c || '').toUpperCase().startsWith(prefix.toUpperCase()));
+        if (numbering.welderNext == null && !prefixSeen) return;
+        const cert = prefix + safeNextNumber(prefix, numbering.welderNext, existing);
+        setForm((f) => (f.symbolId ? f : { ...f, symbolId: cert }));
+        setCertHint('Next number from Settings numbering — editable.');
+      }).catch(() => {});
+    }).catch(() => {});
     if (!(initial || {}).stickerNo) {
       loadNextSticker().then((j) => {
         if (j && j.nextUp) {
@@ -93,6 +126,7 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
   }, []);
 
   function set(key, v) { setForm((f) => ({ ...f, [key]: v })); }
+
 
   // Expiry auto-follows Issue date (+ 6 months) until the user edits it.
   useEffect(() => {
@@ -153,7 +187,10 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
       const r = onSubmit({
         ...form,
         createdBy: lockedBy || form.createdBy,
+        // Stored trade stays the catalogue name; a Settings rename is
+        // display-only (typeByName/checklist lookup key on it).
         trade: 'Welder',
+        priceSar: form.priceSar === '' || form.priceSar == null ? null : Number(form.priceSar),
         recordType: 'welder',
         certNo: symbol,
         referenceId: symbol,
@@ -168,10 +205,10 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
 
   return (
     <form className="form cf-form" onSubmit={submit} noValidate>
-      <FormHeader title="Welder Certificate" backHref="/dashboard/ceo/generate" />
+      <FormHeader title={displayName + ' Certificate'} backHref="/dashboard/ceo/generate" />
       <FormTabs items={[
         { label: 'Client', href: '#cf-client', active: true },
-        { label: 'Welder Certificate', href: '#cf-particulars' },
+        { label: displayName + ' Certificate', href: '#cf-particulars' },
         { label: 'Bulk generate', href: '/dashboard/import' },
         { label: 'Checklist', href: '#cf-checklist' },
         { label: 'Owner & Examination', href: '#cf-owner' },
@@ -206,9 +243,10 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
         )}
       </FormSection>
 
-      <FormSection id="cf-particulars" title="Welder particulars">
+      <FormSection id="cf-particulars" title={displayName + ' particulars'}>
         <label>Symbol / I.D No. *
           <input type="text" required value={form.symbolId} onChange={(e) => set('symbolId', e.target.value)} />
+          {certHint && <span className="cf-hint">{certHint}</span>}
         </label>
         <label>Card No. (auto)
           <input type="text" readOnly value={cardNo} aria-readonly="true" />
@@ -217,6 +255,13 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
         <label>Sticker Number
           <input type="text" value={form.stickerNo || ''} placeholder="e.g. STK-2000000" onChange={(e) => set('stickerNo', e.target.value)} />
           {stickerHint && <span className="cf-hint">{stickerHint}</span>}
+        </label>
+        <label>Price (SAR)
+          <input type="number" min="0" step="0.01" value={form.priceSar == null ? '' : form.priceSar}
+            onChange={(e) => { priceTouchedRef.current = true; set('priceSar', e.target.value); }} />
+          <span className="cf-hint">{WELDER_TYPE && effectiveService(WELDER_TYPE, services).price != null
+            ? 'Default price for ' + displayName + ' from Settings, editable.'
+            : 'Optional — no price set for ' + displayName + ' in Settings.'}</span>
         </label>
         <label>Welder Name *
           <input type="text" required value={form.name} onChange={(e) => set('name', e.target.value)} />

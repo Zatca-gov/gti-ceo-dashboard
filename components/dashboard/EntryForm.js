@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { loadCompanies, loadInspectors, addCompany, addInspector, loadNextSticker } from '../../lib/dashboard/store';
+import { loadCompanies, loadInspectors, addCompany, addInspector, loadNextSticker, loadRecords } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
 import { FormHeader, FormTabs, FormSection, Checklist, ValidityPills, FormFooter, missingFields } from './FormChrome';
 import { OPERATOR_TYPE_LIST } from '../../lib/dashboard/certificate-types';
+import { loadExtendedSettings } from '../../lib/dashboard/settings-extended';
+import { effectiveService, safeNextNumber } from '../../lib/dashboard/settings-extended-schema';
 
 const CITIES = ['Dammam', 'Riyadh', 'Jeddah', 'Jubail', 'Neom', 'Jizan', 'RedSea'];
 
@@ -22,7 +24,7 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
     name: '', iqama: '', employeeNo: 'NA', company: '', trade: '',
     certNo: '', stickerNo: '', referenceId: '',
     issueDate: '', expiryDate: '', examiner: 'Mehtab Ur Rahman', city: 'Dammam',
-    modelLevel: '', description: '', checklist: {}, photo: null, createdBy: '',
+    modelLevel: '', description: '', checklist: {}, photo: null, createdBy: '', priceSar: '',
   };
   const [form, setForm] = useState(() => {
     const remembered = typeof window !== 'undefined' ? (window.localStorage.getItem('gti-created-by') || '') : '';
@@ -45,6 +47,17 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
   const [errors, setErrors] = useState([]);
   const [checked, setChecked] = useState(false);
   const [stickerHint, setStickerHint] = useState('');
+  // Settings > Services & prices / Numbering (null until loaded; failure
+  // returns defaults, so the form keeps today's behaviour).
+  const [services, setServices] = useState(null);
+  const [certHint, setCertHint] = useState('');
+  const priceTouchedRef = useRef(false);
+  const tradeRef = useRef((initial || {}).trade || '');
+  // New entry vs editing a saved record: only new entries get the
+  // settings price / next certificate number prefilled.
+  const isNew = !((initial || {}).id || (initial || {}).certNo);
+  const tradeType = OPERATOR_TYPE_LIST.find((t) => t.name === form.trade) || null;
+  const displayTrade = tradeType ? effectiveService(tradeType, services).name : form.trade;
   const photoRef = useRef(null);
   const cameraRef = useRef(null);
 
@@ -66,6 +79,28 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
   useEffect(() => {
     loadCompanies().then(setCompanies);
     loadInspectors().then(setInspectors);
+    loadExtendedSettings().then((ext) => {
+      setServices(ext.services || {});
+      if (!isNew) return;
+      // Price default from Settings for the chosen trade, unless typed.
+      const t = OPERATOR_TYPE_LIST.find((x) => x.name === tradeRef.current);
+      if (t && !priceTouchedRef.current) {
+        const price = effectiveService(t, ext.services || {}).price;
+        setForm((f) => ({ ...f, priceSar: price == null ? '' : price }));
+      }
+      const numbering = ext.numbering || {};
+      const prefix = numbering.operatorPrefix || '';
+      loadRecords({ lite: true }).then((records) => {
+        const existing = (records || []).map((r) => r.certNo);
+        // Prefill only when a next number is configured or records with
+        // this prefix already exist — never invent e.g. GR1 from nothing.
+        const prefixSeen = prefix && existing.some((c) => String(c || '').toUpperCase().startsWith(prefix.toUpperCase()));
+        if (numbering.operatorNext == null && !prefixSeen) return;
+        const cert = prefix + safeNextNumber(prefix, numbering.operatorNext, existing);
+        setForm((f) => (f.certNo ? f : { ...f, certNo: cert, referenceId: f.referenceId || cert }));
+        setCertHint('Next number from Settings numbering — editable.');
+      }).catch(() => {});
+    }).catch(() => {});
     if (!(initial || {}).stickerNo) {
       loadNextSticker().then((j) => {
         if (j && j.nextUp) {
@@ -78,6 +113,7 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
   }, []);
 
   function set(key, v) { setForm((f) => ({ ...f, [key]: v })); }
+
 
   // Operator photo: small files are stored as-is; larger ones are
   // downscaled in the browser to max 300px wide (JPEG) so the data URL
@@ -138,7 +174,11 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
     if (saving) return;
     if (checkEntries().length) return;
     setSaving(true);
-    const payload = lockedBy ? { ...form, createdBy: lockedBy } : form;
+    const payload = {
+      ...form,
+      ...(lockedBy ? { createdBy: lockedBy } : {}),
+      priceSar: form.priceSar === '' || form.priceSar == null ? null : Number(form.priceSar),
+    };
     try { window.localStorage.setItem('gti-created-by', (payload.createdBy || '').trim()); } catch { /* ignore */ }
     try {
       const r = onSubmit(payload);
@@ -146,7 +186,7 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
     } catch { setSaving(false); }
   }
 
-  const title = (form.trade || 'Operator') + ' Certificate';
+  const title = (displayTrade || 'Operator') + ' Certificate';
   return (
     <form className="form cf-form" onSubmit={submit} noValidate>
       <FormHeader title={title} backHref="/dashboard/ceo/generate" />
@@ -189,9 +229,10 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
         )}
       </FormSection>
 
-      <FormSection id="cf-particulars" title={(form.trade || 'Operator') + ' particulars'}>
+      <FormSection id="cf-particulars" title={(displayTrade || 'Operator') + ' particulars'}>
         <label>Certificate / IRC No. *
           <input type="text" required value={form.certNo} onChange={(e) => set('certNo', e.target.value)} />
+          {certHint && <span className="cf-hint">{certHint}</span>}
         </label>
         <label>Reference ID / Card No. *
           <input type="text" required value={form.referenceId} placeholder="e.g. IRC2000000" onChange={(e) => set('referenceId', e.target.value)} />
@@ -208,10 +249,17 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
         <label>Operator / Trade *
           <select required value={TRADES.includes(form.trade) ? form.trade : (form.trade ? '__custom__' : '')} onChange={(e) => {
             if (e.target.value === '__add__' || e.target.value === '__custom__') { setShowTrade(true); return; }
-            setShowTrade(false); set('trade', e.target.value);
+            setShowTrade(false); priceTouchedRef.current = false; tradeRef.current = e.target.value;
+            const t = OPERATOR_TYPE_LIST.find((x) => x.name === e.target.value);
+            const price = t && isNew ? effectiveService(t, services).price : undefined;
+            setForm((f) => ({ ...f, trade: e.target.value, ...(price === undefined ? {} : { priceSar: price == null ? '' : price }) }));
           }}>
             <option value="">— Select trade —</option>
-            {TRADES.map((t) => <option key={t} value={t}>{t}</option>)}
+            {OPERATOR_TYPE_LIST
+              .map((t) => ({ t, e: effectiveService(t, services) }))
+              .filter(({ t, e }) => !e.hidden || t.name === form.trade)
+              .sort((a, b) => a.e.name.localeCompare(b.e.name))
+              .map(({ t, e }) => <option key={t.id} value={t.name}>{e.name}</option>)}
             <option value="__custom__">Other (typed below)…</option>
             <option value="__add__">+ Add new trade…</option>
           </select>
@@ -221,6 +269,13 @@ export default function EntryForm({ initial, submitLabel, onSubmit }) {
             <input type="text" required value={form.trade} placeholder="Type trade, e.g. Welding" onChange={(e) => set('trade', e.target.value)} />
           </label>
         )}
+        <label>Price (SAR)
+          <input type="number" min="0" step="0.01" value={form.priceSar == null ? '' : form.priceSar}
+            onChange={(e) => { priceTouchedRef.current = true; set('priceSar', e.target.value); }} />
+          <span className="cf-hint">{tradeType && effectiveService(tradeType, services).price != null
+            ? 'Default price for ' + displayTrade + ' from Settings, editable.'
+            : 'Optional — no price set for this trade in Settings.'}</span>
+        </label>
         <label>Sticker Number *
           <input type="text" required value={form.stickerNo} placeholder="e.g. STK-2000000" onChange={(e) => set('stickerNo', e.target.value)} />
           {stickerHint && <span className="cf-hint">{stickerHint}</span>}
