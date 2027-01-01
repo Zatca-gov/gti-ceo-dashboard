@@ -31,6 +31,24 @@ export default function CeoTeam() {
   const [errors, setErrors] = useState([]);
   const [checked, setChecked] = useState(false);
   const [search, setSearch] = useState('');
+  const [view, setView] = useState('all'); // all | active | inactive
+
+  // Sidebar Active/Inactive logins links land with ?view=active|inactive.
+  useEffect(() => {
+    try {
+      const v = new URLSearchParams(window.location.search).get('view');
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of ?view= on mount
+      if (v === 'active' || v === 'inactive') setView(v);
+    } catch { /* keep all */ }
+  }, []);
+  function goView(v) {
+    setView(v);
+    try {
+      const url = new URL(window.location.href);
+      if (v === 'all') url.searchParams.delete('view'); else url.searchParams.set('view', v);
+      window.history.replaceState(null, '', url);
+    } catch { /* view state still applies */ }
+  }
 
   function load() {
     setLoadError('');
@@ -121,7 +139,11 @@ export default function CeoTeam() {
     }
   }
 
+  const activeCount = (employees || []).filter((e) => e.active).length;
+  const inactiveCount = (employees || []).length - activeCount;
   const shownEmployees = (employees || []).filter((emp) => {
+    if (view === 'active' && !emp.active) return false;
+    if (view === 'inactive' && emp.active) return false;
     const needle = search.trim().toLowerCase();
     if (!needle) return true;
     return [emp.name, emp.email, emp.active ? 'active' : 'deactivated']
@@ -185,7 +207,15 @@ export default function CeoTeam() {
       </div>
 
       <div className="ceo-panel">
-        <h2 id="logins">Employee logins</h2>
+        <h2 id="logins">Employee logins{view === 'active' ? ' — active' : view === 'inactive' ? ' — inactive' : ''}</h2>
+        <div className="ceo-tabs" role="group" aria-label="Login status" style={{ marginBottom: 14 }}>
+          <button type="button" className={view === 'all' ? 'on' : ''} onClick={() => goView('all')}>
+            All logins{employees ? ' (' + employees.length + ')' : ''}</button>
+          <button type="button" className={view === 'active' ? 'on' : ''} onClick={() => goView('active')}>
+            Active logins ({activeCount})</button>
+          <button type="button" className={view === 'inactive' ? 'on' : ''} onClick={() => goView('inactive')}>
+            Inactive logins ({inactiveCount})</button>
+        </div>
         {employees !== null && employees.length > 0 && (
           <input
             type="search"
@@ -202,7 +232,11 @@ export default function CeoTeam() {
           <p className="ceo-note">No employee accounts yet. Nothing has been created here, and no one has been given a sign-in.</p>
         )}
         {employees !== null && employees.length > 0 && shownEmployees.length === 0 && (
-          <p className="ceo-note">No employee matches “{search}”.</p>
+          <p className="ceo-note">
+            {search
+              ? 'No employee matches “' + search + '”' + (view !== 'all' ? ' in ' + view + ' logins.' : '.')
+              : 'No ' + view + ' logins.'}
+          </p>
         )}
         {employees !== null && shownEmployees.length > 0 && (
           <table className="ceo-table">

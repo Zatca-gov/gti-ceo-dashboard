@@ -8,6 +8,236 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { loadRecords } from '../../../../lib/dashboard/store';
 import { dataQuality, recordSearchFields, scoreFields } from '../../../../lib/dashboard/search';
+import { CERTIFICATE_TYPES } from '../../../../lib/dashboard/certificate-types';
+import {
+  calculateLoadTest, swlTable, standardsRows, searchStandards,
+  filterSavedCalculations, toCsv,
+} from '../../../../lib/dashboard/load-calc';
+
+const SAVED_KEY = 'gti-load-calculations';
+
+function downloadCsv(filename, csv) {
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function LoadCalculator() {
+  const [form, setForm] = useState({
+    label: '', ratedCapacity: '', referenceRadius: '3', radius: '', boomLength: '', testLoadPercent: '100',
+  });
+  const [saved, setSaved] = useState([]);
+  const [savedQ, setSavedQ] = useState('');
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(SAVED_KEY) || '[]');
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore of saved calculations
+      if (Array.isArray(raw)) setSaved(raw);
+    } catch { setSaved([]); }
+  }, []);
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const calc = calculateLoadTest(form);
+  const table = calc.ok ? swlTable(form) : [];
+  const shownSaved = filterSavedCalculations(saved, savedQ);
+
+  function persist(list) {
+    setSaved(list);
+    try { window.localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch { /* storage full/blocked */ }
+  }
+  function save() {
+    if (!calc.ok) return;
+    const row = {
+      id: 'calc-' + Date.now(), // eslint-disable-line react-hooks/purity -- event handler, not render
+      label: form.label.trim() || 'Load test calculation',
+      savedAt: new Date().toISOString().slice(0, 10),
+      ratedCapacity: calc.ratedCapacity, referenceRadius: calc.referenceRadius,
+      radius: calc.radius, boomLength: calc.boomLength || '',
+      testLoadPercent: calc.testLoadPercent, swlAtRadius: calc.swlAtRadius,
+      testLoad: calc.testLoad, testMoment: calc.testMoment,
+    };
+    persist([row, ...saved]);
+    setNotice('Saved “' + row.label + '” — saved calculations stay in this browser.');
+  }
+  const field = (label, key, step) => (
+    <label>{label}
+      <input type="number" min="0" step={step || 'any'} value={form[key]}
+        onChange={(e) => set({ [key]: e.target.value })} style={{ width: '100%', marginTop: 6 }} />
+    </label>
+  );
+  return (
+    <div>
+      <div className="ceo-panel">
+        <h2>Load test calculator</h2>
+        <p className="ceo-note">
+          Estimate only: allowable load = rated capacity × reference radius ÷ radius, never above the
+          rated capacity. <b>The inspector must verify every figure against the crane manufacturer’s
+          load chart</b> before any test — this does not replace the load chart.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
+          <label>Label (crane / site)
+            <input type="text" value={form.label} placeholder="e.g. Mobile crane — Jubail site"
+              onChange={(e) => set({ label: e.target.value })} style={{ width: '100%', marginTop: 6 }} />
+          </label>
+          {field('Rated capacity (tonnes)', 'ratedCapacity')}
+          {field('Reference radius — rated at (m)', 'referenceRadius')}
+          {field('Test radius (m)', 'radius')}
+          {field('Boom length (m)', 'boomLength')}
+          {field('Test load (% of SWL at radius)', 'testLoadPercent')}
+        </div>
+        {!calc.ok && form.ratedCapacity !== '' && (
+          <p className="ceo-note" style={{ marginTop: 12 }}>{calc.errors.join(' · ')}</p>
+        )}
+        {calc.ok && (
+          <>
+            <div className="ceo-cards" style={{ marginTop: 16 }}>
+              <div className="ceo-card hero"><span>Test load</span><b>{calc.testLoad} t</b><span>{calc.testLoadPercent}% of SWL at {calc.radius} m</span></div>
+              <div className="ceo-card"><span>SWL at {calc.radius} m (estimate)</span><b>{calc.swlAtRadius} t</b><span>verify against load chart</span></div>
+              <div className="ceo-card"><span>Test load moment</span><b>{calc.testMoment} t·m</b><span>test load × radius</span></div>
+              <div className="ceo-card"><span>Utilisation</span><b>{calc.utilisationPercent}%</b><span>of SWL at this radius</span></div>
+            </div>
+            {calc.warnings.map((w) => <p key={w} className="ceo-note">⚠ {w}</p>)}
+            <div className="ceo-btn-row">
+              <button type="button" className="ceo-btn" onClick={save}>Save calculation</button>
+              <button type="button" className="ceo-btn ghost" onClick={() => downloadCsv(
+                'swl-at-radius.csv',
+                toCsv(table, [
+                  { key: 'radius', label: 'Radius (m)' },
+                  { key: 'allowableLoad', label: 'Allowable load estimate (t)' },
+                  { key: 'loadMoment', label: 'Load moment (t·m)' },
+                ]))}>Export SWL table (CSV)</button>
+            </div>
+            {notice && <p className="ceo-note">{notice}</p>}
+            <h3 style={{ marginTop: 20 }}>SWL at radius — estimate</h3>
+            <table className="ceo-table">
+              <thead><tr><th>Radius (m)</th><th>Allowable load (t)</th><th>Load moment (t·m)</th><th></th></tr></thead>
+              <tbody>
+                {table.map((r) => (
+                  <tr key={r.radius} style={Math.abs(r.radius - calc.radius) < 0.005 ? { fontWeight: 700 } : undefined}>
+                    <td>{r.radius}</td><td>{r.allowableLoad}</td><td>{r.loadMoment}</td>
+                    <td>{Math.abs(r.radius - calc.radius) < 0.005 ? '← test radius' : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="ceo-note">Radii beyond the boom length are not shown. Always confirm with the manufacturer load chart for the exact boom configuration.</p>
+          </>
+        )}
+      </div>
+
+      <div className="ceo-panel">
+        <div className="ceo-panel-head">
+          <h2>Saved calculations — {saved.length}</h2>
+          {saved.length > 0 && (
+            <button type="button" className="ceo-btn small ghost" onClick={() => downloadCsv(
+              'load-test-calculations.csv',
+              toCsv(shownSaved, [
+                { key: 'label', label: 'Label' }, { key: 'savedAt', label: 'Saved' },
+                { key: 'ratedCapacity', label: 'Rated capacity (t)' },
+                { key: 'referenceRadius', label: 'Reference radius (m)' },
+                { key: 'radius', label: 'Test radius (m)' },
+                { key: 'boomLength', label: 'Boom length (m)' },
+                { key: 'testLoadPercent', label: 'Test load %' },
+                { key: 'swlAtRadius', label: 'SWL at radius estimate (t)' },
+                { key: 'testLoad', label: 'Test load (t)' },
+                { key: 'testMoment', label: 'Test moment (t·m)' },
+              ]))}>Export CSV</button>
+          )}
+        </div>
+        <input type="search" value={savedQ} onChange={(e) => setSavedQ(e.target.value)}
+          placeholder="Search saved calculations…" aria-label="Search saved calculations" style={{ width: '100%' }} />
+        {saved.length === 0 && <p className="ceo-note">No saved calculations yet — run a calculation above and save it. Saved calculations stay in this browser.</p>}
+        {saved.length > 0 && shownSaved.length === 0 && <p className="ceo-note">No saved calculation matches “{savedQ}”.</p>}
+        {shownSaved.length > 0 && (
+          <table className="ceo-table">
+            <thead><tr><th>Label</th><th>Saved</th><th>Rated</th><th>Radius</th><th>Test load</th><th></th></tr></thead>
+            <tbody>
+              {shownSaved.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.label}</td><td>{c.savedAt}</td>
+                  <td>{c.ratedCapacity} t @ {c.referenceRadius} m</td>
+                  <td>{c.radius} m{c.boomLength ? ' · boom ' + c.boomLength + ' m' : ''}</td>
+                  <td>{c.testLoad} t ({c.testLoadPercent}%)</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <button type="button" className="ceo-btn small ghost" onClick={() => setForm({
+                      label: c.label, ratedCapacity: String(c.ratedCapacity),
+                      referenceRadius: String(c.referenceRadius), radius: String(c.radius),
+                      boomLength: String(c.boomLength || ''), testLoadPercent: String(c.testLoadPercent),
+                    })}>Load</button>{' '}
+                    <button type="button" className="ceo-btn small danger"
+                      onClick={() => persist(saved.filter((x) => x.id !== c.id))}>Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StandardsReference() {
+  const rows = useMemo(() => standardsRows(CERTIFICATE_TYPES), []);
+  const categories = useMemo(() => [...new Set(rows.map((r) => r.category).filter(Boolean))].sort(), [rows]);
+  const [q, setQ] = useState('');
+  const [category, setCategory] = useState('all');
+  const [kind, setKind] = useState('all');
+  const [shown, setShown] = useState(100);
+  const filtered = searchStandards(rows, { query: q, category, kind });
+  return (
+    <div className="ceo-panel">
+      <div className="ceo-panel-head">
+        <h2>Standards reference — {filtered.length} of {rows.length} types</h2>
+        <button type="button" className="ceo-btn small ghost" disabled={filtered.length === 0}
+          onClick={() => downloadCsv('standards-reference.csv', toCsv(filtered, [
+            { key: 'type', label: 'Type' }, { key: 'category', label: 'Category' },
+            { key: 'kind', label: 'Kind' }, { key: 'standard', label: 'Reference standard' },
+            { key: 'validity', label: 'Validity' },
+          ]))}>Export CSV</button>
+      </div>
+      <p className="ceo-note">The reference standard recorded for each certificate type in the GTI catalogue. “Not recorded” means the catalogue has no standard for that type yet.</p>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+        <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setShown(100); }}
+          placeholder="Search type, category or standard (e.g. LOLER, EN 13000)…"
+          aria-label="Search standards" style={{ flex: '1 1 260px' }} />
+        <select value={category} aria-label="Category" onChange={(e) => { setCategory(e.target.value); setShown(100); }}>
+          <option value="all">All categories</option>
+          {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select value={kind} aria-label="Kind" onChange={(e) => { setKind(e.target.value); setShown(100); }}>
+          <option value="all">Equipment + operator</option>
+          <option value="equipment">Equipment</option>
+          <option value="operator">Operator / welder</option>
+        </select>
+      </div>
+      {filtered.length === 0 && <p className="ceo-note">No type matches this search/filter.</p>}
+      {filtered.length > 0 && (
+        <table className="ceo-table">
+          <thead><tr><th>Type</th><th>Category</th><th>Reference standard</th><th>Validity</th></tr></thead>
+          <tbody>
+            {filtered.slice(0, shown).map((r) => (
+              <tr key={r.id || r.type}>
+                <td>{r.type}</td><td>{r.category || '—'}</td>
+                <td>{r.standard || '— not recorded'}</td><td>{r.validity || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {filtered.length > shown && (
+        <p className="ceo-note" style={{ marginTop: 12 }}>
+          Showing {shown} of {filtered.length}.{' '}
+          <button type="button" className="ceo-btn small ghost" onClick={() => setShown((n) => n + 100)}>
+            Show {Math.min(100, filtered.length - shown)} more
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
 
 const ROW_CAP = 25;
 
@@ -63,6 +293,39 @@ export default function CeoTools() {
   const [records, setRecords] = useState(null);
   const [q, setQ] = useState('');
   const [letter, setLetter] = useState('');
+  const [view, setView] = useState('overview');
+
+  // Sidebar links land with ?view=load-calculator / ?view=standards;
+  // hash anchors (#checks, #letterhead…) stay on the overview.
+  useEffect(() => {
+    function readView() {
+      try {
+        const v = new URLSearchParams(window.location.search).get('view');
+        setView(v === 'load-calculator' || v === 'standards' ? v : 'overview');
+      } catch { setView('overview'); }
+    }
+    readView();
+    window.addEventListener('popstate', readView);
+    // Sidebar hash links (#checks, #letterhead) always mean overview.
+    const onHash = () => { if (window.location.hash) setView('overview'); };
+    window.addEventListener('hashchange', onHash);
+    return () => {
+      window.removeEventListener('popstate', readView);
+      window.removeEventListener('hashchange', onHash);
+    };
+  }, []);
+  function goView(v) {
+    setView(v);
+    const url = v === 'overview' ? window.location.pathname : window.location.pathname + '?view=' + v;
+    window.history.pushState(null, '', url);
+  }
+  const tabs = (
+    <div className="ceo-tabs" role="group" aria-label="Tools views" style={{ marginBottom: 16 }}>
+      <button type="button" className={view === 'overview' ? 'on' : ''} onClick={() => goView('overview')}>Letterhead &amp; checks</button>
+      <button type="button" className={view === 'load-calculator' ? 'on' : ''} onClick={() => goView('load-calculator')}>Load test calculator</button>
+      <button type="button" className={view === 'standards' ? 'on' : ''} onClick={() => goView('standards')}>Standards reference</button>
+    </div>
+  );
 
   useEffect(() => {
     loadRecords({ lite: true }).then((recs) => setRecords(recs || [])).catch(() => setRecords([]));
@@ -94,10 +357,20 @@ export default function CeoTools() {
     win.document.close();
   }
 
+  if (view !== 'overview') {
+    return (
+      <div className="ceo-page">
+        <h1>Tools</h1>
+        {tabs}
+        {view === 'load-calculator' ? <LoadCalculator /> : <StandardsReference />}
+      </div>
+    );
+  }
   if (records === null) {
     return (
       <div className="ceo-page">
         <h1>Tools</h1>
+        {tabs}
         <p className="ceo-note">Loading tools…</p>
       </div>
     );
@@ -120,6 +393,7 @@ export default function CeoTools() {
         Letterhead and checks over the real records ({records.length} records, {dq.flaggedCount} with a problem).
         Fix a row by opening it — the dashboard never changes data on its own.
       </p>
+      {tabs}
 
       <div className="ceo-panel" id="letterhead">
         <h2>GTI letterhead</h2>

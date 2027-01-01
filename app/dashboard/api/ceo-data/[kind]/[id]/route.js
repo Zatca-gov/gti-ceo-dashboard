@@ -1,4 +1,6 @@
-// Single CEO-data item API: delete. CEO only for every kind —
+// Single CEO-data item API: delete. CEO only for every kind
+// (including the CEO-only lists — field reports, gas cylinders,
+// client messages / feedback / notices, targets, incentive rules):
 // employees may add a company/inspector name (see ../route.js) but
 // never edit or delete. Settings is a singleton and cannot be deleted.
 import { NextResponse } from 'next/server';

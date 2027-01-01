@@ -58,8 +58,13 @@ export async function PATCH(req, ctx) {
   }
   const { ok, data, error } = validateRecordInput(body, { partial: true });
   if (!ok) return NextResponse.json({ error }, { status: 400 });
-  // An employee can never move a record to someone else.
-  if (session.role === 'employee') delete data.createdBy;
+  // An employee can never move a record to someone else, and the
+  // certificate-review decision is the CEO's alone.
+  if (session.role === 'employee') {
+    delete data.createdBy;
+    delete data.reviewStatus;
+    delete data.reviewNote;
+  }
   try {
     const current = await loadVisible(id, session);
     if (!current) return NextResponse.json({ error: 'Record not found.' }, { status: 404 });

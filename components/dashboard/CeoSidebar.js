@@ -16,7 +16,8 @@ import { recordTypeOf, recordStatusOf, dataQuality, deriveClients } from '../../
 // source actually loaded — while loading, or when a source is not
 // available to this account (billing/employees/stickers are CEO-only,
 // so an employee simply sees no number there), nothing is shown.
-// Reports and Settings have no honest single count, so they show none.
+// The section header number is the sub-page count (items.length),
+// like IES; sub-items show real record counts where a countKey exists.
 //
 // Sub-items are distinct views, mostly via query filters. Params used
 // (target pages read them; certificates/registers/tools are implemented
@@ -61,7 +62,7 @@ const FAVOURITES = [
 
 // items: [label, href, countKey?] — countKey looks up the fetched counts.
 const SECTIONS = [
-  { label: 'Orders & Jobs', icon: 'clipboard', color: '#2563eb', href: '/dashboard/ceo/orders', countKey: 'orders', items: [
+  { label: 'Orders & Jobs', icon: 'clipboard', color: '#2563eb', href: '/dashboard/ceo/orders', items: [
     ['All orders & jobs', '/dashboard/ceo/orders', 'orders'],
     ['New orders', '/dashboard/ceo/orders?status=New', 'orders:New'],
     ['In progress', '/dashboard/ceo/orders?status=In%20progress', 'orders:In progress'],
@@ -70,59 +71,64 @@ const SECTIONS = [
     ['Inspections', '/dashboard/inspections'],
     ['Todo List', '/dashboard/todos'],
   ] },
-  { label: 'Certificates', icon: 'award', color: '#0e8a6d', href: '/dashboard/ceo/certificates', countKey: 'records', items: [
-    ['All certificates', '/dashboard/ceo/certificates', 'records'],
-    ['Equipment', '/dashboard/ceo/certificates?type=equipment', 'type:equipment'],
-    ['Operator', '/dashboard/ceo/certificates?type=operator', 'type:operator'],
-    ['Welder', '/dashboard/ceo/certificates?type=welder', 'type:welder'],
-    ['Valid', '/dashboard/ceo/certificates?status=valid', 'status:valid'],
-    ['Expired', '/dashboard/ceo/certificates?status=expired', 'status:expired'],
+  { label: 'Certificates', icon: 'award', color: '#0e8a6d', href: '/dashboard/ceo/certificates', items: [
+    ['Field inspection reports', '/dashboard/ceo/field-reports'],
     ['Generate certificate', '/dashboard/ceo/generate'],
-    ['Checklists', '/dashboard/checklists'],
+    ['Issue cards', '/dashboard/cards', 'records'],
+    ['Welder qualification', '/dashboard/ceo/welder-qualification', 'type:welder'],
+    ['Certificate review', '/dashboard/ceo/certificate-review'],
+    ['Certificates & Cards', '/dashboard/ceo/certificates', 'records'],
     ['Sticker stock', '/dashboard/ceo/stickers', 'stickersAvailable'],
-    ['Import Cards data', '/dashboard/import'],
-    ['Verify a certificate', '/verification'],
+    ['Calibration gas cylinders', '/dashboard/ceo/gas-cylinders'],
+    ['Checklists', '/dashboard/checklists'],
+    ['Is this in the portal?', '/dashboard/ceo/portal-check'],
   ] },
-  { label: 'Clients', icon: 'users', color: '#7c3aed', href: '/dashboard/ceo/clients', countKey: 'clients', items: [
-    ['All clients', '/dashboard/ceo/clients', 'clients'],
-    ['Companies', '/dashboard/ceo/clients#companies', 'companies'],
-    ['Inspectors', '/dashboard/ceo/clients#inspectors', 'inspectors'],
-    ['Manage companies', '/dashboard/companies'],
-    ['Manage inspectors', '/dashboard/inspectors'],
+  { label: 'Clients', icon: 'users', color: '#7c3aed', href: '/dashboard/ceo/clients', items: [
+    ['Clients', '/dashboard/ceo/clients', 'clients'],
+    ['Messages', '/dashboard/ceo/client-messages'],
+    ['Client feedback', '/dashboard/ceo/client-feedback'],
+    ['Notice to clients', '/dashboard/ceo/client-notices'],
   ] },
-  { label: 'Quotes', icon: 'doc', color: '#92400e', href: '/dashboard/ceo/quotes', countKey: 'quotes', items: [
+  { label: 'Quotes', icon: 'doc', color: '#92400e', href: '/dashboard/ceo/quotes', items: [
     ['All quotes', '/dashboard/ceo/quotes', 'quotes'],
     ['Draft', '/dashboard/ceo/quotes?status=Draft', 'quotes:Draft'],
     ['Sent', '/dashboard/ceo/quotes?status=Sent', 'quotes:Sent'],
     ['Accepted', '/dashboard/ceo/quotes?status=Accepted', 'quotes:Accepted'],
     ['Rejected', '/dashboard/ceo/quotes?status=Rejected', 'quotes:Rejected'],
+    ['Expired', '/dashboard/ceo/quotes?status=Expired', 'quotes:Expired'],
     ['New quote', '/dashboard/ceo/quotes#new'],
   ] },
-  { label: 'Invoices', icon: 'receipt', color: '#991b1b', href: '/dashboard/ceo/invoices', countKey: 'invoices', items: [
+  { label: 'Invoices', icon: 'receipt', color: '#991b1b', href: '/dashboard/ceo/invoices', items: [
     ['All invoices', '/dashboard/ceo/invoices', 'invoices'],
-    ['Draft', '/dashboard/ceo/invoices?status=Draft', 'invoices:Draft'],
-    ['Sent', '/dashboard/ceo/invoices?status=Sent', 'invoices:Sent'],
+    ['Unpaid', '/dashboard/ceo/invoices?status=Sent', 'invoices:Sent'],
     ['Paid', '/dashboard/ceo/invoices?status=Paid', 'invoices:Paid'],
     ['Overdue', '/dashboard/ceo/invoices?status=Overdue', 'invoices:Overdue'],
-    ['Cancelled', '/dashboard/ceo/invoices?status=Cancelled', 'invoices:Cancelled'],
-    ['New invoice', '/dashboard/ceo/invoices#new'],
   ] },
-  { label: 'Payments', icon: 'card', color: '#15803d', href: '/dashboard/ceo/payments', countKey: 'payments', items: [
+  { label: 'Payments', icon: 'card', color: '#15803d', href: '/dashboard/ceo/payments', items: [
     ['All payments', '/dashboard/ceo/payments', 'payments'],
     ['Received', '/dashboard/ceo/payments?status=Received', 'payments:Received'],
     ['Pending', '/dashboard/ceo/payments?status=Pending', 'payments:Pending'],
     ['Failed', '/dashboard/ceo/payments?status=Failed', 'payments:Failed'],
+    ['This month', '/dashboard/ceo/payments?view=month', 'paymentsMonth'],
+    ['By method', '/dashboard/ceo/payments?view=method'],
+    ['Who owes us', '/dashboard/ceo#who-owes', 'whoOwes'],
     ['New payment', '/dashboard/ceo/payments#new'],
   ] },
-  { label: 'Team', icon: 'users', color: '#c2410c', href: '/dashboard/ceo/team', countKey: 'team', items: [
+  { label: 'Team', icon: 'users', color: '#c2410c', href: '/dashboard/ceo/team', items: [
     ['Team & accounts', '/dashboard/ceo/team', 'team'],
     ['Create employee login', '/dashboard/ceo/team#create'],
-    ['Employee logins', '/dashboard/ceo/team#logins', 'teamActive'],
+    ['Employee logins', '/dashboard/ceo/team#logins', 'team'],
+    ['Active logins', '/dashboard/ceo/team?view=active', 'teamActive'],
+    ['Inactive logins', '/dashboard/ceo/team?view=inactive', 'teamInactive'],
     ['Inspectors', '/dashboard/inspectors', 'inspectors'],
+    ['Companies', '/dashboard/companies', 'companies'],
     ['Todo List', '/dashboard/todos'],
+    ['By employee', '/dashboard/ceo/reports?view=inspector'],
+    ['Inspector performance', '/dashboard/ceo/reports?view=inspector'],
+    ['Staff incentives', '/dashboard/ceo/reports?view=incentives'],
     ['Portal home', '/dashboard'],
   ] },
-  { label: 'Registers', icon: 'book', color: '#be185d', href: '/dashboard/ceo/registers', countKey: 'records', items: [
+  { label: 'Registers', icon: 'book', color: '#be185d', href: '/dashboard/ceo/registers', items: [
     ['All records register', '/dashboard/ceo/registers#all', 'records'],
     ['City registers', '/dashboard/ceo/registers#cities'],
     ['Jeddah', '/dashboard/ceo/registers?city=Jeddah', 'city:Jeddah'],
@@ -130,23 +136,29 @@ const SECTIONS = [
     ['Neom', '/dashboard/ceo/registers?city=Neom', 'city:Neom'],
     ['Jizan', '/dashboard/ceo/registers?city=Jizan', 'city:Jizan'],
     ['Dammam', '/dashboard/ceo/registers?city=Dammam', 'city:Dammam'],
-    ['RedSea', '/dashboard/ceo/registers?city=RedSea', 'city:RedSea'],
     ['Sticker summary', '/dashboard/ceo/registers#stickers', 'stickersAvailable'],
   ] },
   { label: 'Reports', icon: 'chart', color: '#1d4ed8', href: '/dashboard/ceo/reports', items: [
-    ['All reports', '/dashboard/ceo/reports'],
-    ['Download records (CSV)', '/dashboard/ceo/reports#download'],
-    ['By city', '/dashboard/ceo/reports#by-city'],
-    ['By employee', '/dashboard/ceo/reports#by-employee'],
-    ['By trade', '/dashboard/ceo/reports#by-trade'],
+    ['Reports', '/dashboard/ceo/reports?view=overview'],
+    ['Technical reports', '/dashboard/ceo/reports?view=technical'],
+    ['Settled breakdown', '/dashboard/ceo/reports?view=settled'],
+    ['Renewal forecast', '/dashboard/ceo/reports?view=renewal'],
+    ['Demand by month', '/dashboard/ceo/reports?view=demand'],
+    ['Inspector performance', '/dashboard/ceo/reports?view=inspector'],
+    ['Clients drifting away', '/dashboard/ceo/reports?view=drifting'],
+    ['Win back clients', '/dashboard/ceo/reports?view=winback'],
+    ['Targets', '/dashboard/ceo/reports?view=targets'],
+    ['Staff incentives', '/dashboard/ceo/reports?view=incentives'],
+    ['Needs fixing', '/dashboard/ceo/reports?view=needs-fixing'],
+    ['Data quality by person', '/dashboard/ceo/reports?view=data-quality'],
   ] },
-  { label: 'Tools', icon: 'wrench', color: '#4b5563', href: '/dashboard/ceo/tools', countKey: 'flagged', items: [
+  { label: 'Tools', icon: 'wrench', color: '#4b5563', href: '/dashboard/ceo/tools', items: [
+    ['Load test calculator', '/dashboard/ceo/tools?view=load-calculator'],
+    ['Standards reference', '/dashboard/ceo/tools?view=standards'],
     ['Data-quality checks', '/dashboard/ceo/tools#checks', 'flagged'],
-    ['Missing stickers', '/dashboard/ceo/tools#missing-sticker', 'missingSticker'],
-    ['Duplicates', '/dashboard/ceo/tools#duplicates', 'duplicates'],
     ['Letterhead', '/dashboard/ceo/tools#letterhead'],
     ['Search records', '/dashboard/search'],
-    ['Import Cards data', '/dashboard/import'],
+    ['Import', '/dashboard/import'],
   ] },
   { label: 'Settings', icon: 'gear', color: '#4b5563', href: '/dashboard/ceo/settings', items: [
     ['Settings', '/dashboard/ceo/settings'],
@@ -156,7 +168,6 @@ const SECTIONS = [
     ['Import from Excel', '/dashboard/ceo/settings#import-excel'],
     ['Regenerate certificates', '/dashboard/ceo/settings#regenerate'],
     ['System health & backup', '/dashboard/ceo/settings#system-health'],
-    ['Sign out', '/dashboard/api/logout'],
   ] },
 ];
 
@@ -222,9 +233,26 @@ function fetchCounts() {
       }[kind];
       known.forEach((s) => { if (counts[kind + ':' + s] == null) counts[kind + ':' + s] = 0; });
     });
+    // Derived counts: expired quotes (valid-until passed, not decided),
+    // payments dated this month, and unpaid invoices (who owes us).
+    const today = new Date().toLocaleDateString('en-CA');
+    if (Array.isArray(billing.quotes)) {
+      counts['quotes:Expired'] = billing.quotes.filter((x) =>
+        x.status === 'Expired'
+        || ((x.status === 'Draft' || x.status === 'Sent') && x.dueDate && x.dueDate < today)).length;
+    }
+    if (Array.isArray(billing.payments)) {
+      counts.paymentsMonth = billing.payments
+        .filter((x) => (x.date || '').slice(0, 7) === today.slice(0, 7)).length;
+    }
+    if (Array.isArray(billing.invoices)) {
+      counts.whoOwes = billing.invoices
+        .filter((x) => x.status === 'Sent' || x.status === 'Overdue').length;
+    }
     if (employeesJson && Array.isArray(employeesJson.employees)) {
       counts.team = employeesJson.employees.length;
       counts.teamActive = employeesJson.employees.filter((e) => e.active).length;
+      counts.teamInactive = employeesJson.employees.filter((e) => !e.active).length;
     }
     if (stickers && stickers.counts && typeof stickers.counts.available === 'number') {
       counts.stickersAvailable = stickers.counts.available;
@@ -293,7 +321,7 @@ export default function CeoSidebar({ pathname = '', signedIn = false }) {
           const i = SECTIONS.indexOf(SECTIONS.find((x) => x.label === s.label));
           const expanded = q ? true : open === i;
           const active = pathname === s.href || pathname.startsWith(s.href + '/');
-          const sectionCount = countOf(s.countKey);
+          const sectionCount = s.items.length; // sub-page count, like IES
           return (
             <div key={s.label} className="ceo-section">
               <button type="button" title={s.label} aria-expanded={expanded}
@@ -301,9 +329,7 @@ export default function CeoSidebar({ pathname = '', signedIn = false }) {
                 onClick={() => setOpen(expanded && !q ? -1 : i)}>
                 <span className="ceo-chip" style={{ background: s.color }}><Icon name={s.icon} /></span>
                 <span className="ceo-side-text ceo-section-label">{s.label}</span>
-                {sectionCount !== null && (
-                  <span className="ceo-side-text ceo-section-count" title={sectionCount + ' in ' + s.label}>{sectionCount}</span>
-                )}
+                <span className="ceo-side-text ceo-section-count" title={sectionCount + ' pages in ' + s.label}>{sectionCount}</span>
                 <span className={'ceo-side-text ceo-chevron' + (expanded ? ' open' : '')} aria-hidden="true">›</span>
               </button>
               {expanded && (

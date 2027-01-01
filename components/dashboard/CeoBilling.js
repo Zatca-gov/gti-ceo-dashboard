@@ -54,7 +54,7 @@ function blankForm(kind) {
     date: new Date().toISOString().slice(0, 10),
     amount: '', vatPercent: '',
     client: '', clientId: '', title: '', dueDate: '', note: '',
-    site: '', city: '', service: '', inspector: '', reference: '',
+    site: '', city: '', service: '', inspector: '', reference: '', paymentMethod: '',
     itemsText: '', quoteId: '', invoiceId: '', paymentId: '',
   };
 }
@@ -62,6 +62,22 @@ function blankForm(kind) {
 function optionLabel(x) {
   const ref = x.reference || x.id;
   return ref + ' · ' + (x.client || '—') + ' · ' + fmtSAR(grandTotal(x)) + ' · ' + x.status;
+}
+
+// Payment method for the By-method view. There is no dedicated method
+// field in the billing schema yet, so read an explicit field if a row
+// has one, else a method named in the title/note, else be honest:
+// "Not recorded" (never invent a method).
+export function paymentMethodOf(item) {
+  const explicit = String((item && (item.paymentMethod || item.method)) || '').trim();
+  if (explicit) return explicit;
+  const hay = [item && item.title, item && item.note].join(' ').toLowerCase();
+  if (/bank transfer|wire transfer|iban/.test(hay)) return 'Bank transfer';
+  if (/\bcash\b/.test(hay)) return 'Cash';
+  if (/cheque|\bcheck\b/.test(hay)) return 'Cheque';
+  if (/card|visa|mastercard|mada/.test(hay)) return 'Card';
+  if (/online|payment link|stc pay|apple pay/.test(hay)) return 'Online';
+  return 'Not recorded';
 }
 
 export default function CeoBilling({ kind, heading, subheading }) {
@@ -77,6 +93,7 @@ export default function CeoBilling({ kind, heading, subheading }) {
   const [checked, setChecked] = useState(false);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [view, setView] = useState('all'); // payments: all | month | method
   const [numbering, setNumbering] = useState(null);
 
   // Settings numbering (prefix/next) for new quote/invoice references.
@@ -122,7 +139,13 @@ export default function CeoBilling({ kind, heading, subheading }) {
     try {
       const p = new URLSearchParams(window.location.search);
       const st = p.get('status');
-      if (st && meta.statuses.includes(st)) setStatusFilter(st);
+      // Expired is a derived quote filter (valid-until passed), not a
+      // stored status — the sidebar Quotes → Expired link lands here.
+      if (st && (meta.statuses.includes(st) || (kind === 'quotes' && st === 'Expired'))) {
+        setStatusFilter(st);
+      }
+      const v = p.get('view');
+      if (kind === 'payments' && (v === 'month' || v === 'method')) setView(v);
       const q = p.get('q');
       if (q) setQuery(q);
     } catch { /* no query — ignore */ }
@@ -229,7 +252,35 @@ export default function CeoBilling({ kind, heading, subheading }) {
     set(patch);
   }
 
-  const shown = filterBilling(items || [], { query, status: statusFilter });
+  const todayStr = new Date().toLocaleDateString('en-CA');
+  const isExpiredQuote = (x) => x.status === 'Expired'
+    || ((x.status === 'Draft' || x.status === 'Sent') && x.dueDate && x.dueDate < todayStr);
+  let shown = statusFilter === 'Expired' && kind === 'quotes'
+    ? filterBilling((items || []).filter(isExpiredQuote), { query, status: 'all' })
+    : filterBilling(items || [], { query, status: statusFilter });
+  if (kind === 'payments' && view === 'month') {
+    shown = shown.filter((x) => (x.date || '').slice(0, 7) === todayStr.slice(0, 7));
+  }
+  // By-method summary over the shown payments.
+  const methodRows = kind === 'payments' && view === 'method'
+    ? [...shown.reduce((map, x) => {
+        const method = paymentMethodOf(x);
+        const row = map.get(method) || { method, count: 0, received: 0, total: 0 };
+        row.count += 1;
+        row.total += Number(x.amount) || 0;
+        if (x.status === 'Received') row.received += Number(x.amount) || 0;
+        map.set(method, row);
+        return map;
+      }, new Map()).values()].sort((a, b) => b.received - a.received || b.total - a.total)
+    : [];
+  function goView(v) {
+    setView(v);
+    try {
+      const url = new URL(window.location.href);
+      if (v === 'all') url.searchParams.delete('view'); else url.searchParams.set('view', v);
+      window.history.replaceState(null, '', url);
+    } catch { /* view state still applies */ }
+  }
   const shownTotal = shown.reduce((a, x) => a + grandTotal(x), 0);
   const money = kind === 'invoices'
     ? billingTotals(items || [], related.payments || []) : null;
@@ -309,8 +360,17 @@ export default function CeoBilling({ kind, heading, subheading }) {
                 <label>Service<input value={form.service || ''} placeholder="e.g. Crane load test" onChange={(e) => set({ service: e.target.value })} /></label>
               </>
             )}
-            {kind === 'orders' && (
+            {(kind === 'orders' || kind === 'payments') && (
               <label>Inspector<input value={form.inspector || ''} onChange={(e) => set({ inspector: e.target.value })} /></label>
+            )}
+            {kind === 'payments' && (
+                <label>Payment method
+                  <select value={form.paymentMethod || ''} onChange={(e) => set({ paymentMethod: e.target.value })}>
+                    <option value="">Not recorded</option>
+                    <option>Bank transfer</option><option>Cash</option><option>Cheque</option>
+                    <option>Card</option><option>Online</option><option>Other</option>
+                  </select>
+                </label>
             )}
           </FormSection>
           <FormSection id="cf-particulars" title={meta.label + ' particulars'}>
@@ -380,9 +440,39 @@ export default function CeoBilling({ kind, heading, subheading }) {
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="all">All statuses</option>
               {meta.statuses.map((st) => <option key={st} value={st}>{st}</option>)}
+              {kind === 'quotes' && <option value="Expired">Expired (valid-until passed)</option>}
             </select>
           </label>
         </div>
+
+        {kind === 'payments' && (
+          <div className="ceo-tabs" role="group" aria-label="Payments view" style={{ marginBottom: 12 }}>
+            <button type="button" className={view === 'all' ? 'on' : ''} onClick={() => goView('all')}>All payments</button>
+            <button type="button" className={view === 'month' ? 'on' : ''} onClick={() => goView('month')}>This month</button>
+            <button type="button" className={view === 'method' ? 'on' : ''} onClick={() => goView('method')}>By method</button>
+          </div>
+        )}
+        {kind === 'payments' && view === 'month' && (
+          <p className="ceo-note">Showing payments dated in {todayStr.slice(0, 7)} only. Search and status still apply.</p>
+        )}
+        {kind === 'payments' && view === 'method' && items !== null && (
+          <>
+            <p className="ceo-note">
+              Grouped by the Payment method saved on each payment (older payments: a method named in title/note, else “Not recorded”).
+            </p>
+            {methodRows.length > 0 && (
+              <table className="ceo-table" style={{ marginBottom: 16 }}>
+                <thead><tr><th>Method</th><th>Payments</th><th>Received</th><th>Total (all statuses)</th></tr></thead>
+                <tbody>
+                  {methodRows.map((r) => (
+                    <tr key={r.method}><td>{r.method}</td><td>{r.count}</td>
+                      <td>{fmtSAR(r.received)}</td><td>{fmtSAR(r.total)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
+        )}
 
         {items === null && <p className="ceo-note">Loading…</p>}
         {items !== null && items.length === 0 && !error && (
@@ -404,6 +494,7 @@ export default function CeoBilling({ kind, heading, subheading }) {
                 <th>Amount</th>
                 {kind === 'invoices' && <th>Paid / balance</th>}
                 <th>Status</th><th>Date</th>
+                {kind === 'payments' && view === 'method' && <th>Method</th>}
                 {kind !== 'payments' && <th>{kind === 'quotes' ? 'Valid until' : 'Due'}</th>}
                 <th></th>
               </tr></thead>
@@ -456,6 +547,7 @@ export default function CeoBilling({ kind, heading, subheading }) {
                         ) : x.status}
                       </td>
                       <td>{x.date || '—'}</td>
+                      {kind === 'payments' && view === 'method' && <td>{paymentMethodOf(x)}</td>}
                       {kind !== 'payments' && <td>{x.dueDate || '—'}</td>}
                       <td>
                         {(kind === 'quotes' || kind === 'invoices') && (

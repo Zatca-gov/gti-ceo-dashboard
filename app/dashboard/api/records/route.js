@@ -81,7 +81,12 @@ export async function POST(req) {
   }
   const { ok, data, error } = validateRecordInput(body);
   if (!ok) return NextResponse.json({ error }, { status: 400 });
-  if (session.role === 'employee') data.createdBy = session.name;
+  if (session.role === 'employee') {
+    data.createdBy = session.name;
+    // A new record starts unreviewed; only the CEO sets the review.
+    delete data.reviewStatus;
+    delete data.reviewNote;
+  }
   // Server-stamped source: every record created in the CEO portal
   // (equipment, operator, welder, bulk, import) is tagged, whatever
   // the form sent. validateRecordInput drops any client-sent source.

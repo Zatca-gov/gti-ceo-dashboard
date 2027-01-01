@@ -1,12 +1,15 @@
-// CEO data API — clients / companies / inspectors / settings.
+// CEO data API — clients / companies / inspectors / settings, plus the
+// CEO-only lists (field reports, gas cylinders, client messages /
+// feedback / notices, targets, incentive rules).
 // The browser never talks to Firestore; this route checks the session
 // first and touches Firestore with the Admin SDK (same pattern as
 // /dashboard/api/billing).
 //
 // Auth decisions:
-//   clients   CEO only, read + write (contact/VAT details are CEO data).
-//   settings  CEO only, read + write (bank details). Print views that
-//             cannot read it fall back to DEFAULT_SETTINGS client-side.
+//   every kind except companies / inspectors, and settings:
+//             CEO only, read + write (contact/VAT/bank details and the
+//             CEO lists are CEO data). Print views that cannot read
+//             settings fall back to DEFAULT_SETTINGS client-side.
 //   companies / inspectors
 //             Read: any signed-in session — employee entry forms need
 //             the dropdown names. Add: any signed-in session, but
@@ -23,6 +26,7 @@ import {
   SETTINGS_DOC_ID,
   SETTINGS_KIND,
   isCeoDataKind,
+  isSharedCeoDataKind,
   mergeSettings,
   newCeoDataId,
   normalizeNameKey,
@@ -46,10 +50,12 @@ function fail(e, message) {
 }
 
 // Returns an error response, or null when the session may proceed.
+// CEO-only for every kind except companies/inspectors (shared name
+// lists for entry forms); settings is CEO-only too.
 function guard(kind, session, write) {
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
   const ceo = session.role === 'ceo';
-  if ((kind === 'clients' || kind === SETTINGS_KIND) && !ceo) {
+  if (!ceo && !isSharedCeoDataKind(kind)) {
     return NextResponse.json({ error: 'CEO only.' }, { status: 403 });
   }
   void write; // companies/inspectors writes are narrowed in POST below
@@ -127,8 +133,10 @@ export async function POST(req, ctx) {
 
     // Companies/inspectors are name lists: adding a name that already
     // exists returns the existing entry (dedupe), and renaming onto
-    // another entry's name is refused. Clients may repeat a company.
-    if (kind !== 'clients') {
+    // another entry's name is refused. Every other kind (clients and
+    // the CEO lists) may repeat its primary value — two reports, two
+    // messages or two feedback rows for one client are normal.
+    if (isSharedCeoDataKind(kind)) {
       const snap = await col.limit(1000).get();
       const key = normalizeNameKey(data[meta.primaryField]);
       const clash = snap.docs.find(
