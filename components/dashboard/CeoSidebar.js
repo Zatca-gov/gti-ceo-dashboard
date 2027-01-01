@@ -120,7 +120,7 @@ const SECTIONS = [
     ['Employee logins', '/dashboard/ceo/team#logins', 'teamActive'],
     ['Inspectors', '/dashboard/inspectors', 'inspectors'],
     ['Todo List', '/dashboard/todos'],
-    ['Employee view', '/dashboard'],
+    ['Portal home', '/dashboard'],
   ] },
   { label: 'Registers', icon: 'book', color: '#be185d', href: '/dashboard/ceo/registers', countKey: 'records', items: [
     ['All records register', '/dashboard/ceo/registers#all', 'records'],

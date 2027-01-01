@@ -10,6 +10,7 @@
 import { NextResponse } from 'next/server';
 import { getDb, isAdminConfigError } from '../../../../../lib/dashboard/server-db';
 import { getApiSession } from '../../../../../lib/dashboard/server-auth';
+import { loadCeoRecordDocs } from '../../../../../lib/dashboard/record-queries';
 
 const COLLECTIONS = {
   records: 'records',
@@ -62,9 +63,13 @@ export async function GET() {
     const counts = {};
     const truncated = {};
     await Promise.all(Object.entries(COLLECTIONS).map(async ([key, collection]) => {
-      const snap = await db.collection(collection).limit(MAX_DOCS_PER_COLLECTION + 1).get();
-      truncated[key] = snap.size > MAX_DOCS_PER_COLLECTION;
-      const docs = snap.docs.slice(0, MAX_DOCS_PER_COLLECTION);
+      // CEO-portal scope at query level: backup reads only records
+      // generated in this portal; main-dashboard cards are never loaded.
+      const allDocs = key === 'records'
+        ? await loadCeoRecordDocs(db)
+        : (await db.collection(collection).limit(MAX_DOCS_PER_COLLECTION + 1).get()).docs;
+      truncated[key] = allDocs.length > MAX_DOCS_PER_COLLECTION;
+      const docs = allDocs.slice(0, MAX_DOCS_PER_COLLECTION);
       data[key] = docs.map((d) => sanitize({ id: d.id, ...d.data() }));
       counts[key] = data[key].length;
     }));
@@ -85,6 +90,7 @@ export async function GET() {
         exportedBy: session.email || 'ceo',
         counts,
         truncated,
+        scope: 'CEO portal only — records generated in the CEO portal; main-dashboard cards are not included.',
         notes: [
           'Image/PDF bodies (photos, signatures, certificate PDFs) are stripped and replaced with "[stripped: N chars]" markers.',
           'Employee accounts and password hashes are not included.',

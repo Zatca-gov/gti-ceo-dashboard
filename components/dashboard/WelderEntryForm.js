@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { loadCompanies, loadInspectors, addCompany, addInspector, loadNextSticker, loadRecords } from '../../lib/dashboard/store';
+import { loadCompanies, loadInspectors, addCompany, addInspector, loadNextSticker, loadCertNumbers } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
 import { FormHeader, FormTabs, FormSection, Checklist, ValidityPills, FormFooter, missingFields } from './FormChrome';
 import { typeById } from '../../lib/dashboard/certificate-types';
@@ -103,8 +103,9 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
       }
       const numbering = ext.numbering || {};
       const prefix = numbering.welderPrefix || '';
-      loadRecords({ lite: true }).then((records) => {
-        const existing = (records || []).map((r) => r.certNo);
+      // All certificate numbers (incl. hidden main-dashboard cards):
+      // numbering must never reuse an existing number.
+      loadCertNumbers().then((existing) => {
         // Prefill only when a next number is configured or records with
         // this prefix already exist — never invent e.g. GR1 from nothing.
         const prefixSeen = prefix && existing.some((c) => String(c || '').toUpperCase().startsWith(prefix.toUpperCase()));

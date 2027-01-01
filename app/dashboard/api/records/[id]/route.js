@@ -4,6 +4,7 @@
 import { NextResponse } from 'next/server';
 import { getDb, isAdminConfigError } from '../../../../../lib/dashboard/server-db';
 import { getApiSession, sameOrigin } from '../../../../../lib/dashboard/server-auth';
+import { CEO_PORTAL_SOURCE, isCeoPortalRecord } from '../../../../../lib/dashboard/record-source';
 import {
   migrateRecord,
   sessionOwnsRecord,
@@ -24,6 +25,9 @@ async function loadVisible(id, session) {
   const snap = await getDb().collection('records').doc(id).get();
   if (!snap.exists) return null;
   const rec = migrateRecord({ ...snap.data(), id: snap.id });
+  // Main-dashboard cards are not visible/editable in the CEO portal,
+  // even by direct link (same 404 as a missing record).
+  if (!isCeoPortalRecord(rec)) return null;
   return sessionOwnsRecord(rec, session) ? rec : null;
 }
 
@@ -59,7 +63,10 @@ export async function PATCH(req, ctx) {
   try {
     const current = await loadVisible(id, session);
     if (!current) return NextResponse.json({ error: 'Record not found.' }, { status: 404 });
-    const rec = migrateRecord({ ...current, ...data, id });
+    // Source can never be changed by an edit; pre-tag equipment
+    // records get their ceo-portal tag written on first edit.
+    delete data.source;
+    const rec = migrateRecord({ ...current, ...data, id, source: CEO_PORTAL_SOURCE });
     const stored = { ...rec };
   delete stored.id;
     const db = getDb();

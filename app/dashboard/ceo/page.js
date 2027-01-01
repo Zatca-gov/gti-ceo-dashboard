@@ -177,24 +177,12 @@ export default function CeoDashboard() {
   const debtors = invoices.filter((x) => x.status === 'Sent' || x.status === 'Overdue')
     .sort((a, b) => (a.dueDate || a.date || '').localeCompare(b.dueDate || b.date || '')).slice(0, 6);
   const attention = [
-    { n: todayCards, label: 'New cards today', href: '/dashboard/ceo/orders', tone: 'ok' },
-    { n: expired.length, label: 'Expired cards', href: '/dashboard/expired', tone: 'bad' },
+    { n: todayCards, label: 'New CEO certificates today', href: '/dashboard/ceo/orders', tone: 'ok' },
+    { n: expired.length, label: 'Expired certificates', href: '/dashboard/expired', tone: 'bad' },
     { n: expiringSoon.length, label: 'Expiring in 30 days', href: '/dashboard/expired', tone: 'warn' },
     { n: needsFix.length, label: 'Records that need fixing', href: '/dashboard/search', tone: 'warn' },
     { n: openTodos.length, label: 'Open todos', href: '/dashboard/todos', tone: 'ok' },
   ];
-
-  // Cards by city — same six cities as the sidebar registers.
-  const CITIES = [
-    { name: 'Jeddah', slug: 'jeddah' },
-    { name: 'Riyadh', slug: 'riyadh' },
-    { name: 'Neom', slug: 'neom' },
-    { name: 'Jizan', slug: 'jizan' },
-    { name: 'RedSea', slug: 'redsea' },
-    { name: 'Dammam', slug: 'dammam' },
-  ];
-  const normCity = (c) => (c || '').trim().toLowerCase().replace(/\s+/g, '');
-  const cityCount = (name) => records.filter((r) => normCity(r.city) === normCity(name)).length;
 
   return (
     <div className="ceo-page">
@@ -211,7 +199,7 @@ export default function CeoDashboard() {
           <button type="button" className="ceo-btn ghost" onClick={() => setShowMoney(!showMoney)}>{showMoney ? 'Hide amounts' : 'Show amounts'}</button>
           <button type="button" className="ceo-btn ghost" onClick={refresh}>Refresh</button>
           <a href="#by-employee">By employee</a>
-          <Link href="/dashboard">Employee view</Link>
+          <Link href="/dashboard">Portal home</Link>
         </div>
       </div>
       {loadError && <p className="ceo-note">Could not reach the saved data — showing an empty dashboard. Check your connection and refresh.</p>}
@@ -238,10 +226,10 @@ export default function CeoDashboard() {
         <div className="ceo-card"><span>Received</span><b>{money ? fmtMoney(money.received) : '—'}</b><span>payments received</span></div>
         <div className="ceo-card"><span>Pending</span><b>{money ? fmtMoney(money.pending) : '—'}</b><span>billed, not yet paid</span></div>
         <div className="ceo-card"><span>Overdue</span><b>{money ? fmtMoney(money.overdue) : '—'}</b><span>past due date</span></div>
-        <div className="ceo-card"><span>Processed</span><b>{total}</b><span>completed records</span></div>
+        <div className="ceo-card"><span>CEO portal certificates</span><b>{total}</b><span>generated in this portal</span></div>
       </div>
       <div className="ceo-cards">
-        <div className="ceo-card hero"><span>Cards issued · {period === 'month' ? 'this month' : 'all time'}</span><b>{issuedShown}</b><span>records created</span></div>
+        <div className="ceo-card hero"><span>CEO portal certificates · {period === 'month' ? 'this month' : 'all time'}</span><b>{issuedShown}</b><span>records created</span></div>
         <div className="ceo-card"><span>Inspectors</span><b>{inspectors.length}</b><span>on saved records</span></div>
         <div className="ceo-card"><span>Companies</span><b>{companies.length}</b><span>on saved records</span></div>
         <div className="ceo-card"><span>Certificates uploaded</span><b>{certs}</b><span>records with a file</span></div>
@@ -265,17 +253,6 @@ export default function CeoDashboard() {
         )}
       </div>
 
-      <div className="ceo-panel">
-        <h2 id="by-city">Cards by city</h2>
-        <div className="ceo-attention">
-          {CITIES.map((c) => (
-            <Link key={c.slug} className="ceo-att" href={'/dashboard/cities/' + c.slug}>
-              <b>{cityCount(c.name)}</b><span>{c.name} cards</span>
-            </Link>
-          ))}
-        </div>
-      </div>
-
       <div className="ceo-grid2">
         <div className="ceo-panel">
           <div className="ceo-panel-head">
@@ -295,7 +272,7 @@ export default function CeoDashboard() {
               </div>
             ))}
           </div>
-          <p className="ceo-note">{total} records in total · {inspectors.length} inspectors</p>
+          <p className="ceo-note">{total} CEO portal records · {inspectors.length} inspectors</p>
         </div>
         <div className="ceo-panel">
           <h2 id="recent">Recent records</h2>

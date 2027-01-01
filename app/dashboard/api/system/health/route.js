@@ -4,6 +4,7 @@
 import { NextResponse } from 'next/server';
 import { getDb, isAdminConfigError } from '../../../../../lib/dashboard/server-db';
 import { getApiSession } from '../../../../../lib/dashboard/server-auth';
+import { CEO_PORTAL_SOURCE } from '../../../../../lib/dashboard/record-source';
 
 const COLLECTIONS = [
   'records', 'quotes', 'invoices', 'payments', 'orders',
@@ -73,11 +74,29 @@ export async function GET() {
       counts[r.name] = r.count;
       if (r.count != null) reachable = true;
     }
+    // CEO-portal vs total, via count queries only (no records loaded):
+    // this portal shows only CEO-generated records; the total includes
+    // hidden main-dashboard cards.
+    try {
+      const col = db.collection('records');
+      const countOf = async (q) => (await q.count().get()).data().count;
+      const [tagged, equipment, taggedEquipment] = await Promise.all([
+        countOf(col.where('source', '==', CEO_PORTAL_SOURCE)),
+        countOf(col.where('recordType', '==', 'equipment')),
+        countOf(col.where('source', '==', CEO_PORTAL_SOURCE)
+          .where('recordType', '==', 'equipment')),
+      ]);
+      counts.ceoPortalRecords = tagged + equipment - taggedEquipment;
+      counts.totalRecordsIncludingMainDashboard = counts.records;
+    } catch { /* counts stay as collection counts */ }
     checks.push({
       name: 'Firestore reachable',
       ok: reachable,
       detail: reachable
-        ? `${counts.records ?? 0} records`
+        ? `${counts.ceoPortalRecords ?? counts.records ?? 0} CEO portal records`
+          + (counts.totalRecordsIncludingMainDashboard != null
+            ? ` (${counts.totalRecordsIncludingMainDashboard} total incl. main dashboard, hidden here)`
+            : '')
         : 'No collection could be read',
     });
     for (const r of results) {

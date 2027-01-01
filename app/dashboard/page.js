@@ -1,7 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { loadRecords, fmtDate, isExpired, hasCertificate } from '../../lib/dashboard/store';
+import { loadRecords, fmtDate, isExpired, hasCertificate, isEquipment, loadNextSticker } from '../../lib/dashboard/store';
+import { loadBilling } from '../../lib/dashboard/billing';
+import { loadCeoData } from '../../lib/dashboard/ceo-data';
+import { CERTIFICATE_TYPES } from '../../lib/dashboard/certificate-types';
 import { loadTodos } from '../../lib/dashboard/todos';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -29,19 +32,31 @@ export default function Dashboard() {
   const [todos, setTodos] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [period, setPeriod] = useState('month');
+  const [business, setBusiness] = useState(null);
 
   useEffect(() => {
     loadRecords({ lite: true })
       .then((recs) => setRecords(recs || []))
       .catch(() => { setRecords([]); setLoadError(true); });
     loadTodos().then((tds) => setTodos(tds || [])).catch(() => []);
+    // Business counts for the tiles (CEO portal data only). Any source
+    // the signed-in role cannot read shows as —, never a fake zero.
+    Promise.all([
+      loadBilling('quotes').then((x) => x.length).catch(() => null),
+      loadBilling('invoices').then((x) => x.length).catch(() => null),
+      loadBilling('payments').then((x) => x.length).catch(() => null),
+      loadBilling('orders').then((x) => x.length).catch(() => null),
+      loadCeoData('clients').then((x) => x.length).catch(() => null),
+      loadNextSticker().then((x) => (x ? x.available : null)).catch(() => null),
+    ]).then(([quotes, invoices, payments, orders, clients, stickers]) =>
+      setBusiness({ quotes, invoices, payments, orders, clients, stickers }));
   }, []);
 
   if (records === null) {
     return (
       <div>
         <h1>Dashboard</h1>
-        <p className="lead">Gulf Technical Inspection — cards and certificates, at a glance.</p>
+        <p className="lead">CEO portal — only certificates generated in this portal.</p>
         <p>Loading your dashboard…</p>
       </div>
     );
@@ -53,21 +68,11 @@ export default function Dashboard() {
   const valid = total - expired.length;
   const validPct = total ? Math.round((valid / total) * 100) : 0;
 
-  const inspectors = [...new Set(records.map((r) => (r.examiner || '').trim()).filter(Boolean))];
-  const companies = [...new Set(records.map((r) => (r.company || '').trim()).filter(Boolean))];
+  const equipment = records.filter(isEquipment).length;
+  const operatorWelder = total - equipment;
+  const biz = (v) => (business && v != null ? v : '—');
 
 
-  const cityTiles = [
-    { name: 'Jeddah', slug: 'jeddah', cls: 'tile-grey' },
-    { name: 'Riyadh', slug: 'riyadh', cls: 'tile-blue' },
-    { name: 'Neom', slug: 'neom', cls: 'tile-red' },
-    { name: 'Jizan', slug: 'jizan', cls: 'tile-pink' },
-    { name: 'RedSea', slug: 'redsea', cls: 'tile-cyan' },
-    { name: 'Dammam', slug: 'dammam', cls: 'tile-orangered' },
-  ];
-  const normCity = (c) => (c || '').trim().toLowerCase().replace(/\s+/g, '');
-  const cityCount = (name) => records.filter((r) => normCity(r.city) === normCity(name)).length;
-  const certsUploaded = records.filter(hasCertificate).length;
 
   // One-click result: Today / This week / This month, Asia/Karachi.
   // Cards = records saved. Certificates = records with a certificate file.
@@ -118,36 +123,58 @@ export default function Dashboard() {
       <div className="tiles-topbar">
         <div>
           <h1>Dashboard</h1>
-          <p>Gulf Technical Inspection — cards and certificates, at a glance.</p>
-          <p className="tiles-role">Employee view — generate cards and certificates, and see your own result below.</p>
+          <p>CEO portal — only certificates generated in this portal. Main-dashboard cards are not shown here.</p>
+          <p className="tiles-role">Generate certificates, quotes, invoices and jobs — and see your result below.</p>
         </div>
         <div className="crumb">Home &gt; Dashboard</div>
       </div>
       <div className="tiles-row">
-        <Link className="tile tile-cyan" href="/dashboard/cards">
-          <span className="tile-body"><b>{total}</b><span className="tile-label">Cards Issued</span><span className="tile-icon">{ICON_CARD}</span></span>
+        <Link className="tile tile-cyan" href="/dashboard/ceo/certificates">
+          <span className="tile-body"><b>{total}</b><span className="tile-label">Certificates generated in CEO portal</span><span className="tile-icon">{ICON_CARD}</span></span>
           <span className="tile-more">More info ›</span>
         </Link>
-        <Link className="tile tile-green" href="/dashboard/inspectors">
-          <span className="tile-body"><b>{inspectors.length}</b><span className="tile-label">Inspectors</span><span className="tile-icon">{ICON_PERSON}</span></span>
+        <Link className="tile tile-green" href="/dashboard/ceo/generate">
+          <span className="tile-body"><b>{equipment}</b><span className="tile-label">Equipment certificates</span><span className="tile-icon">{ICON_PERSON}</span></span>
+          <span className="tile-more">Generate ›</span>
+        </Link>
+        <Link className="tile tile-orange" href="/dashboard/cards">
+          <span className="tile-body"><b>{operatorWelder}</b><span className="tile-label">Operator / welder (CEO portal)</span><span className="tile-icon">{ICON_PEOPLE}</span></span>
           <span className="tile-more">More info ›</span>
         </Link>
-        <Link className="tile tile-orange" href="/dashboard/companies">
-          <span className="tile-body"><b>{companies.length}</b><span className="tile-label">Companies Registered</span><span className="tile-icon">{ICON_PEOPLE}</span></span>
-          <span className="tile-more">More info ›</span>
-        </Link>
-        <Link className="tile tile-red" href="/dashboard/certificates">
-          <span className="tile-body"><b>{certsUploaded}</b><span className="tile-label">Certificates Uploaded</span><span className="tile-icon">{ICON_DOC}</span></span>
+        <Link className="tile tile-red" href="/dashboard/expired">
+          <span className="tile-body"><b>{expiringSoon.length}</b><span className="tile-label">Expiring in 30 days</span><span className="tile-icon">{ICON_DOC}</span></span>
           <span className="tile-more">More info ›</span>
         </Link>
       </div>
       <div className="tiles-cities">
-        {cityTiles.map((c) => (
-          <Link key={c.slug} className={'tile ' + c.cls} href={'/dashboard' + '/cities/' + c.slug}>
-            <span className="tile-body"><b>{cityCount(c.name)}</b><span className="tile-label">{c.name} Cards</span><span className="tile-icon">{ICON_ID}</span></span>
-            <span className="tile-more">Manage {c.name} ›</span>
-          </Link>
-        ))}
+        <Link className="tile tile-blue" href="/dashboard/ceo/quotes">
+          <span className="tile-body"><b>{biz(business && business.quotes)}</b><span className="tile-label">Quotes</span><span className="tile-icon">{ICON_ID}</span></span>
+          <span className="tile-more">Open Quotes ›</span>
+        </Link>
+        <Link className="tile tile-red" href="/dashboard/ceo/invoices">
+          <span className="tile-body"><b>{biz(business && business.invoices)}</b><span className="tile-label">Invoices</span><span className="tile-icon">{ICON_ID}</span></span>
+          <span className="tile-more">Open Invoices ›</span>
+        </Link>
+        <Link className="tile tile-pink" href="/dashboard/ceo/payments">
+          <span className="tile-body"><b>{biz(business && business.payments)}</b><span className="tile-label">Payments</span><span className="tile-icon">{ICON_ID}</span></span>
+          <span className="tile-more">Open Payments ›</span>
+        </Link>
+        <Link className="tile tile-cyan" href="/dashboard/ceo/orders">
+          <span className="tile-body"><b>{biz(business && business.orders)}</b><span className="tile-label">Orders &amp; Jobs</span><span className="tile-icon">{ICON_ID}</span></span>
+          <span className="tile-more">Open Orders ›</span>
+        </Link>
+        <Link className="tile tile-orangered" href="/dashboard/ceo/clients">
+          <span className="tile-body"><b>{biz(business && business.clients)}</b><span className="tile-label">Clients</span><span className="tile-icon">{ICON_ID}</span></span>
+          <span className="tile-more">Open Clients ›</span>
+        </Link>
+        <Link className="tile tile-grey" href="/dashboard/ceo/stickers">
+          <span className="tile-body"><b>{biz(business && business.stickers)}</b><span className="tile-label">Stickers available</span><span className="tile-icon">{ICON_ID}</span></span>
+          <span className="tile-more">Sticker stock ›</span>
+        </Link>
+        <Link className="tile tile-green" href="/dashboard/checklists">
+          <span className="tile-body"><b>{CERTIFICATE_TYPES.length}</b><span className="tile-label">Checklists</span><span className="tile-icon">{ICON_ID}</span></span>
+          <span className="tile-more">Open Checklists ›</span>
+        </Link>
       </div>
       <div className="btn-row dash-actions">
         <Link className="btn" href="/dashboard/new">+ New Entry</Link>
@@ -174,7 +201,7 @@ export default function Dashboard() {
         </div>
 
       <div className="panel dash-recent">
-        <h2>Your result — cards &amp; certificates</h2>
+        <h2>Your result — CEO portal certificates</h2>
         <p className="panel-note">How many cards and certificates each person created. Cards = records saved. Certificates = records with a certificate file uploaded. Names come from “Created by” on new entries — records saved before this change show as “Not named”.</p>
         <div className="period-tabs" role="tablist" aria-label="Period">
           <button type="button" role="tab" aria-selected={period === 'today'} className={period === 'today' ? 'active' : ''} onClick={() => setPeriod('today')}>Today</button>
@@ -184,7 +211,7 @@ export default function Dashboard() {
         <p className="panel-note"><strong>{periodLabel}</strong></p>
         <div className="tiles-row period-tiles">
           <div className="tile tile-cyan">
-            <span className="tile-body"><b>{periodTotals.cards}</b><span className="tile-label">Cards created &mdash; {period === 'today' ? 'today' : period === 'week' ? 'this week' : 'this month'}</span><span className="tile-icon">{ICON_CARD}</span></span>
+            <span className="tile-body"><b>{periodTotals.cards}</b><span className="tile-label">Certificates created &mdash; {period === 'today' ? 'today' : period === 'week' ? 'this week' : 'this month'}</span><span className="tile-icon">{ICON_CARD}</span></span>
           </div>
           <div className="tile tile-red">
             <span className="tile-body"><b>{periodTotals.certs}</b><span className="tile-label">Certificates created &mdash; {period === 'today' ? 'today' : period === 'week' ? 'this week' : 'this month'}</span><span className="tile-icon">{ICON_DOC}</span></span>
@@ -194,7 +221,7 @@ export default function Dashboard() {
         {periodRows.length > 0 && (
           <table className="list result-table">
             <thead>
-              <tr><th>Employee</th><th>Cards created</th><th>Certificates created</th></tr>
+              <tr><th>Employee</th><th>Certificates created</th><th>Certificates created</th></tr>
             </thead>
             <tbody>
               {periodRows.map((pp) => (

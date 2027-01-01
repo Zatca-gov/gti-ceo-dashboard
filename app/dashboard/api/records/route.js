@@ -4,6 +4,8 @@
 import { NextResponse } from 'next/server';
 import { getDb, isAdminConfigError } from '../../../../lib/dashboard/server-db';
 import { getApiSession, sameOrigin } from '../../../../lib/dashboard/server-auth';
+import { CEO_PORTAL_SOURCE } from '../../../../lib/dashboard/record-source';
+import { loadCeoRecordDocs } from '../../../../lib/dashboard/record-queries';
 import {
   LITE_FIELDS,
   liteRecord,
@@ -26,15 +28,37 @@ function notConfigured() {
 export async function GET(req) {
   const session = await getApiSession();
   if (!session) return NextResponse.json({ error: 'Not signed in.' }, { status: 401 });
-  const lite = new URL(req.url).searchParams.get('lite') === '1';
+  const params = new URL(req.url).searchParams;
+  const lite = params.get('lite') === '1';
+  // Numbering check: certificate numbers from ALL records (including
+  // hidden main-dashboard cards), numbers only, no personal data — so
+  // generate forms never reuse an existing number.
+  if (params.get('numbering') === '1') {
+    try {
+      const snap = await getDb().collection('records').select('certNo').get();
+      return NextResponse.json({
+        certNos: snap.docs.map((d) => (d.data() || {}).certNo || '').filter(Boolean),
+      });
+    } catch (e) {
+      if (isAdminConfigError(e)) return notConfigured();
+      return NextResponse.json({ error: 'Could not load records. Try again.' }, { status: 500 });
+    }
+  }
   try {
     // Lite lists project only small fields in Firestore, so base64
     // photos, signatures and certificate PDF bodies never leave the
     // database for counts/list pages. certificatePdf.name keeps the
     // uploaded-certificate count correct without the PDF data.
-    const col = getDb().collection('records');
-    const snap = lite ? await col.select(...LITE_FIELDS, 'certificatePdf.name').get() : await col.get();
-    const all = snap.docs.map((d) => migrateRecord({ ...d.data(), id: d.id }));
+    // Query-level separation (fast): Firestore returns only
+    // CEO-portal records (source tag + pre-tag equipment). Main-
+    // dashboard cards are never loaded by this portal at all; they
+    // still verify/print on the main site, nothing is deleted.
+    // Lite lists also project only small fields, so photos/PDF bodies
+    // never leave the database for counts/list pages.
+    const docs = await loadCeoRecordDocs(
+      getDb(), lite ? [...LITE_FIELDS, 'certificatePdf.name'] : null,
+    );
+    const all = docs.map((d) => migrateRecord({ ...d.data(), id: d.id }));
     const visible = sortRecords(all.filter((r) => sessionOwnsRecord(r, session)));
     return NextResponse.json({ records: lite ? visible.map(liteRecord) : visible });
   } catch (e) {
@@ -58,6 +82,10 @@ export async function POST(req) {
   const { ok, data, error } = validateRecordInput(body);
   if (!ok) return NextResponse.json({ error }, { status: 400 });
   if (session.role === 'employee') data.createdBy = session.name;
+  // Server-stamped source: every record created in the CEO portal
+  // (equipment, operator, welder, bulk, import) is tagged, whatever
+  // the form sent. validateRecordInput drops any client-sent source.
+  data.source = CEO_PORTAL_SOURCE;
   const id =
     data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') +
     '-' +

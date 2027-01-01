@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { loadCompanies, loadInspectors, loadRecords, addCompany, addInspector, loadNextSticker } from '../../lib/dashboard/store';
+import { loadCompanies, loadInspectors, loadRecords, loadCertNumbers, addCompany, addInspector, loadNextSticker } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
 import { EQUIPMENT_TYPE_LIST, VALIDITY_OPTIONS, typeById, typeByName, specLabelsFor, checklistFor } from '../../lib/dashboard/certificate-types';
 import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
@@ -135,7 +135,9 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
     Promise.all([
       loadRecords({ lite: true }).catch(() => []),
       loadExtendedSettings().catch(() => null),
-    ]).then(([r, ext]) => {
+      // All cert numbers incl. hidden main-dashboard cards (collision check).
+      loadCertNumbers().catch(() => []),
+    ]).then(([r, ext, allCertNos]) => {
       setRecords(r || []);
       if (ext) {
         setServices(ext.services || {});
@@ -153,10 +155,10 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
         // Configured numbering wins, but safeNextNumber never reuses a
         // number already on a record with this prefix.
         const prefix = numbering.equipmentPrefix || '';
-        cert = prefix + safeNextNumber(prefix, numbering.equipmentNext, (r || []).map((x) => x.certNo));
+        cert = prefix + safeNextNumber(prefix, numbering.equipmentNext, allCertNos);
         setCertHint('Next number from Settings numbering — editable.');
       } else {
-        cert = nextCertNo(r);
+        cert = nextCertNo((allCertNos || []).map((certNo) => ({ certNo })));
       }
       setForm((f) => (f.certNo ? f : { ...f, certNo: cert, referenceId: f.referenceId || cert }));
     }).catch(() => {});

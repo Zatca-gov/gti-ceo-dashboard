@@ -1115,7 +1115,7 @@ function CardSyncSection({ ext, facts, saveSection, refreshSettings }) {
           lastSyncCount: count,
         },
       },
-      'Sync check marked: ' + count + ' record(s) in the dashboard.',
+      'Sync check marked: ' + count + ' CEO portal record(s).',
     );
     setChecking(false);
   }
@@ -1132,7 +1132,7 @@ function CardSyncSection({ ext, facts, saveSection, refreshSettings }) {
             + ' — ' + (sync.lastSyncCount || 0) + ' record(s) at that time.'
           : 'No sync check marked yet.'}
         {facts && typeof facts.recordCount === 'number'
-          ? ' Records in the dashboard now: ' + facts.recordCount + '.'
+          ? ' CEO portal records now: ' + facts.recordCount + '.'
           : ''}
       </p>
       <Msg msg={msg} error={error} />
@@ -1401,7 +1401,7 @@ function SystemSection() {
     <Panel
       id="system-health"
       title="System health & backup"
-      note="Check the dashboard system, and download a backup file of the company data. CEO only — keep the backup file private."
+      note="Check the dashboard system, and download a backup file of the CEO portal data (only records generated in this portal). CEO only — keep the backup file private."
     >
       <div className="ceo-btn-row" style={{ marginTop: 0 }}>
         <button type="button" className="ceo-btn" disabled={healthBusy} onClick={runHealth}>

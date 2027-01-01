@@ -235,7 +235,7 @@ export default function CeoSettings() {
             <h2>Signed in</h2>
             <p className="ceo-note">
               {session === null && 'Loading…'}
-              {session && session.role === 'ceo' && 'Signed in as the CEO (the main dashboard login). The CEO sees every record.'}
+              {session && session.role === 'ceo' && 'Signed in as the CEO. This portal shows only records generated in the CEO portal.'}
               {session && session.role === 'employee' && 'Signed in as an employee — this page is CEO-only, so you should not be seeing it.'}
             </p>
           </section>

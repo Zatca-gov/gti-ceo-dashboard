@@ -8,6 +8,7 @@ import {
   EXTENDED_COLLECTION, EXTENDED_DOC_ID, mergeExtended, safeNextNumber,
   validateExtendedInput,
 } from '../../../../lib/dashboard/settings-extended-schema';
+import { CEO_PORTAL_SOURCE } from '../../../../lib/dashboard/record-source';
 
 function fail(e, message) {
   if (isAdminConfigError(e)) {
@@ -25,10 +26,23 @@ async function readExtended() {
 // value that never reuses a certificate/invoice/quote number.
 async function numberingFacts(settings) {
   const db = getDb();
-  const [records, quotes, invoices] = await Promise.all([
-    db.collection('records').select('certNo', 'recordType', 'trade').limit(5000).get(),
+  // Numbering needs every cert number (incl. hidden main-dashboard
+  // cards) — lite projection of that one field only, never full records.
+  const [records, quotes, invoices, ceoCount] = await Promise.all([
+    db.collection('records').select('certNo').limit(5000).get(),
     db.collection('quotes').select('reference').limit(2000).get().catch(() => ({ docs: [] })),
     db.collection('invoices').select('reference').limit(2000).get().catch(() => ({ docs: [] })),
+    (async () => {
+      const col = db.collection('records');
+      const countOf = async (q) => (await q.count().get()).data().count;
+      const [tagged, equipment, both] = await Promise.all([
+        countOf(col.where('source', '==', CEO_PORTAL_SOURCE)),
+        countOf(col.where('recordType', '==', 'equipment')),
+        countOf(col.where('source', '==', CEO_PORTAL_SOURCE)
+          .where('recordType', '==', 'equipment')),
+      ]);
+      return tagged + equipment - both;
+    })().catch(() => null),
   ]);
   const certNos = records.docs.map((d) => (d.data() || {}).certNo);
   const n = settings.numbering;
@@ -40,7 +54,11 @@ async function numberingFacts(settings) {
       invoices.docs.map((d) => (d.data() || {}).reference)),
     quoteNextSafe: safeNextNumber(n.quotePrefix, n.quoteNext,
       quotes.docs.map((d) => (d.data() || {}).reference)),
-    recordCount: records.size,
+    // CEO-portal scope: recordCount is what this portal shows;
+    // totalRecordCount includes hidden main-dashboard cards (used
+    // only so numbering never reuses their numbers).
+    recordCount: ceoCount,
+    totalRecordCount: records.size,
   };
 }
 
