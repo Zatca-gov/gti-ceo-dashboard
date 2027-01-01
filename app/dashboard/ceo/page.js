@@ -185,7 +185,7 @@ export default function CeoDashboard() {
   ];
 
   return (
-    <div className="ceo-page">
+    <div className="ceo-page ceo-home">
       <div className="ceo-greet">
         <div>
           <h1>{greeting()}, Mehtab</h1>
@@ -199,7 +199,7 @@ export default function CeoDashboard() {
           <button type="button" className="ceo-btn ghost" onClick={() => setShowMoney(!showMoney)}>{showMoney ? 'Hide amounts' : 'Show amounts'}</button>
           <button type="button" className="ceo-btn ghost" onClick={refresh}>Refresh</button>
           <a href="#by-employee">By employee</a>
-          <Link href="/dashboard">Portal home</Link>
+          <Link href="/dashboard?view=portal">Portal home</Link>
         </div>
       </div>
       {loadError && <p className="ceo-note">Could not reach the saved data — showing an empty dashboard. Check your connection and refresh.</p>}
@@ -221,14 +221,14 @@ export default function CeoDashboard() {
         <p className="ceo-note">Money below comes from invoices and payments recorded in this dashboard — empty means a real zero.</p>
       </div>
 
-      <div className="ceo-cards">
+      <div className="ceo-cards five ceo-kpis">
         <div className="ceo-card hero"><span>Revenue (billed)</span><b>{money ? fmtMoney(money.billed) : '—'}</b><span>issued invoices</span></div>
         <div className="ceo-card"><span>Received</span><b>{money ? fmtMoney(money.received) : '—'}</b><span>payments received</span></div>
         <div className="ceo-card"><span>Pending</span><b>{money ? fmtMoney(money.pending) : '—'}</b><span>billed, not yet paid</span></div>
         <div className="ceo-card"><span>Overdue</span><b>{money ? fmtMoney(money.overdue) : '—'}</b><span>past due date</span></div>
         <div className="ceo-card"><span>CEO portal certificates</span><b>{total}</b><span>generated in this portal</span></div>
       </div>
-      <div className="ceo-cards">
+      <div className="ceo-cards ceo-stats">
         <div className="ceo-card hero"><span>CEO portal certificates · {period === 'month' ? 'this month' : 'all time'}</span><b>{issuedShown}</b><span>records created</span></div>
         <div className="ceo-card"><span>Inspectors</span><b>{inspectors.length}</b><span>on saved records</span></div>
         <div className="ceo-card"><span>Companies</span><b>{companies.length}</b><span>on saved records</span></div>

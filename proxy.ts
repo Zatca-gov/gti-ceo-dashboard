@@ -146,6 +146,20 @@ export async function proxy(req: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
+  // The CEO page is the default dashboard: a CEO opening /dashboard
+  // lands on /dashboard/ceo (server-side, before any page loads, so
+  // it stays fast). The old portal-home tiles stay reachable for the
+  // CEO at /dashboard?view=portal; employees always get /dashboard.
+  if (
+    pathname === "/dashboard" &&
+    isCeo &&
+    req.nextUrl.searchParams.get("view") !== "portal"
+  ) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/dashboard/ceo";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
   return res;
 }
 

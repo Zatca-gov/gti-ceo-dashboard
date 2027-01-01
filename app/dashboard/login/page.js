@@ -25,7 +25,9 @@ export default function LoginPage() {
         setBusy(false);
         return;
       }
-      router.push('/dashboard');
+      // CEO lands on the CEO dashboard by default; employees keep
+      // their own employee dashboard.
+      router.push(data.role === 'ceo' ? '/dashboard/ceo' : '/dashboard');
       router.refresh();
     } catch {
       setError('Something went wrong. Try again.');
