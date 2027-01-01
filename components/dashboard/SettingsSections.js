@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CERTIFICATE_TYPES, EQUIPMENT_CATEGORIES, OPERATOR_CATEGORIES,
+  CERTIFICATE_TYPES, IES_CHECKLIST_GROUPS, OPERATOR_CATEGORIES,
+  checklistCategoryFor, checklistOrderedTypes, displayNameFor,
 } from '../../lib/dashboard/certificate-types';
 import {
   effectiveService, parseServicesCsv, servicesToCsv,
@@ -133,7 +134,7 @@ function draftPayload(type, draft) {
   const priceText = String(draft.price).trim();
   return {
     // Blank name = use the catalogue name, so only real renames are stored.
-    name: draft.name.trim() === type.name ? '' : draft.name.trim(),
+    name: draft.name.trim() === displayNameFor(type) ? '' : draft.name.trim(),
     arabic: draft.arabic.trim(),
     price: priceText === '' ? null : Number(priceText),
     hidden: !!draft.hidden,
@@ -185,13 +186,16 @@ function ServicesSection({ ext, saveSection }) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return CERTIFICATE_TYPES.filter((t) => {
-      if (category && t.category !== category) return false;
+    return checklistOrderedTypes(CERTIFICATE_TYPES).filter((t) => {
+      const group = t.kind === 'equipment' ? checklistCategoryFor(t) : t.category;
+      if (category && group !== category) return false;
       const d = drafts[t.id];
       if (hiddenOnly && !(d && d.hidden)) return false;
       if (!q) return true;
       return t.name.toLowerCase().includes(q)
+        || displayNameFor(t).toLowerCase().includes(q)
         || t.id.toLowerCase().includes(q)
+        || group.toLowerCase().includes(q)
         || t.category.toLowerCase().includes(q)
         || (d && (d.name.toLowerCase().includes(q) || d.arabic.includes(query.trim())));
     });
@@ -269,7 +273,7 @@ function ServicesSection({ ext, saveSection }) {
         >
           <option value="">All categories</option>
           <optgroup label="Equipment">
-            {EQUIPMENT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            {IES_CHECKLIST_GROUPS.map((c) => <option key={c} value={c}>{c}</option>)}
           </optgroup>
           <optgroup label="Operator & welder">
             {OPERATOR_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -315,7 +319,7 @@ function ServicesSection({ ext, saveSection }) {
                   onChange={(e) => edit(type.id, { name: e.target.value })}
                 />
                 <span className="set-service-meta">
-                  {type.category} · {type.kind}
+                  {type.kind === 'equipment' ? checklistCategoryFor(type) : type.category} · {type.kind}{type.gtiOnly ? ' · GTI' : ''}
                   {d.hidden && <span className="set-badge">Hidden</span>}
                   {isDirty && <span className="set-badge warn">Unsaved</span>}
                 </span>

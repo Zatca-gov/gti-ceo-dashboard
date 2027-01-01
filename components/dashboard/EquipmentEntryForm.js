@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { loadCompanies, loadInspectors, loadRecords, loadCertNumbers, addCompany, addInspector, loadNextSticker } from '../../lib/dashboard/store';
 import { getSession } from '../../lib/dashboard/session';
-import { EQUIPMENT_TYPE_LIST, VALIDITY_OPTIONS, typeById, typeByName, specLabelsFor, checklistFor, formDataFor, conclusionFor } from '../../lib/dashboard/certificate-types';
+import { EQUIPMENT_TYPE_LIST, VALIDITY_OPTIONS, typeById, typeByName, specLabelsFor, checklistFor, formDataFor, conclusionFor, checklistCategoryFor, checklistOrderedTypes } from '../../lib/dashboard/certificate-types';
 import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
 import { loadExtendedSettings } from '../../lib/dashboard/settings-extended';
 import { effectiveService, safeNextNumber } from '../../lib/dashboard/settings-extended-schema';
@@ -382,11 +382,11 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
         <label>Equipment type *
           <input list="eq-types" required value={displayName} disabled={editing}
             onChange={(e) => changeType(e.target.value)} aria-label="Equipment type" />
-          <datalist id="eq-types">{EQUIPMENT_TYPE_LIST
+          <datalist id="eq-types">{checklistOrderedTypes(EQUIPMENT_TYPE_LIST)
             .map((t) => ({ t, e: effectiveService(t, services) }))
             .filter(({ t, e }) => !e.hidden || t.id === type.id)
-            .map(({ t, e }) => <option key={t.id} value={e.name}>{t.category}</option>)}</datalist>
-          <span className="cf-hint">{type.category} · {EQUIPMENT_TYPE_LIST.filter((t) => !effectiveService(t, services).hidden).length} equipment types{editing ? ' · type cannot change on a saved record' : ''}{displayName !== type.name ? ' · saved as ' + type.name : ''}</span>
+            .map(({ t, e }) => <option key={t.id} value={e.name}>{checklistCategoryFor(t)}{t.name !== e.name ? ' · ' + t.name : ''}</option>)}</datalist>
+          <span className="cf-hint">{checklistCategoryFor(type)} · {EQUIPMENT_TYPE_LIST.filter((t) => !effectiveService(t, services).hidden).length} equipment types{editing ? ' · type cannot change on a saved record' : ''}{displayName !== type.name ? ' · saved as ' + type.name : ''}</span>
         </label>
         <label>Price (SAR) *
           <input type="number" min="0" step="0.01" required value={form.priceSar == null ? '' : form.priceSar}

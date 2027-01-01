@@ -4,11 +4,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { loadRecords, isWelder } from '../../../../lib/dashboard/store';
-import { CERTIFICATE_TYPES, EQUIPMENT_CATEGORIES, OPERATOR_CATEGORIES } from '../../../../lib/dashboard/certificate-types';
+import { CERTIFICATE_TYPES, IES_CHECKLIST_GROUPS, OPERATOR_CATEGORIES, checklistCategoryFor, checklistOrderedTypes } from '../../../../lib/dashboard/certificate-types';
 import { loadExtendedSettings } from '../../../../lib/dashboard/settings-extended';
 import { effectiveService } from '../../../../lib/dashboard/settings-extended-schema';
 
-const CATEGORIES = [...EQUIPMENT_CATEGORIES, ...OPERATOR_CATEGORIES];
+// Equipment groups/order/names match IES checklist content; operator
+// categories follow. GTI design unchanged.
+const CATEGORIES = [...IES_CHECKLIST_GROUPS, ...OPERATOR_CATEGORIES];
+const categoryOf = (t) => (t.kind === 'equipment' ? checklistCategoryFor(t) : t.category);
 function hrefFor(type) {
   if (type.kind === 'equipment') return '/dashboard/new?type=' + encodeURIComponent(type.id);
   if (type.kind === 'welder') return '/dashboard/welder/new';
@@ -22,7 +25,7 @@ function TypeCard({ type, count }) {
       </span>
       <b>{type.displayName || type.name}</b>
       <span>{type.description}</span>
-      <span>{type.category} · {type.validity}{type.effPrice != null ? ' · ' + type.effPrice + ' SAR' : ''}{type.arabic ? ' · ' + type.arabic : ''}{count > 0 ? ' · ' + count + ' saved' : ''}</span>
+      <span>{categoryOf(type)}{type.gtiOnly ? ' · GTI' : ''} · {type.validity}{type.effPrice != null ? ' · ' + type.effPrice + ' SAR' : ''}{type.arabic ? ' · ' + type.arabic : ''}{count > 0 ? ' · ' + count + ' saved' : ''}</span>
     </Link>
   );
 }
@@ -39,7 +42,7 @@ export default function GenerateCertificate() {
   // any failure: the picker then shows the plain catalogue, never breaks.
   const [services, setServices] = useState(null);
   useEffect(() => { loadExtendedSettings().then((x) => setServices(x.services || {})).catch(() => setServices(null)); }, []);
-  const visibleTypes = useMemo(() => CERTIFICATE_TYPES
+  const visibleTypes = useMemo(() => checklistOrderedTypes(CERTIFICATE_TYPES)
     .map((t) => { const e = effectiveService(t, services); return { ...t, displayName: e.name, effPrice: e.price, arabic: e.arabic, hidden: e.hidden }; })
     .filter((t) => !t.hidden), [services]);
   const visibleById = useMemo(() => new Map(visibleTypes.map((t) => [t.id, t])), [visibleTypes]);
@@ -61,12 +64,14 @@ export default function GenerateCertificate() {
   const query = q.trim().toLowerCase();
   const filtering = Boolean(query) || cat !== 'All types';
   const shown = useMemo(() => visibleTypes.filter((t) =>
-    (cat === 'All types' || t.category === cat) &&
+    (cat === 'All types' || categoryOf(t) === cat) &&
     (!query || t.displayName.toLowerCase().includes(query) || t.name.toLowerCase().includes(query) ||
-      (t.arabic || '').toLowerCase().includes(query) || t.category.toLowerCase().includes(query) || t.description.toLowerCase().includes(query))
+      (t.iesName || '').toLowerCase().includes(query) ||
+      (t.arabic || '').toLowerCase().includes(query) || categoryOf(t).toLowerCase().includes(query) ||
+      t.category.toLowerCase().includes(query) || t.description.toLowerCase().includes(query))
   ), [cat, query, visibleTypes]);
-  const grouped = CATEGORIES.map((c) => ({ category: c, types: shown.filter((t) => t.category === c) })).filter((g) => g.types.length);
-  const catTypeCount = (c) => visibleTypes.filter((t) => t.category === c).length;
+  const grouped = CATEGORIES.map((c) => ({ category: c, types: shown.filter((t) => categoryOf(t) === c) })).filter((g) => g.types.length);
+  const catTypeCount = (c) => visibleTypes.filter((t) => categoryOf(t) === c).length;
   const shownCategories = CATEGORIES.filter((c) => catTypeCount(c) > 0 || cat === c);
 
   return (

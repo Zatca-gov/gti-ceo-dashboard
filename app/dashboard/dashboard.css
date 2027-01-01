@@ -1388,6 +1388,7 @@ html[data-theme="dark"] .dash-scope .eq-cert h3{color:#0f2a44}
 .chk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .chk-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#0b1622,#101f30);border:1px solid #22364d;border-left:4px solid #14b8a6;border-radius:12px;padding:16px 18px;min-height:64px}
 .chk-card-name{font-weight:700;color:#e9f0ec;line-height:1.3}
+.chk-gti-tag{font-size:10px;font-weight:800;color:#0b1622;background:#2dd4bf;border-radius:999px;padding:2px 7px;vertical-align:2px;letter-spacing:.05em}
 .chk-card-actions{display:flex;gap:6px;flex-shrink:0}
 .chk-card-actions a,.chk-card-actions button{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;border:1px solid #22364d;background:#0b1622;color:#c9d8cf;cursor:pointer;text-decoration:none}
 .chk-card-actions a:hover,.chk-card-actions button:hover{color:#2dd4bf;border-color:#14b8a6}
