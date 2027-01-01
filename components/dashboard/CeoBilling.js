@@ -32,6 +32,19 @@ export default function CeoBilling({ kind }) {
   }
   useEffect(refresh, [kind]);
 
+  // Sidebar "New quote/invoice/payment" links land here with #new —
+  // open the add form straight away instead of just showing the list.
+  useEffect(() => {
+    function openFromHash() {
+      if (window.location.hash === '#new') {
+        setForm((f) => f || { status: meta.statuses[0], date: new Date().toISOString().slice(0, 10), amount: '', client: '', title: '', dueDate: '', note: '' });
+      }
+    }
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
+  }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function checkEntries() {
     const errs = [];
     if (!String(form.client || '').trim()) errs.push('Client is required');

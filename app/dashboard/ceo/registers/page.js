@@ -29,7 +29,7 @@ export default function CeoRegisters() {
   const cityCount = (name) => records.filter((r) => normCity(r.city) === normCity(name)).length;
 
   const registers = [
-    { href: '/dashboard/records', label: 'All records register', note: 'Every card and certificate, newest first.', n: total },
+    { href: '/dashboard/cards', label: 'All records register', note: 'Every card and certificate, newest first.', n: total },
     { href: '/dashboard/cards', label: 'Cards register', note: 'All cards issued.', n: total },
     { href: '/dashboard/welder-cards', label: 'Welder cards register', note: 'Welder cards only.', n: records.filter(isWelder).length },
     { href: '/dashboard/certificates', label: 'Certificates register', note: 'Records with a certificate file uploaded.', n: records.filter(hasCertificate).length },
