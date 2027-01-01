@@ -1631,3 +1631,114 @@ html[data-theme="light"] .dash-scope .chk-sheet h3.chk-sec-title{color:#0a6e57 !
   .dash-scope .ceo-home .ceo-panel { padding:16px; }
 }
 @media (max-width:420px) { .dash-scope .ceo-home .ceo-kpis, .dash-scope .ceo-home .ceo-attention.five { grid-template-columns:1fr; } }
+
+/* --- Edit Permissions UI (2027-01-01): clean IES-style editor ---
+   Group cards, toggle switches, presets, sticky save bar. Uses the
+   ceo theme vars so dark/light both work; print surfaces untouched. */
+.dash-scope .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dash-scope .perm-editor{margin-top:20px;border:1px solid var(--ceo-border);border-radius:16px;background:var(--ceo-panel);padding:20px;box-shadow:0 10px 28px rgba(0,0,0,.18);scroll-margin-top:18px}
+.dash-scope .perm-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--ceo-border)}
+.dash-scope .perm-avatar{width:54px;height:54px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:19px;font-weight:850;color:#fff;background:linear-gradient(135deg,#0b6e57,#14b58c)}
+.dash-scope .perm-head-main{flex:1;min-width:min(260px,100%)}
+.dash-scope .perm-head-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dash-scope .perm-head-title h2{margin:0;font-size:20px;font-weight:850;letter-spacing:-.01em}
+.dash-scope .perm-head-sub{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 0;color:var(--ceo-muted);font-size:13.5px;overflow-wrap:anywhere}
+.dash-scope .perm-head-sub b{color:var(--ceo-text)}
+.dash-scope .perm-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.02em;border:1px solid var(--ceo-border);color:var(--ceo-muted);background:var(--ceo-panel2);white-space:nowrap}
+.dash-scope .perm-badge.manager{background:rgba(20,181,140,.16);border-color:rgba(20,181,140,.45);color:#5ee0bd}
+.dash-scope .perm-badge.employee{background:rgba(96,165,250,.13);border-color:rgba(96,165,250,.4);color:#93c5fd}
+.dash-scope .perm-badge.active{background:rgba(20,181,140,.13);border-color:rgba(20,181,140,.4);color:#5ee0bd}
+.dash-scope .perm-badge.inactive{background:rgba(229,83,75,.12);border-color:rgba(229,83,75,.4);color:#ff9d97}
+.dash-scope .perm-count-note{display:block;margin-top:4px;font-size:12px;color:var(--ceo-muted);white-space:nowrap}
+.dash-scope .perm-row-actions{white-space:nowrap}
+.dash-scope .perm-unsaved{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:750;color:#e8b93e}
+.dash-scope .perm-unsaved i,.dash-scope .perm-save-state.dirty i{width:8px;height:8px;border-radius:50%;background:#e8b93e;flex:0 0 auto}
+.dash-scope .perm-summary{margin-left:auto;text-align:right;min-width:132px}
+.dash-scope .perm-summary b{display:block;font-size:27px;font-weight:850;line-height:1}
+.dash-scope .perm-summary b span{font-size:15px;color:var(--ceo-muted);font-weight:700}
+.dash-scope .perm-summary small{display:block;margin:4px 0 8px;color:var(--ceo-muted);font-size:12px}
+.dash-scope .perm-progress{display:block;height:7px;border-radius:999px;background:var(--ceo-panel2);border:1px solid var(--ceo-border);overflow:hidden}
+.dash-scope .perm-progress i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0b6e57,#14b58c);transition:width .25s ease}
+.dash-scope .perm-banner{margin:16px 0 0;padding:12px 14px;border-radius:11px;font-size:13.5px;line-height:1.55;border:1px solid var(--ceo-border)}
+.dash-scope .perm-banner.ok{background:rgba(20,181,140,.13);border-color:rgba(20,181,140,.45);color:#7fe7c8;font-weight:700}
+.dash-scope .perm-banner.err{background:rgba(229,83,75,.12);border-color:rgba(229,83,75,.45);color:#ffb4ab;font-weight:700}
+.dash-scope .perm-banner.info{background:var(--ceo-panel2);color:var(--ceo-muted)}
+.dash-scope .perm-presets{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap;margin-top:18px}
+.dash-scope .perm-presets-label{align-self:center;font-size:11.5px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--ceo-muted);margin-right:2px}
+.dash-scope .perm-preset{flex:1 1 128px;text-align:left;background:var(--ceo-panel2);border:1px solid var(--ceo-border);border-radius:12px;padding:11px 14px;color:var(--ceo-text);cursor:pointer;font-family:inherit;transition:border-color .13s ease,background .13s ease}
+.dash-scope .perm-preset b{display:block;font-size:14px}
+.dash-scope .perm-preset small{display:block;margin-top:2px;color:var(--ceo-muted);font-size:12px}
+.dash-scope .perm-preset:hover{border-color:var(--ceo-accent)}
+.dash-scope .perm-preset.selected{border-color:var(--ceo-accent);background:rgba(20,181,140,.13);box-shadow:inset 0 0 0 1px var(--ceo-accent)}
+.dash-scope .perm-role-row{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;margin-top:18px;align-items:start}
+.dash-scope .perm-field-label{display:block;margin-bottom:8px;font-size:11.5px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--ceo-muted)}
+.dash-scope .perm-role-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dash-scope .perm-role-card{text-align:left;background:var(--ceo-panel2);border:1px solid var(--ceo-border);border-radius:14px;padding:15px 16px;color:var(--ceo-text);cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:7px;transition:border-color .13s ease,background .13s ease}
+.dash-scope .perm-role-card:hover{border-color:var(--ceo-accent)}
+.dash-scope .perm-role-card.selected{border-color:var(--ceo-accent);background:rgba(20,181,140,.11);box-shadow:inset 0 0 0 1px var(--ceo-accent)}
+.dash-scope .perm-role-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+.dash-scope .perm-role-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--ceo-border);display:grid;place-items:center;font-size:13px;font-weight:900;color:#fff;flex:0 0 auto}
+.dash-scope .perm-role-card.selected .perm-role-check{background:var(--ceo-accent);border-color:var(--ceo-accent)}
+.dash-scope .perm-role-desc{color:var(--ceo-muted);font-size:13px;line-height:1.55}
+.dash-scope .perm-role-tag{align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--ceo-panel);border:1px solid var(--ceo-border);font-size:11.5px;font-weight:800;color:var(--ceo-muted)}
+.dash-scope .perm-role-card.selected .perm-role-tag{color:#5ee0bd;border-color:rgba(20,181,140,.45)}
+.dash-scope .perm-role-note{margin:10px 0 0;font-size:13px;line-height:1.55}
+.dash-scope .perm-phone{display:flex;flex-direction:column;gap:8px;font-size:11.5px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--ceo-muted)}
+.dash-scope .perm-phone input{width:100%;text-transform:none;letter-spacing:0}
+.dash-scope .perm-phone small{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;line-height:1.5}
+.dash-scope .perm-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:14px;margin-top:18px}
+.dash-scope .perm-group{margin:0;padding:0;border:1px solid var(--ceo-border);border-radius:14px;background:var(--ceo-panel2);overflow:hidden;min-width:0}
+.dash-scope .perm-group-head{display:flex;align-items:center;gap:11px;padding:13px 15px;border-bottom:1px solid var(--ceo-border)}
+.dash-scope .perm-group-icon{width:36px;height:36px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;background:rgba(20,181,140,.14);color:#5ee0bd}
+.dash-scope .perm-group-icon svg{width:20px;height:20px}
+.dash-scope .perm-group-title{flex:1;min-width:0}
+.dash-scope .perm-group-title b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-scope .perm-group-title small{color:var(--ceo-muted);font-size:12px}
+.dash-scope .perm-group-actions{display:flex;gap:6px;flex:0 0 auto}
+.dash-scope .perm-group-actions button{background:var(--ceo-panel);border:1px solid var(--ceo-border);border-radius:8px;padding:6px 10px;color:var(--ceo-muted);font-family:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.dash-scope .perm-group-actions button:hover{color:var(--ceo-text);border-color:var(--ceo-accent)}
+.dash-scope .perm-rows{display:flex;flex-direction:column}
+.dash-scope .perm-row{display:flex;align-items:center;gap:14px;padding:12px 15px;border-bottom:1px solid var(--ceo-border)}
+.dash-scope .perm-row:last-child{border-bottom:0}
+.dash-scope .perm-row.on{background:rgba(20,181,140,.05)}
+.dash-scope .perm-row-text{flex:1;min-width:0}
+.dash-scope .perm-row-text b{display:block;font-size:13.5px;line-height:1.4}
+.dash-scope .perm-row-text small{display:block;margin-top:2px;color:var(--ceo-muted);font-size:12px;line-height:1.45}
+.dash-scope .perm-toggle-wrap{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.dash-scope .perm-state{font-size:11px;font-weight:900;letter-spacing:.06em;min-width:26px;text-align:right}
+.dash-scope .perm-state.on{color:#2fd6a8}
+.dash-scope .perm-state.off{color:var(--ceo-muted)}
+.dash-scope .perm-switch{position:relative;width:52px;height:29px;border-radius:999px;border:1px solid var(--ceo-border);background:#2a3644;cursor:pointer;padding:0;transition:background .16s ease,border-color .16s ease;flex:0 0 auto}
+.dash-scope .perm-switch .perm-knob{position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#c9d4df;transition:left .16s ease,background .16s ease}
+.dash-scope .perm-switch.on{background:var(--ceo-accent);border-color:var(--ceo-accent)}
+.dash-scope .perm-switch.on .perm-knob{left:25px;background:#fff}
+.dash-scope .perm-switch:disabled{opacity:.75;cursor:default}
+.dash-scope .perm-switch:focus-visible,.dash-scope .perm-preset:focus-visible,.dash-scope .perm-role-card:focus-visible{outline:2px solid var(--ceo-accent2);outline-offset:2px}
+.dash-scope .perm-savebar{position:sticky;bottom:12px;z-index:6;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding:13px 15px;border:1px solid var(--ceo-border);border-radius:14px;background:var(--ceo-panel);box-shadow:0 12px 30px rgba(0,0,0,.32)}
+.dash-scope .perm-save-state{display:flex;align-items:center;gap:8px;color:var(--ceo-muted);font-size:13px;font-weight:700}
+.dash-scope .perm-save-state.dirty{color:#e8b93e}
+.dash-scope .perm-save-actions{margin-left:auto;display:flex;gap:9px;flex-wrap:wrap}
+@media(min-width:980px){.dash-scope .perm-group.wide{grid-column:span 2}}
+@media(max-width:760px){
+  .dash-scope .perm-editor{padding:16px 14px}
+  .dash-scope .perm-summary{margin-left:0;text-align:left}
+  .dash-scope .perm-role-row{grid-template-columns:1fr}
+  .dash-scope .perm-role-cards{grid-template-columns:1fr}
+  .dash-scope .perm-preset{flex-basis:calc(50% - 6px)}
+  .dash-scope .perm-save-actions{margin-left:0;width:100%}
+  .dash-scope .perm-save-actions .ceo-btn{flex:1}
+}
+html[data-theme="light"] .dash-scope .perm-editor{box-shadow:0 8px 24px rgba(20,60,40,.08)}
+html[data-theme="light"] .dash-scope .perm-badge.manager,html[data-theme="light"] .dash-scope .perm-badge.active{color:#0b6e57}
+html[data-theme="light"] .dash-scope .perm-badge.employee{color:#1d4ed8}
+html[data-theme="light"] .dash-scope .perm-badge.inactive{color:#b42318}
+html[data-theme="light"] .dash-scope .perm-group-icon{color:#0b6e57}
+html[data-theme="light"] .dash-scope .perm-state.on{color:#0b6e57}
+html[data-theme="light"] .dash-scope .perm-switch{background:#d8d5c8}
+html[data-theme="light"] .dash-scope .perm-switch .perm-knob{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+html[data-theme="light"] .dash-scope .perm-switch.on{background:#14532d;border-color:#14532d}
+html[data-theme="light"] .dash-scope .perm-banner.ok{color:#0b6e57}
+html[data-theme="light"] .dash-scope .perm-banner.err{color:#b42318}
+html[data-theme="light"] .dash-scope .perm-role-card.selected .perm-role-tag{color:#0b6e57}
+html[data-theme="light"] .dash-scope .perm-savebar{box-shadow:0 12px 28px rgba(20,60,40,.16)}
+html[data-theme="light"] .dash-scope .perm-unsaved,html[data-theme="light"] .dash-scope .perm-save-state.dirty{color:#92600a}

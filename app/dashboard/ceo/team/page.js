@@ -16,7 +16,101 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { FormHeader, FormTabs, FormSection, FormFooter } from '../../../../components/dashboard/FormChrome';
-import { PERMISSION_GROUPS, ROLE_LABELS, normalizePermissions } from '../../../../lib/dashboard/permissions';
+import {
+  PERMISSION_GROUPS, PERMISSION_KEYS, DEFAULT_PERMISSIONS, MANAGER_PERMISSIONS,
+  normalizePermissions,
+} from '../../../../lib/dashboard/permissions';
+
+const PERMISSION_DESCRIPTIONS = {
+  'dashboard.full': 'Money totals, charts and who owes us',
+  'orders.view': 'Orders, job board, visits and inspector calendar',
+  'certificates.generate': 'Create cards and equipment certificates',
+  'certificates.viewAll': 'See every employee’s certificates — off means own only',
+  'certificates.review': 'Approve or reject certificates',
+  'certificates.stickers': 'Add, void and track sticker numbers',
+  'certificates.checklists': 'View, download and print site checklists',
+  'certificates.fieldReports': 'Create and print field inspection reports',
+  'certificates.gasCylinders': 'Track calibration gas cylinders and expiry',
+  'certificates.welder': 'Welder qualification records and expiry',
+  'certificates.portalCheck': 'Search whether a record or client is in the portal',
+  'clients.view': 'Clients, messages, feedback and notices',
+  'quotes.view': 'Create and manage quotations',
+  'invoices.view': 'Create and manage invoices',
+  'payments.view': 'Record and view payments received',
+  'team.view': 'Inspectors, companies and todo list — not accounts',
+  'registers.view': 'Equipment and sticker registers',
+  'reports.view': 'Reports, targets and staff incentives',
+  'tools.view': 'Load calculator, standards reference and import',
+  'settings.view': 'Company settings, services and prices',
+};
+const GROUP_ICONS = {
+  Dashboard: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  'Orders & Jobs': 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',
+  Certificates: 'M12 3l2.5 2 3.2-.3 1 3 3 1.2-1.4 2.9 1.4 2.9-3 1.2-1 3-3.2-.3L12 21l-2.5-2-3.2.3-1-3-3-1.2L3.7 12 2.3 9.1l3-1.2 1-3 3.2.3zM9 12l2 2 4-4',
+  Clients: 'M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.8-3 2.8-4.5 5.5-4.5S12.7 17 13.5 20M16 4.6a3.5 3.5 0 0 1 0 6.8M17.5 15.7c2 .4 3.4 1.8 4 4.3',
+  Quotes: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
+  Invoices: 'M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21zM9.5 8h5M9.5 12h5',
+  Payments: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  Team: 'M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.8-3 2.8-4.5 5.5-4.5S12.7 17 13.5 20M16 4.6a3.5 3.5 0 0 1 0 6.8M17.5 15.7c2 .4 3.4 1.8 4 4.3',
+  Registers: 'M5 3h14v18H5zM5 7h14M9 12h6M9 16h6',
+  Reports: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
+  Tools: 'M14.5 6.5a4 4 0 0 1 5.6-3.6l-3 3 1.4 2.6 3-1A4 4 0 0 1 17.8 12L8 21.8a2.1 2.1 0 0 1-3-3L14.5 9z',
+  Settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+};
+function presetPermissions(name) {
+  const on = (keys) => Object.fromEntries(PERMISSION_KEYS.map((k) => [k, keys.includes(k)]));
+  if (name === 'inspector') return on(['orders.view', 'certificates.generate', 'certificates.checklists',
+    'certificates.fieldReports', 'certificates.gasCylinders', 'certificates.welder',
+    'certificates.portalCheck', 'registers.view']);
+  if (name === 'office') return on(['orders.view', 'certificates.viewAll', 'certificates.checklists',
+    'certificates.portalCheck', 'clients.view', 'quotes.view', 'invoices.view', 'payments.view',
+    'registers.view', 'reports.view']);
+  return { ...DEFAULT_PERMISSIONS };
+}
+const PRESETS = [
+  ['restricted', 'Restricted', 'Own work only'],
+  ['inspector', 'Inspector', 'Field + certificates'],
+  ['office', 'Office', 'Clients + billing'],
+  ['manager', 'Manager', 'Full portal'],
+];
+function GroupIcon({ group }) {
+  return (
+    <span className="perm-group-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+        strokeLinecap="round" strokeLinejoin="round"><path d={GROUP_ICONS[group] || GROUP_ICONS.Settings} /></svg>
+    </span>
+  );
+}
+function RoleCards({ value, onChange, name }) {
+  const roles = [
+    ['employee', 'Employee / Admin', 'Restricted — only the permissions you switch on below. Best for new employees.', 'Own work only by default'],
+    ['manager', 'Manager', 'Full portal access to every section, except creating accounts, editing permissions and system backup.', 'All sections ON'],
+  ];
+  return (
+    <div className="perm-role-cards" role="radiogroup" aria-label="Role">
+      {roles.map(([role, title, desc, tag]) => (
+        <button key={role} type="button" role="radio" aria-checked={value === role}
+          name={name} className={'perm-role-card' + (value === role ? ' selected' : '')}
+          onClick={() => onChange(role)}>
+          <span className="perm-role-top"><b>{title}</b>
+            <span className="perm-role-check" aria-hidden="true">{value === role ? '✓' : ''}</span></span>
+          <span className="perm-role-desc">{desc}</span>
+          <span className="perm-role-tag">{tag}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+function PermissionToggle({ label, checked, disabled, onChange }) {
+  return (
+    <span className="perm-toggle-wrap">
+      <span className={'perm-state ' + (checked ? 'on' : 'off')}>{checked ? 'ON' : 'OFF'}</span>
+      <button type="button" role="switch" aria-checked={checked} aria-label={label}
+        disabled={disabled} className={'perm-switch' + (checked ? ' on' : '')}
+        onClick={() => onChange(!checked)}><span className="perm-knob" /></button>
+    </span>
+  );
+}
 
 export default function CeoTeam() {
   const [employees, setEmployees] = useState(null);
@@ -40,6 +134,9 @@ export default function CeoTeam() {
   const [editPhone, setEditPhone] = useState('');
   const [editPerms, setEditPerms] = useState({});
   const [savingPerms, setSavingPerms] = useState(false);
+  const [editSnapshot, setEditSnapshot] = useState('');
+  const [permMsg, setPermMsg] = useState('');
+  const [permErr, setPermErr] = useState('');
 
   // Sidebar Active/Inactive logins links land with ?view=active|inactive.
   useEffect(() => {
@@ -150,15 +247,40 @@ export default function CeoTeam() {
   }
 
   function openPermissions(emp) {
+    const role = emp.empRole === 'manager' ? 'manager' : 'employee';
+    const perms = normalizePermissions('employee', emp.permissions);
     setEditing(emp);
-    setEditRole(emp.empRole === 'manager' ? 'manager' : 'employee');
+    setEditRole(role);
     setEditPhone(emp.phone || '');
-    setEditPerms(normalizePermissions(emp.empRole, emp.permissions));
-    setErr(''); setMsg('');
+    setEditPerms(perms);
+    setEditSnapshot(JSON.stringify({ role, phone: emp.phone || '', perms }));
+    setPermMsg(''); setPermErr(''); setErr(''); setMsg('');
+    setTimeout(() => {
+      const el = document.getElementById('perm-editor');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+  function applyPreset(name) {
+    setPermMsg(''); setPermErr('');
+    if (name === 'manager') { setEditRole('manager'); return; }
+    setEditRole('employee');
+    setEditPerms(presetPermissions(name));
+  }
+  function setGroup(items, value) {
+    setPermMsg('');
+    setEditPerms((prev) => {
+      const next = { ...prev };
+      for (const [key] of items) next[key] = value;
+      return next;
+    });
+  }
+  function closePermissions() {
+    if (permDirty && !window.confirm('You have unsaved permission changes. Close without saving?')) return;
+    setEditing(null); setPermMsg(''); setPermErr('');
   }
   async function savePermissions() {
     if (!editing) return;
-    setSavingPerms(true); setErr(''); setMsg('');
+    setSavingPerms(true); setPermErr(''); setPermMsg('');
     try {
       const r = await fetch('/dashboard/api/employees', {
         method: 'PATCH', credentials: 'same-origin',
@@ -166,13 +288,22 @@ export default function CeoTeam() {
         body: JSON.stringify({ email: editing.email, empRole: editRole, phone: editPhone, permissions: editPerms }),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { setErr(j.error || 'Could not save permissions.'); setSavingPerms(false); return; }
-      setMsg('Permissions saved for ' + editing.name + '. They apply on their next page load.');
-      setEditing(null);
+      if (!r.ok) { setPermErr(j.error || 'Could not save permissions.'); setSavingPerms(false); return; }
+      setEditSnapshot(JSON.stringify({ role: editRole, phone: editPhone, perms: editPerms }));
+      setEditing({ ...editing, empRole: editRole, phone: editPhone, permissions: editPerms });
+      setPermMsg('Permissions saved for ' + editing.name + '. They apply on their next page load.');
       load();
-    } catch { setErr('Something went wrong. Try again.'); }
+    } catch { setPermErr('Something went wrong. Try again.'); }
     setSavingPerms(false);
   }
+  const effectivePerms = editRole === 'manager' ? MANAGER_PERMISSIONS : editPerms;
+  const grantedCount = PERMISSION_KEYS.filter((k) => effectivePerms[k]).length;
+  const permDirty = !!editing
+    && JSON.stringify({ role: editRole, phone: editPhone, perms: editPerms }) !== editSnapshot;
+  const activePreset = editRole === 'manager' ? 'manager'
+    : ['restricted', 'inspector', 'office'].find((name) =>
+      JSON.stringify(presetPermissions(name)) === JSON.stringify(
+        Object.fromEntries(PERMISSION_KEYS.map((k) => [k, !!editPerms[k]])))) || '';
 
   const activeCount = (employees || []).filter((e) => e.active).length;
   const inactiveCount = (employees || []).length - activeCount;
@@ -228,13 +359,11 @@ export default function CeoTeam() {
             <label>Phone (optional)
               <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. +966 5x xxx xxxx" />
             </label>
-            <label>Role
-              <select value={empRole} onChange={(e) => setEmpRole(e.target.value)}>
-                <option value="employee">{ROLE_LABELS.employee}</option>
-                <option value="manager">{ROLE_LABELS.manager}</option>
-              </select>
-            </label>
-            <p className="ceo-note">New Employee/Admin starts restricted: own dashboard, generate certificates, own records and checklists only. Money, reports, settings and team stay hidden until you grant them in Edit Permissions below.</p>
+            <div className="full perm-role-field">
+              <span className="perm-field-label">Role</span>
+              <RoleCards value={empRole} onChange={setEmpRole} name="create-role" />
+              <p className="ceo-note perm-role-note">New Employee/Admin starts restricted: own dashboard, generate certificates, own records and checklists only. Money, reports, settings and team stay hidden until you grant them in Edit Permissions below.</p>
+            </div>
           </FormSection>
           <FormSection id="cf-signin" title="Sign-in">
             <label>Password
@@ -292,10 +421,15 @@ export default function CeoTeam() {
                   <td>{emp.name}</td>
                   <td>{emp.email}</td>
                   <td>{emp.phone || '—'}</td>
-                  <td>{emp.empRole === 'manager' ? 'Manager' : 'Employee/Admin'}</td>
+                  <td><span className={'perm-badge ' + (emp.empRole === 'manager' ? 'manager' : 'employee')}>
+                    {emp.empRole === 'manager' ? 'Manager' : 'Employee/Admin'}</span>
+                    <span className="perm-count-note">
+                      {PERMISSION_KEYS.filter((k) => normalizePermissions(emp.empRole, emp.permissions)[k]).length}
+                      {' / '}{PERMISSION_KEYS.length} granted</span></td>
                   <td>{emp.createdAt ? emp.createdAt.slice(0, 10) : '—'}</td>
-                  <td>{emp.active ? 'Active' : 'Deactivated'}</td>
-                  <td>
+                  <td><span className={'perm-badge ' + (emp.active ? 'active' : 'inactive')}>
+                    {emp.active ? 'Active' : 'Deactivated'}</span></td>
+                  <td className="perm-row-actions">
                     <button type="button" className="ceo-btn small ghost" onClick={() => openPermissions(emp)}>Edit Permissions</button>{' '}
                     <button type="button" className={'ceo-btn small ' + (emp.active ? 'danger' : 'ghost')} onClick={() => toggle(emp)}>{emp.active ? 'Deactivate' : 'Reactivate'}</button>
                   </td>
@@ -305,40 +439,110 @@ export default function CeoTeam() {
           </table>
         )}
         {editing && (
-          <div className="ceo-panel" style={{ marginTop: 18 }}>
-            <h2>Edit Permissions — {editing.name}</h2>
-            <p className="ceo-note">Manager = full portal except creating accounts, editing permissions and system health/backup. Employee/Admin = only the toggles you switch on. Off sections are hidden and blocked by direct link and API.</p>
-            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', marginBottom: 14 }}>
-              <label>Role
-                <select value={editRole} onChange={(e) => setEditRole(e.target.value)} style={{ width: '100%' }}>
-                  <option value="employee">{ROLE_LABELS.employee}</option>
-                  <option value="manager">{ROLE_LABELS.manager}</option>
-                </select>
-              </label>
-              <label>Phone (optional)
-                <input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} style={{ width: '100%' }} />
+          <section className="perm-editor" id="perm-editor" aria-label={'Edit permissions for ' + editing.name}>
+            <div className="perm-head">
+              <span className="perm-avatar" aria-hidden="true">
+                {editing.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
+              </span>
+              <div className="perm-head-main">
+                <div className="perm-head-title">
+                  <h2>Edit Permissions</h2>
+                  <span className={'perm-badge ' + (editRole === 'manager' ? 'manager' : 'employee')}>
+                    {editRole === 'manager' ? 'Manager' : 'Employee/Admin'}</span>
+                  <span className={'perm-badge ' + (editing.active ? 'active' : 'inactive')}>
+                    {editing.active ? 'Active' : 'Deactivated'}</span>
+                  {permDirty && <span className="perm-unsaved"><i />Unsaved changes</span>}
+                </div>
+                <p className="perm-head-sub"><b>{editing.name}</b><span>{editing.email}</span></p>
+              </div>
+              <div className="perm-summary" aria-label={grantedCount + ' of ' + PERMISSION_KEYS.length + ' permissions granted'}>
+                <b>{grantedCount}<span> / {PERMISSION_KEYS.length}</span></b>
+                <small>permissions granted</small>
+                <span className="perm-progress"><i style={{ width: (grantedCount / PERMISSION_KEYS.length * 100) + '%' }} /></span>
+              </div>
+            </div>
+
+            {permMsg && <p className="perm-banner ok" role="status">✓ {permMsg}</p>}
+            {permErr && <p className="perm-banner err" role="alert">{permErr}</p>}
+
+            <div className="perm-presets" role="group" aria-label="Permission presets">
+              <span className="perm-presets-label">Preset</span>
+              {PRESETS.map(([name, label, desc]) => (
+                <button key={name} type="button" onClick={() => applyPreset(name)}
+                  className={'perm-preset' + (activePreset === name ? ' selected' : '')}
+                  aria-pressed={activePreset === name}>
+                  <b>{label}</b><small>{desc}</small>
+                </button>
+              ))}
+            </div>
+
+            <div className="perm-role-row">
+              <div className="perm-role-field">
+                <span className="perm-field-label">Role</span>
+                <RoleCards value={editRole} name="edit-role"
+                  onChange={(role) => { setEditRole(role); setPermMsg(''); }} />
+              </div>
+              <label className="perm-phone">Phone (optional)
+                <input type="tel" value={editPhone} placeholder="e.g. +966 5x xxx xxxx"
+                  onChange={(e) => { setEditPhone(e.target.value); setPermMsg(''); }} />
+                <small>Saved with the permissions. Login email does not change.</small>
               </label>
             </div>
-            {editRole === 'manager' ? (
-              <p className="ceo-note">Manager preset: every section below is ON. Switch role to Employee/Admin to grant only some sections.</p>
-            ) : PERMISSION_GROUPS.map(([group, items]) => (
-              <fieldset key={group} style={{ border: '1px solid #2a3831', borderRadius: 10, marginBottom: 12, padding: '10px 14px' }}>
-                <legend style={{ padding: '0 6px', fontWeight: 700 }}>{group}</legend>
-                {items.map(([key, label]) => (
-                  <label key={key} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={!!editPerms[key]}
-                      onChange={(e) => setEditPerms({ ...editPerms, [key]: e.target.checked })} />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </fieldset>
-            ))}
-            {err && <p className="ceo-form-error">{err}</p>}
-            <div className="ceo-btn-row">
-              <button type="button" className="ceo-btn" disabled={savingPerms} onClick={savePermissions}>{savingPerms ? 'Saving…' : 'Save permissions'}</button>
-              <button type="button" className="ceo-btn ghost" disabled={savingPerms} onClick={() => setEditing(null)}>Cancel</button>
+
+            {editRole === 'manager' && (
+              <p className="perm-banner info">Manager preset — every section below is ON. Creating accounts,
+                editing permissions and system health/backup stay CEO-only. Switch to Employee/Admin
+                to grant only some sections.</p>
+            )}
+
+            <div className="perm-groups">
+              {PERMISSION_GROUPS.map(([group, items]) => {
+                const groupOn = items.filter(([key]) => effectivePerms[key]).length;
+                return (
+                  <fieldset key={group} className={'perm-group' + (items.length > 3 ? ' wide' : '')}>
+                    <legend className="sr-only">{group}</legend>
+                    <div className="perm-group-head">
+                      <GroupIcon group={group} />
+                      <div className="perm-group-title"><b>{group}</b>
+                        <small>{groupOn} of {items.length} on</small></div>
+                      {editRole !== 'manager' && items.length > 1 && (
+                        <span className="perm-group-actions">
+                          <button type="button" onClick={() => setGroup(items, true)}>Select all</button>
+                          <button type="button" onClick={() => setGroup(items, false)}>Clear</button>
+                        </span>
+                      )}
+                    </div>
+                    <div className="perm-rows">
+                      {items.map(([key, label]) => (
+                        <div key={key} className={'perm-row' + (effectivePerms[key] ? ' on' : '')}>
+                          <div className="perm-row-text">
+                            <b>{label}</b>
+                            <small>{PERMISSION_DESCRIPTIONS[key] || ''}</small>
+                          </div>
+                          <PermissionToggle label={label} checked={!!effectivePerms[key]}
+                            disabled={editRole === 'manager'}
+                            onChange={(value) => { setPermMsg(''); setEditPerms({ ...editPerms, [key]: value }); }} />
+                        </div>
+                      ))}
+                    </div>
+                  </fieldset>
+                );
+              })}
             </div>
-          </div>
+
+            <div className="perm-savebar">
+              <span className={'perm-save-state' + (permDirty ? ' dirty' : '')}>
+                {permDirty ? <><i />Unsaved changes — not applied yet</>
+                  : permMsg ? '✓ Saved' : 'No unsaved changes'}
+              </span>
+              <span className="perm-save-actions">
+                <button type="button" className="ceo-btn ghost" disabled={savingPerms}
+                  onClick={closePermissions}>Close</button>
+                <button type="button" className="ceo-btn" disabled={savingPerms || !permDirty}
+                  onClick={savePermissions}>{savingPerms ? 'Saving…' : 'Save permissions'}</button>
+              </span>
+            </div>
+          </section>
         )}
         <p className="ceo-note">
           How isolation works: an employee signs in at <Link href="/dashboard/login">/dashboard/login</Link> and
