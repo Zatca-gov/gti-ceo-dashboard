@@ -1742,3 +1742,12 @@ html[data-theme="light"] .dash-scope .perm-banner.err{color:#b42318}
 html[data-theme="light"] .dash-scope .perm-role-card.selected .perm-role-tag{color:#0b6e57}
 html[data-theme="light"] .dash-scope .perm-savebar{box-shadow:0 12px 28px rgba(20,60,40,.16)}
 html[data-theme="light"] .dash-scope .perm-unsaved,html[data-theme="light"] .dash-scope .perm-save-state.dirty{color:#92600a}
+
+/* Password show/hide eye */
+.dash-scope .password-field{position:relative;display:block;width:100%}
+.dash-scope .password-field input{width:100%;padding-right:46px !important}
+.dash-scope .password-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;background:transparent;border:0;border-radius:8px;color:#8fa3b8;cursor:pointer;padding:0}
+.dash-scope .password-toggle:hover{color:#e8eef4;background:rgba(143,163,184,.14)}
+.dash-scope .password-toggle:focus-visible{outline:2px solid #14b8a6;outline-offset:1px;color:#e8eef4}
+html[data-theme="light"] .dash-scope .password-toggle{color:#667085}
+html[data-theme="light"] .dash-scope .password-toggle:hover{color:#1c2b26;background:rgba(20,83,45,.08)}

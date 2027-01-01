@@ -16,6 +16,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { FormHeader, FormTabs, FormSection, FormFooter } from '../../../../components/dashboard/FormChrome';
+import PasswordInput from '../../../../components/dashboard/PasswordInput';
 import {
   PERMISSION_GROUPS, PERMISSION_KEYS, DEFAULT_PERMISSIONS, MANAGER_PERMISSIONS,
   normalizePermissions,
@@ -367,10 +368,10 @@ export default function CeoTeam() {
           </FormSection>
           <FormSection id="cf-signin" title="Sign-in">
             <label>Password
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete="new-password" required />
+              <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete="new-password" required />
             </label>
             <label>Repeat password
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Repeat the password" autoComplete="new-password" required />
+              <PasswordInput label="Repeat password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Repeat the password" autoComplete="new-password" required />
             </label>
           </FormSection>
           {err && <p className="ceo-form-error">{err}</p>}

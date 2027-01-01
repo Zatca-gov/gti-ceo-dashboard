@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import PasswordInput from '../../../components/dashboard/PasswordInput';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,7 +49,7 @@ export default function LoginPage() {
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="info@gulftechnicalinspection.com" autoComplete="username" required />
           </label>
           <label>Password
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" autoComplete="current-password" required />
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" autoComplete="current-password" required />
           </label>
           {error && <div className="login-error">{error}</div>}
           <button className="btn login-btn" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
