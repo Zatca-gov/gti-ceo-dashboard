@@ -1775,3 +1775,143 @@ html[data-theme="light"] .dash-scope .password-toggle:hover{color:#1c2b26;backgr
   .eq-cert-foot{font-size:9px;margin-top:4px}
   .gti-sticker{page-break-inside:avoid;break-inside:avoid}
 }
+
+/* ============================================================
+   Design system (2027-01-02): dusk sky #3E4F7E 60% / deep
+   violet #22123F 30% / signal orange #FF7A29 10% CTA only.
+   Bricolage Grotesque headings + Archivo body. 8px spacing
+   scale 8/16/24/32/48. Screen only — print, certificate,
+   card, sticker and checklist layouts are untouched.
+   Dashboard type scale (deviation from showcase 124/30/26):
+   h1 32, body 15-16, labels 12-13 for a working app.
+   ============================================================ */
+@media screen {
+  .dash-scope {
+    --ds-dusk:#3E4F7E; --ds-violet:#22123F; --ds-cta:#FF7A29; --ds-cta-hover:#ff8c47;
+    --ds-s1:8px; --ds-s2:16px; --ds-s3:24px; --ds-s4:32px; --ds-s5:48px;
+    --ds-font-head:var(--font-bricolage),var(--font-archivo),system-ui,sans-serif;
+    --ds-font-body:var(--font-archivo),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-family:var(--ds-font-body); font-size:15px;
+  }
+  .dash-scope .ceo-scope, .dash-scope .shell, .dash-scope .login-wrap { font-family:var(--ds-font-body); }
+  .dash-scope h1, .dash-scope .ceo-panel h2, .dash-scope .panel h2, .dash-scope .login-title,
+  .dash-scope .ceo-topbar-title, .dash-scope .stat b, .dash-scope .ceo-card b, .dash-scope .ceo-att b {
+    font-family:var(--ds-font-head); letter-spacing:-.01em;
+  }
+  .dash-scope h1 { font-size:32px; line-height:1.15; }
+  /* Print surfaces keep their own fonts even on screen. */
+  .dash-scope .idcard *, .dash-scope .cert *, .dash-scope .eq-cert *, .dash-scope .gti-sticker *,
+  .dash-scope .chk-sheet *, .dash-scope .card-print * { font-family:inherit; }
+
+  /* Dark (default): violet base, dusk panels/sidebar */
+  .dash-scope .ceo-scope {
+    --ceo-bg:#1a1230; --ceo-side:#22123F; --ceo-panel:#2b2148; --ceo-panel2:#352a56;
+    --ceo-border:#463a6b; --ceo-text:#f2f0fa; --ceo-muted:#b3a9d1;
+    --ceo-accent:#5b72a8; --ceo-accent2:#7d94c4;
+    background:linear-gradient(160deg,#22123F 0%,#1a1230 45%,#2c3860 130%);
+  }
+  .dash-scope .ceo-sidebar { background:linear-gradient(180deg,#22123F,#2c3860); padding:var(--ds-s2) var(--ds-s1); }
+  .dash-scope .ceo-topbar { background:linear-gradient(90deg,var(--ds-violet),var(--ds-dusk)); border-radius:var(--ds-s2); padding:var(--ds-s2) var(--ds-s3); }
+  .dash-scope .ceo-card.hero, .dash-scope .ceo-home .ceo-card.hero { background:linear-gradient(135deg,var(--ds-dusk),var(--ds-violet)); }
+  .dash-scope .ceo-panel, .dash-scope .ceo-card, .dash-scope .ceo-att, .dash-scope .ceo-ask,
+  .dash-scope .panel, .dash-scope .stat, .dash-scope .table-card { border-radius:var(--ds-s2); }
+  .dash-scope .ceo-panel, .dash-scope .panel { padding:var(--ds-s3); }
+  .dash-scope .ceo-att, .dash-scope .ceo-card { transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+  .dash-scope .ceo-att:hover, .dash-scope .ceo-card:hover { transform:translateY(-2px); border-color:var(--ds-dusk); box-shadow:0 12px 32px rgba(34,18,63,.45); }
+  .dash-scope .ceo-table th, .dash-scope table.list th { background:var(--ds-dusk); color:#fff; padding:var(--ds-s2); font-size:12px; letter-spacing:.07em; text-transform:uppercase; }
+  .dash-scope .ceo-table td, .dash-scope table.list td { padding:var(--ds-s2); }
+  .dash-scope .ceo-table tbody tr, .dash-scope table.list tbody tr { transition:background .15s ease; }
+  .dash-scope .ceo-table tbody tr:hover, .dash-scope table.list tbody tr:hover { background:rgba(62,79,126,.18); }
+  .dash-scope .ceo-fav-link, .dash-scope .ceo-section-btn, .dash-scope .ceo-sub-link, .dash-scope .nav-link { border-radius:var(--ds-s1); transition:background .15s ease,color .15s ease,transform .15s ease; }
+  .dash-scope .ceo-fav-link:hover, .dash-scope .ceo-section-btn:hover, .dash-scope .ceo-sub-link:hover { background:rgba(62,79,126,.45); }
+  .dash-scope .ceo-fav-link.active, .dash-scope .ceo-section-btn.active, .dash-scope .ceo-sub-link.active, .dash-scope .nav-link.active { background:var(--ds-dusk); color:#fff; }
+  .dash-scope .ceo-side-search, .dash-scope .ceo-page label input, .dash-scope .ceo-page label select,
+  .dash-scope .ceo-form input, .dash-scope .ceo-controls select, .dash-scope .ceo-ask input,
+  .dash-scope .form input, .dash-scope .form select, .dash-scope .filters-grid input, .dash-scope .filters-grid select {
+    border-radius:var(--ds-s1); transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  .dash-scope input:focus, .dash-scope select:focus, .dash-scope textarea:focus {
+    border-color:var(--ds-cta) !important; outline:none; box-shadow:0 0 0 3px rgba(255,122,41,.28);
+  }
+  .dash-scope .ceo-scope button:focus-visible, .dash-scope .ceo-scope a:focus-visible,
+  .dash-scope button:focus-visible, .dash-scope a:focus-visible { outline:2px solid var(--ds-cta); outline-offset:2px; }
+
+  /* Buttons: orange = primary CTA (10%), dusk ghost, micro-interactions */
+  .dash-scope .btn, .dash-scope .ceo-btn, .dash-scope .ceo-controls button, .dash-scope .ceo-ask button, .dash-scope .login-btn {
+    background:var(--ds-cta); border:1px solid var(--ds-cta); color:#22123F; font-weight:800;
+    border-radius:var(--ds-s1); padding:var(--ds-s1) var(--ds-s3); min-height:44px;
+    transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
+  }
+  .dash-scope .btn:hover, .dash-scope .ceo-btn:hover, .dash-scope .ceo-controls button:hover, .dash-scope .login-btn:hover {
+    background:var(--ds-cta-hover); border-color:var(--ds-cta-hover); transform:translateY(-1px); box-shadow:0 8px 24px rgba(255,122,41,.35);
+  }
+  .dash-scope .btn:active, .dash-scope .ceo-btn:active, .dash-scope button:active { transform:scale(.98); }
+  .dash-scope .btn.ghost, .dash-scope .ceo-btn.ghost, .dash-scope .ceo-controls button.ghost {
+    background:transparent; color:var(--ceo-text,#3E4F7E); border:1px solid var(--ds-dusk);
+  }
+  .dash-scope .btn.ghost:hover, .dash-scope .ceo-btn.ghost:hover { background:rgba(62,79,126,.18); box-shadow:none; }
+  .dash-scope .btn.danger, .dash-scope .ceo-btn.danger { background:#b42318; border-color:#b42318; color:#fff; }
+  .dash-scope .ceo-topbar-new { background:var(--ds-cta) !important; color:#22123F !important; font-weight:800; border-radius:var(--ds-s1); transition:transform .15s ease,box-shadow .15s ease; }
+  .dash-scope .ceo-topbar-new:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(255,122,41,.4); }
+  .dash-scope .ceo-tabs button { border-radius:var(--ds-s1); transition:background .15s ease,color .15s ease,transform .15s ease; }
+  .dash-scope .ceo-tabs button.on { background:var(--ds-dusk); border-color:var(--ds-dusk); color:#fff; }
+  .dash-scope .success-panel { border-color:var(--ds-cta); background:rgba(255,122,41,.1); border-radius:var(--ds-s2); padding:var(--ds-s3); }
+  .dash-scope .perm-switch.on { background:var(--ds-dusk); border-color:var(--ds-dusk); }
+  .dash-scope .progress-fill, .dash-scope .expiry-bar-fill, .dash-scope .mini-bar-fill { background:var(--ds-dusk); }
+  .dash-scope .mini-bar-fill.sand { background:var(--ds-cta); }
+
+  /* Login: glass card over dusk→violet, subtle CSS 3D tilt (no Three.js) */
+  .dash-scope .login-wrap {
+    background:radial-gradient(900px 520px at 15% 0%,rgba(255,122,41,.22),transparent 55%),
+               linear-gradient(150deg,var(--ds-dusk) 0%,var(--ds-violet) 70%);
+    padding:var(--ds-s3); perspective:1200px;
+  }
+  .dash-scope .login-card {
+    background:rgba(255,255,255,.94); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.55); border-top:5px solid var(--ds-cta);
+    border-radius:var(--ds-s3); padding:var(--ds-s4) var(--ds-s4) var(--ds-s3);
+    box-shadow:0 32px 80px rgba(34,18,63,.55);
+    transition:transform .35s ease,box-shadow .35s ease; transform-style:preserve-3d;
+  }
+  .dash-scope .login-card:hover { transform:rotateX(2deg) rotateY(-2deg) translateY(-4px); box-shadow:0 40px 90px rgba(34,18,63,.6); }
+  .dash-scope .login-title { font-size:32px; color:var(--ds-violet); }
+  .dash-scope .login-sub { color:var(--ds-dusk); }
+  .dash-scope .login-form { gap:var(--ds-s2); }
+  .dash-scope .login-form label { font-size:13px; }
+  .dash-scope .login-form input { padding:var(--ds-s2); font-size:16px; border-radius:var(--ds-s1); }
+
+  /* Light theme: dusk-tinted surfaces, violet text, same orange CTA */
+  html[data-theme="light"] .dash-scope .shell, html[data-theme="light"] .dash-scope .ceo-scope {
+    --bg:#eef1f8; --card:#fff; --text:#22123F; --muted:#5a6480; --border:#d9deee;
+    --ceo-bg:#eef1f8; --ceo-side:#ffffff; --ceo-panel:#fff; --ceo-panel2:#e6eaf5;
+    --ceo-border:#d9deee; --ceo-text:#22123F; --ceo-muted:#5a6480;
+    --ceo-accent:#3E4F7E; --ceo-accent2:#2c3860;
+    background:#eef1f8; color:#22123F;
+  }
+  html[data-theme="light"] .dash-scope .ceo-sidebar, html[data-theme="light"] .dash-scope .shell .sidebar { background:#fff; border-right:1px solid #d9deee; }
+  html[data-theme="light"] .dash-scope .ceo-topbar { background:linear-gradient(90deg,var(--ds-violet),var(--ds-dusk)); }
+  html[data-theme="light"] .dash-scope .ceo-card.hero { background:linear-gradient(135deg,var(--ds-dusk),var(--ds-violet)); color:#fff; }
+  html[data-theme="light"] .dash-scope .btn, html[data-theme="light"] .dash-scope .ceo-btn { background:var(--ds-cta); border-color:var(--ds-cta); color:#22123F; }
+  html[data-theme="light"] .dash-scope .btn:hover, html[data-theme="light"] .dash-scope .ceo-btn:hover { background:var(--ds-cta-hover); border-color:var(--ds-cta-hover); }
+  html[data-theme="light"] .dash-scope .btn.ghost, html[data-theme="light"] .dash-scope .ceo-btn.ghost { background:#fff; color:var(--ds-dusk); border:1px solid var(--ds-dusk); }
+  html[data-theme="light"] .dash-scope .ceo-fav-link.active, html[data-theme="light"] .dash-scope .ceo-sub-link.active,
+  html[data-theme="light"] .dash-scope .nav-link.active { background:var(--ds-dusk); color:#fff; }
+  html[data-theme="light"] .dash-scope .ceo-fav-link:hover, html[data-theme="light"] .dash-scope .ceo-section-btn:hover,
+  html[data-theme="light"] .dash-scope .ceo-sub-link:hover, html[data-theme="light"] .dash-scope .nav-link:hover { background:#e6eaf5; }
+  html[data-theme="light"] .dash-scope .ceo-table th, html[data-theme="light"] .dash-scope .shell .list th { background:var(--ds-dusk); color:#fff; }
+  html[data-theme="light"] .dash-scope .shell a, html[data-theme="light"] .dash-scope .ceo-scope a { color:var(--ds-dusk); }
+  html[data-theme="light"] .dash-scope .ceo-topbar a { color:#fff; }
+  html[data-theme="light"] .dash-scope .ceo-topbar-new { color:#22123F !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dash-scope .login-card, .dash-scope .btn, .dash-scope .ceo-btn, .dash-scope .ceo-att, .dash-scope .ceo-card { transition:none; }
+    .dash-scope .login-card:hover, .dash-scope .btn:hover, .dash-scope .ceo-btn:hover { transform:none; }
+  }
+}
+@media screen {
+  .dash-scope .login-card .login-note, .dash-scope .login-card .login-foot { color:#5a6480; }
+  .dash-scope .login-card .login-form label { color:var(--ds-violet); }
+  .dash-scope .login-card .login-form input { background:#fff; color:#22123F; border:1px solid #c3cbe0; }
+  .dash-scope .login-card .login-form input::placeholder { color:#8a94b0; }
+  .dash-scope .login-card .cf-head { background:linear-gradient(90deg,var(--ds-violet),var(--ds-dusk)) !important; border-radius:var(--ds-s2); padding:var(--ds-s2); }
+}
