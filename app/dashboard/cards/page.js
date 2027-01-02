@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { loadRecords, deleteRecord, fmtDate, isExpired } from '../../../lib/dashboard/store';
-import { sharedNavigate, restoreScroll } from '../../../components/dashboard/motion';
+import { sharedNavigate, restoreScroll, HoldConfirmSheet } from '../../../components/dashboard/motion';
 
 export default function CardsPage() {
   const router = useRouter();
@@ -12,12 +12,10 @@ export default function CardsPage() {
   const [city, setCity] = useState('');
   const [company, setCompany] = useState('');
   const [examiner, setExaminer] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
   useEffect(() => { restoreScroll(); loadRecords({ lite: true }).then(setRecords); }, []);
   function refresh() { loadRecords({ lite: true }).then(setRecords); }
-  function onDelete(r) {
-    if (!window.confirm('Delete this card — ' + r.name + ' (' + r.certNo + ')?')) return;
-    deleteRecord(r.id).then(refresh);
-  }
+  function onDelete(r) { setDeleteTarget(r); }
   const cities = [...new Set(records.map((r) => r.city).filter(Boolean))].sort();
   const companies = [...new Set(records.map((r) => r.company).filter(Boolean))].sort();
   const examiners = [...new Set(records.map((r) => r.examiner).filter(Boolean))].sort();
@@ -110,6 +108,11 @@ export default function CardsPage() {
         </table>
         {filtered.length === 0 && <p className="empty-state">No cards match. {records.length === 0 ? 'No cards yet.' : ''}</p>}
       </div>
+      <HoldConfirmSheet open={!!deleteTarget} title="Delete this card?"
+        body={deleteTarget ? deleteTarget.name + ' (' + deleteTarget.certNo + ') will be deleted. This cannot be undone.' : ''}
+        confirmLabel="Delete"
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => { const r = deleteTarget; setDeleteTarget(null); if (r) deleteRecord(r.id).then(refresh); }} />
     </div>
   );
 }

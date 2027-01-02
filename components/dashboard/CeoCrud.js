@@ -23,7 +23,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { deleteCeoData, loadCeoData, saveCeoData } from '../../lib/dashboard/ceo-data';
 import { ceoItemsToCsv, filterCeoItems, whatsappHref } from '../../lib/dashboard/ceo-crud-helpers';
-import { ProgressButton } from './motion';
+import { ProgressButton, HoldConfirmSheet } from './motion';
 
 export { whatsappHref };
 
@@ -113,6 +113,7 @@ export default function CeoCrud({
   const [shown, setShown] = useState(PAGE_SIZE);
   const [busy, setBusy] = useState(false);
   const [saveState, setSaveState] = useState('idle');
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -211,7 +212,6 @@ export default function CeoCrud({
   }
 
   async function onDelete(item) {
-    if (!window.confirm('Delete “' + (item[primary.key] || item.id) + '”? This cannot be undone.')) return;
     setBusy(true);
     setMsg('');
     setError('');
@@ -407,7 +407,7 @@ export default function CeoCrud({
                       Edit
                     </button>{' '}
                     <button type="button" className="ceo-btn danger small" disabled={busy}
-                      onClick={() => onDelete(item)}>
+                      onClick={() => setDeleteTarget(item)}>
                       Delete
                     </button>
                   </td>
@@ -426,6 +426,11 @@ export default function CeoCrud({
           </p>
         )}
       </div>
+      <HoldConfirmSheet open={!!deleteTarget} title="Delete this item?"
+        body={deleteTarget ? '“' + (deleteTarget[primary.key] || deleteTarget.id) + '” will be deleted. This cannot be undone.' : ''}
+        confirmLabel="Delete"
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => { const it = deleteTarget; setDeleteTarget(null); if (it) onDelete(it); }} />
     </div>
   );
 }
