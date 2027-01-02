@@ -7,6 +7,8 @@ import { EQUIPMENT_TYPE_LIST, VALIDITY_OPTIONS, typeById, typeByName, specLabels
 import { FormHeader, FormTabs, FormSection, FormFooter } from './FormChrome';
 import { loadExtendedSettings } from '../../lib/dashboard/settings-extended';
 import { effectiveService, safeNextNumber } from '../../lib/dashboard/settings-extended-schema';
+import VehiclePhotoFill from './VehiclePhotoFill';
+import { VEHICLE_TYPE_IDS } from '../../lib/dashboard/vehicle-ocr';
 
 const CITIES = ['Dammam', 'Riyadh', 'Jeddah', 'Jubail', 'Neom', 'Jizan', 'RedSea'];
 const DOC_DEFAULTS = {
@@ -249,6 +251,69 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
       setPhotoMsg(added.length + ' inspection photo(s) added. Ticked photos print at the end of the certificate.');
     } catch { setPhotoMsg('Could not read one of those images.'); }
   }
+  // Car / vehicle photo auto-fill: extracted values merge into EMPTY
+  // fields only — anything already typed is kept. The photo itself is
+  // attached as an inspection photo. Never submits the form.
+  async function onVehicleExtracted(fields, file) {
+    const filled = [];
+    const skipped = [];
+    let photo = null;
+    try { photo = await downscale(file, 650, 55000); } catch { photo = null; }
+    {
+      const next = { ...form };
+      const put = (key, formKey, value) => {
+        if (!value) return;
+        if (String(next[formKey] || '').trim()) { if (!skipped.includes(key)) skipped.push(key); return; }
+        next[formKey] = value;
+        if (!filled.includes(key)) filled.push(key);
+      };
+      put('owner', 'owner', fields.owner);
+      put('owner', 'company', fields.owner);
+      put('make', 'equipmentManufacturer', fields.make);
+      put('model', 'equipmentModel', fields.model);
+      put('plate', 'equipmentPlateId', fields.plate);
+      put('chassis', 'equipmentSerial', fields.chassis);
+      put('serial', 'equipmentSerial', fields.serial);
+      put('year', 'equipmentYear', fields.year);
+      put('location', 'equipmentLocation', fields.location);
+      if (fields.location && CITIES.includes(fields.location)) next.city = fields.location;
+      // Specification tiles + particulars by label (Plate Number, Color…).
+      const specValue = (label) => {
+        const l = label.toLowerCase();
+        if (/plate/.test(l)) return ['plate', fields.plate];
+        if (/colou?r/.test(l)) return ['colour', fields.colour];
+        if (/odometer|hour meter/.test(l)) return ['odometer', fields.odometer];
+        return [null, null];
+      };
+      next.specifications = (next.specifications || []).map((s) => {
+        const [key, value] = specValue(s.label || '');
+        if (!key || !value) return s;
+        if (String(s.value || '').trim()) { if (!skipped.includes(key)) skipped.push(key); return s; }
+        if (!filled.includes(key)) filled.push(key);
+        return { ...s, value };
+      });
+      const particulars = { ...(next.particulars || {}) };
+      Object.keys(particulars).forEach((label) => {
+        const [key, value] = specValue(label);
+        if (key && value && !String(particulars[label] || '').trim()) {
+          particulars[label] = value;
+          if (!filled.includes(key)) filled.push(key);
+        }
+      });
+      // Colour has no core field on most vehicle types — keep it in
+      // particulars so it is not lost, unless a tile already took it.
+      if (fields.colour && !filled.includes('colour') && !particulars.Colour) {
+        particulars.Colour = fields.colour;
+        filled.push('colour');
+      }
+      next.particulars = particulars;
+      if (photo && (next.inspectionPhotos || []).length < 12) {
+        next.inspectionPhotos = [...(next.inspectionPhotos || []), photo];
+      }
+      setForm(next);
+    }
+    return { filled, skipped };
+  }
   function checkEntries() {
     const errs = [];
     const need = [['company', 'Client'], ['certNo', 'Certificate number'],
@@ -404,6 +469,12 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
           </div>
         </div>
       </FormSection>
+
+      {VEHICLE_TYPE_IDS.includes(type.id) && (
+        <FormSection id="eq-vehicle-photo" title="Car photo — auto-fill">
+          <VehiclePhotoFill onExtracted={onVehicleExtracted} />
+        </FormSection>
+      )}
 
       <FormSection id="eq-certificate" title="Certificate">
         <label>Certificate number *
