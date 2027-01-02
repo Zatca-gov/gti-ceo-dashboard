@@ -2266,3 +2266,30 @@ html[data-theme="light"] .dash-scope .password-toggle:hover{color:#1c2b26;backgr
     .dash-scope .sk-line { animation:none; }
   }
 }
+
+/* Slop cleanup (2027-01-02): rainbow portal tiles + coloured
+   card stripes -> calm brand surfaces. Orange = CTA only.
+   Screen only; print surfaces untouched. */
+@media screen {
+  html:not([data-theme="dark"]) .dash-scope .tile-cyan, html:not([data-theme="dark"]) .dash-scope .tile-green,
+  html:not([data-theme="dark"]) .dash-scope .tile-orange, html:not([data-theme="dark"]) .dash-scope .tile-red,
+  html:not([data-theme="dark"]) .dash-scope .tile-blue, html:not([data-theme="dark"]) .dash-scope .tile-pink,
+  html:not([data-theme="dark"]) .dash-scope .tile-orangered, html:not([data-theme="dark"]) .dash-scope .tile-grey,
+  html:not([data-theme="dark"]) .dash-scope .tile {
+    background:#ffffff !important; color:#22123F !important; border:1px solid #D8E0EE;
+  }
+  html[data-theme="dark"] .dash-scope .tile { background:#263154 !important; color:#EEF2F8 !important; border:1px solid #3A4870; }
+  .dash-scope .tile .tile-more { background:transparent !important; color:#3E4F7E !important; font-weight:700; }
+  html[data-theme="dark"] .dash-scope .tile .tile-more { color:#9DB2D8 !important; }
+  .dash-scope .tile .tile-icon { color:#3E4F7E; opacity:.55; }
+  /* Attention cards: one neutral edge, number carries the meaning */
+  .dash-scope .ceo-att { border-left:1px solid #D8E0EE !important; }
+  html[data-theme="dark"] .dash-scope .ceo-att { border-left:1px solid #3A4870 !important; }
+  .dash-scope .ceo-att.bad b { color:#B42318; }
+  .dash-scope .ceo-att.warn b { color:#935705; }
+  .dash-scope .ceo-att.ok b { color:#3E4F7E; }
+  /* Stat cards: drop coloured left stripes */
+  .dash-scope .stat { border-left:1px solid #D8E0EE; }
+  /* Chart bars in brand dusk, received in soft dusk tint */
+  .dash-scope .ceo-home .ceo-bar i { background:#3E4F7E !important; }
+}
