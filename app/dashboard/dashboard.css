@@ -2143,3 +2143,126 @@ html[data-theme="light"] .dash-scope .password-toggle:hover{color:#1c2b26;backgr
   html[data-theme="dark"] .dash-scope .ceo-notif-panel { background:#263154; color:#EEF2F8; border-color:#3A4870; }
   html[data-theme="dark"] .dash-scope .login-wrap { background:linear-gradient(150deg,#3E4F7E,#1B2440); }
 }
+
+/* ============================================================
+   Motion feel (2027-01-02): one spring feel app-wide.
+   Press = shrink .97 on pointer-down (:active), transform/
+   opacity only, 44px targets, reduced-motion = short fades.
+   Screen only — print/certificate/card/sticker/checklist safe.
+   ============================================================ */
+@media screen {
+  .dash-scope {
+    --mo-spring-small:cubic-bezier(.22,1.2,.36,1);
+    --mo-spring-big:cubic-bezier(.22,1.05,.36,1);
+    --mo-ease:cubic-bezier(.22,1,.36,1);
+    --mo-small:300ms; --mo-big:500ms; --mo-fade:160ms;
+  }
+  /* Press answers the moment the finger lands, not on release. */
+  .dash-scope button, .dash-scope .btn, .dash-scope .ceo-btn, .dash-scope a.ceo-att,
+  .dash-scope .ceo-fav-link, .dash-scope .ceo-sub-link, .dash-scope .tile, .dash-scope .gen-card {
+    -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  }
+  .dash-scope button:active, .dash-scope .btn:active, .dash-scope .ceo-btn:active,
+  .dash-scope a.ceo-att:active, .dash-scope .tile:active, .dash-scope .gen-card:active {
+    transform:scale(.97) !important;
+    transition:transform 90ms var(--mo-ease) !important;
+  }
+  .dash-scope button, .dash-scope .btn, .dash-scope .ceo-btn {
+    transition:transform var(--mo-small) var(--mo-spring-small),box-shadow var(--mo-small) var(--mo-ease),background var(--mo-fade) ease,border-color var(--mo-fade) ease;
+  }
+  .dash-scope .ceo-card, .dash-scope .ceo-att, .dash-scope .tile, .dash-scope .gen-card {
+    transition:transform var(--mo-small) var(--mo-spring-small),box-shadow var(--mo-small) var(--mo-ease),border-color var(--mo-fade) ease;
+  }
+  /* 44px minimum tap targets on the controls people actually tap. */
+  .dash-scope .ceo-tabs button, .dash-scope .tab-pill-btn, .dash-scope .gen-pill,
+  .dash-scope .ceo-fav-link, .dash-scope .ceo-sub-link, .dash-scope .btn-icon,
+  .dash-scope .link-btn, .dash-scope input[type="checkbox"] { min-height:44px; }
+  .dash-scope .btn-icon { min-width:44px; }
+  .dash-scope input[type="checkbox"] { min-width:24px; width:24px; height:24px; accent-color:#3E4F7E; }
+
+  /* Number roll */
+  .dash-scope .num-roll { display:inline-block; font-variant-numeric:tabular-nums; }
+  .dash-scope .num-roll-digit { display:inline-block; min-width:.58em; text-align:center; animation:num-roll-in var(--mo-small) var(--mo-spring-small) both; }
+  @keyframes num-roll-in { from { transform:translateY(.55em); opacity:0; } to { transform:translateY(0); opacity:1; } }
+
+  /* Tab pill glide */
+  .dash-scope .tab-pill-wrap { position:relative; display:inline-flex; gap:4px; padding:4px; border:1px solid #C3CBE0; border-radius:12px; background:#fff; }
+  html[data-theme="dark"] .dash-scope .tab-pill-wrap { background:#1B2440; border-color:#44557E; }
+  .dash-scope .tab-pill { position:absolute; top:4px; left:0; height:calc(100% - 8px); border-radius:8px; background:#3E4F7E; transition:transform var(--mo-small) var(--mo-spring-small),width var(--mo-small) var(--mo-spring-small); will-change:transform; }
+  .dash-scope .tab-pill-btn { position:relative; z-index:1; border:0; background:transparent; color:#44557E; font-weight:700; padding:8px 16px; border-radius:8px; cursor:pointer; transition:color var(--mo-fade) ease; }
+  html[data-theme="dark"] .dash-scope .tab-pill-btn { color:#A9B6D6; }
+  .dash-scope .tab-pill-btn.on { color:#fff; }
+
+  /* Skeleton handoff: exact card box, crossfade in, 50ms stagger */
+  .dash-scope .skeleton-card { min-height:112px; display:grid; gap:12px; align-content:center; animation:sk-in 200ms var(--mo-ease) both; }
+  .dash-scope .sk-line { display:block; height:14px; border-radius:6px; background:linear-gradient(90deg,#DCE4F2,#EEF2F8,#DCE4F2); background-size:200% 100%; animation:sk-shimmer 1.2s linear infinite; }
+  html[data-theme="dark"] .dash-scope .sk-line { background:linear-gradient(90deg,#2E3B64,#3A4870,#2E3B64); background-size:200% 100%; }
+  .dash-scope .sk-w60 { width:60%; } .dash-scope .sk-w80 { width:80%; } .dash-scope .sk-big { height:32px; width:45%; }
+  @keyframes sk-shimmer { from { background-position:120% 0; } to { background-position:-80% 0; } }
+  @keyframes sk-in { from { opacity:0; } to { opacity:1; } }
+  .dash-scope .content-in > * { animation:content-in 200ms var(--mo-ease) both; }
+  .dash-scope .content-in > *:nth-child(2) { animation-delay:50ms; }
+  .dash-scope .content-in > *:nth-child(3) { animation-delay:100ms; }
+  .dash-scope .content-in > *:nth-child(4) { animation-delay:150ms; }
+  .dash-scope .content-in > *:nth-child(5) { animation-delay:200ms; }
+  @keyframes content-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  /* Button -> progress -> check */
+  .dash-scope .progress-btn .progress-btn-label { display:inline-flex; align-items:center; gap:8px; }
+  .dash-scope .btn-spinner { width:18px; height:18px; border-radius:50%; border:3px solid rgba(34,18,63,.25); border-top-color:#22123F; animation:btn-spin 700ms linear infinite; flex:0 0 auto; }
+  @keyframes btn-spin { to { transform:rotate(360deg); } }
+  .dash-scope .progress-btn.is-done { background:#3E4F7E !important; border-color:#3E4F7E !important; color:#fff !important; }
+  .dash-scope .btn-check path { stroke-dasharray:24; stroke-dashoffset:24; animation:btn-check-draw 320ms var(--mo-ease) forwards; }
+  @keyframes btn-check-draw { to { stroke-dashoffset:0; } }
+  .dash-scope .progress-btn[disabled] { opacity:.92; cursor:default; }
+
+  /* Stack recede sheet + hold to confirm */
+  body.sheet-open .dash-scope .ceo-shell, body.sheet-open .dash-scope .shell {
+    transform:scale(.92); border-radius:24px; overflow:hidden; filter:brightness(.82);
+    transition:transform var(--mo-big) var(--mo-spring-big),filter var(--mo-big) var(--mo-ease);
+  }
+  .dash-scope .ceo-shell, .dash-scope .shell { transition:transform var(--mo-big) var(--mo-spring-big),filter var(--mo-big) var(--mo-ease); }
+  .dash-scope .sheet-backdrop { position:fixed; inset:0; z-index:90; background:rgba(34,18,63,.45); display:flex; align-items:flex-end; justify-content:center; animation:sk-in var(--mo-fade) ease both; }
+  .dash-scope .sheet { background:#fff; color:#22123F; width:min(560px,100%); border-radius:24px 24px 0 0; padding:16px 24px 32px; box-shadow:0 -16px 48px rgba(34,18,63,.35); animation:sheet-up var(--mo-big) var(--mo-spring-big) both; outline:none; }
+  html[data-theme="dark"] .dash-scope .sheet { background:#263154; color:#EEF2F8; }
+  @keyframes sheet-up { from { transform:translateY(48px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  .dash-scope .sheet-grab { width:64px; height:24px; margin:0 auto 8px; cursor:grab; touch-action:none; position:relative; }
+  .dash-scope .sheet-grab::before { content:''; position:absolute; left:8px; right:8px; top:9px; height:6px; border-radius:3px; background:#C3CBE0; }
+  .dash-scope .sheet h2 { margin:0 0 8px; font-size:22px; }
+  .dash-scope .sheet p { margin:0 0 24px; color:#55627F; line-height:1.55; }
+  html[data-theme="dark"] .dash-scope .sheet p { color:#A9B6D6; }
+  .dash-scope .hold-btn { position:relative; overflow:hidden; width:100%; min-height:56px; font-size:16px; user-select:none; -webkit-user-select:none; }
+  .dash-scope .hold-fill { position:absolute; inset:0; background:rgba(255,255,255,.35); transform-origin:left; transform:scaleX(0); }
+  .dash-scope .hold-label { position:relative; z-index:1; }
+  .dash-scope .sheet-row { display:flex; gap:12px; margin-top:16px; flex-wrap:wrap; }
+  .dash-scope .sheet-row .btn { flex:1; min-height:48px; }
+
+  /* Todo liquid fill: circle fills from the bottom, one bounce */
+  .dash-scope .todo-check { width:44px; height:44px; border-radius:50%; border:2px solid #3E4F7E; background:#fff; position:relative; overflow:hidden; cursor:pointer; flex:0 0 auto; padding:0; }
+  .dash-scope .todo-check .todo-fill { position:absolute; left:0; right:0; bottom:0; height:0; background:#FF7A29; transition:height var(--mo-small) var(--mo-spring-small); }
+  .dash-scope .todo-check.done .todo-fill { height:100%; }
+  .dash-scope .todo-check .todo-tick { position:relative; z-index:1; display:grid; place-items:center; height:100%; color:#22123F; font-weight:900; opacity:0; transform:scale(.5); transition:opacity var(--mo-fade) ease,transform var(--mo-small) var(--mo-spring-small); }
+  .dash-scope .todo-check.done .todo-tick { opacity:1; transform:scale(1); }
+  .dash-scope .todo-check.bounce { animation:todo-bounce 380ms var(--mo-spring-small); }
+  @keyframes todo-bounce { 0% { transform:scale(1); } 40% { transform:scale(1.14); } 100% { transform:scale(1); } }
+  .dash-scope .todo-row { display:flex; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid #E6EBF5; }
+  html[data-theme="dark"] .dash-scope .todo-row { border-bottom-color:#33406A; }
+  .dash-scope .todo-row .todo-title { flex:1; }
+
+  /* Shared element */
+  ::view-transition-old(gti-shared-record), ::view-transition-new(gti-shared-record) { animation-duration:var(--mo-big); animation-timing-function:var(--mo-spring-big); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dash-scope *, .dash-scope *::before, .dash-scope *::after {
+      animation-duration:var(--mo-fade) !important; animation-iteration-count:1 !important;
+      transition-duration:var(--mo-fade) !important; transition-timing-function:ease-out !important;
+    }
+    .dash-scope button:active, .dash-scope .btn:active, .dash-scope .ceo-btn:active,
+    .dash-scope a.ceo-att:active, .dash-scope .tile:active, .dash-scope .gen-card:active { transform:none !important; }
+    .dash-scope .ceo-card:hover, .dash-scope .ceo-att:hover, .dash-scope .login-card:hover { transform:none !important; }
+    body.sheet-open .dash-scope .ceo-shell, body.sheet-open .dash-scope .shell { transform:none; }
+    .dash-scope .num-roll-digit { animation-name:sk-in; }
+    .dash-scope .todo-check.bounce { animation:none; }
+    .dash-scope .sk-line { animation:none; }
+  }
+}
