@@ -2662,3 +2662,291 @@ html[data-theme="light"] .dash-scope .password-toggle:hover{color:#1c2b26;backgr
   .dash-scope .mobile-bottom-nav, .dash-scope .pwa-update,
   .dash-scope .pwa-install-wrap, .dash-scope .ceo-drawer-backdrop { display:none !important; }
 }
+
+/* ============================================================
+   Glass / glassmorphism (2027-01-02, Sameer: "its should be
+   like glass"): soft dusk-violet gradient + colour blobs
+   behind, frosted white glass cards/sidebar/topbar/inputs,
+   orange CTA solid, dark violet text. Screen only — print,
+   certificate, card, sticker, checklist untouched.
+   ============================================================ */
+@media screen {
+  /* Backdrop: gradient + subtle blobs, fixed so glass frosts it */
+  html:not([data-theme="dark"]) body:has(.dash-scope) {
+    background:
+      radial-gradient(560px 420px at 8% -6%, rgba(255,122,41,.55), transparent 62%),
+      radial-gradient(760px 560px at 96% 2%, rgba(62,79,126,.75), transparent 64%),
+      radial-gradient(680px 600px at 82% 104%, rgba(109,72,196,.65), transparent 64%),
+      radial-gradient(560px 460px at 6% 98%, rgba(38,120,160,.55), transparent 62%),
+      linear-gradient(135deg,#B9CBEF 0%,#A9BCE8 38%,#C3B2E8 74%,#E4BFD2 100%) !important;
+    background-attachment:fixed !important; min-height:100dvh;
+  }
+  html[data-theme="dark"] body:has(.dash-scope) {
+    background:
+      radial-gradient(560px 420px at 8% -6%, rgba(255,122,41,.2), transparent 62%),
+      radial-gradient(720px 520px at 96% 4%, rgba(62,79,126,.55), transparent 64%),
+      radial-gradient(640px 560px at 78% 104%, rgba(80,52,140,.5), transparent 64%),
+      linear-gradient(135deg,#141B33 0%,#1B2440 48%,#241640 100%) !important;
+    background-attachment:fixed !important; min-height:100dvh;
+  }
+  /* Shells transparent so the backdrop shows through the glass */
+  .dash-scope .ceo-scope, .dash-scope .ceo-shell,
+  .dash-scope .shell, .dash-scope .ceo-main, .dash-scope .shell .main {
+    background:transparent !important;
+  }
+  html:not([data-theme="dark"]) .dash-scope {
+    min-height:100dvh;
+    background:
+      radial-gradient(560px 420px at 8% -6%, rgba(255,122,41,.55), transparent 62%),
+      radial-gradient(760px 560px at 96% 2%, rgba(62,79,126,.75), transparent 64%),
+      radial-gradient(680px 600px at 82% 104%, rgba(109,72,196,.65), transparent 64%),
+      radial-gradient(560px 460px at 6% 98%, rgba(38,120,160,.55), transparent 62%),
+      linear-gradient(135deg,#B9CBEF 0%,#A9BCE8 38%,#C3B2E8 74%,#E4BFD2 100%) !important;
+    background-attachment:fixed !important;
+  }
+  html[data-theme="dark"] .dash-scope {
+    min-height:100dvh;
+    background:
+      radial-gradient(560px 420px at 8% -6%, rgba(255,122,41,.2), transparent 62%),
+      radial-gradient(760px 560px at 96% 2%, rgba(62,79,126,.55), transparent 64%),
+      radial-gradient(680px 600px at 82% 104%, rgba(80,52,140,.5), transparent 64%),
+      linear-gradient(135deg,#141B33 0%,#1B2440 48%,#241640 100%) !important;
+    background-attachment:fixed !important;
+  }
+  html:not([data-theme="dark"]) .dash-scope { color:#22123F; }
+
+  /* Frosted glass surfaces (solid fallback first) */
+  html:not([data-theme="dark"]) .dash-scope .ceo-panel,
+  html:not([data-theme="dark"]) .dash-scope .ceo-card,
+  html:not([data-theme="dark"]) .dash-scope .ceo-att,
+  html:not([data-theme="dark"]) .dash-scope .ceo-ask,
+  html:not([data-theme="dark"]) .dash-scope .panel,
+  html:not([data-theme="dark"]) .dash-scope .form,
+  html:not([data-theme="dark"]) .dash-scope .stat,
+  html:not([data-theme="dark"]) .dash-scope .table-card,
+  html:not([data-theme="dark"]) .dash-scope .tile,
+  html:not([data-theme="dark"]) .dash-scope .ceo-home .ceo-greet,
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar,
+  html:not([data-theme="dark"]) .dash-scope .set-nav,
+  html:not([data-theme="dark"]) .dash-scope .set-bank-card,
+  html:not([data-theme="dark"]) .dash-scope .ceo-notif-panel,
+  html:not([data-theme="dark"]) .dash-scope .login-card {
+    background:rgba(244,247,252,.92) !important;
+    background:rgba(255,255,255,.58) !important;
+    -webkit-backdrop-filter:blur(18px) saturate(1.5);
+    backdrop-filter:blur(18px) saturate(1.5);
+    border:1px solid rgba(255,255,255,.75) !important;
+    border-radius:20px;
+    box-shadow:0 12px 32px rgba(34,18,63,.16), inset 0 1px 0 rgba(255,255,255,.85) !important;
+    color:#22123F;
+  }
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+    html:not([data-theme="dark"]) .dash-scope .ceo-panel,
+    html:not([data-theme="dark"]) .dash-scope .ceo-card,
+    html:not([data-theme="dark"]) .dash-scope .ceo-att,
+    html:not([data-theme="dark"]) .dash-scope .ceo-ask,
+    html:not([data-theme="dark"]) .dash-scope .panel,
+    html:not([data-theme="dark"]) .dash-scope .form,
+    html:not([data-theme="dark"]) .dash-scope .stat,
+    html:not([data-theme="dark"]) .dash-scope .table-card,
+    html:not([data-theme="dark"]) .dash-scope .tile,
+    html:not([data-theme="dark"]) .dash-scope .ceo-home .ceo-greet,
+    html:not([data-theme="dark"]) .dash-scope .ceo-topbar,
+    html:not([data-theme="dark"]) .dash-scope .login-card {
+      background:rgba(244,247,252,.96) !important;
+    }
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-att:hover,
+  html:not([data-theme="dark"]) .dash-scope .ceo-card:hover {
+    background:rgba(255,255,255,.72) !important;
+    box-shadow:0 16px 38px rgba(34,18,63,.2), inset 0 1px 0 rgba(255,255,255,.9) !important;
+  }
+  /* Revenue hero: dusk glass, white text */
+  html:not([data-theme="dark"]) .dash-scope .ceo-card.hero,
+  html:not([data-theme="dark"]) .dash-scope .ceo-home .ceo-card.hero {
+    background:rgba(62,79,126,.78) !important;
+    -webkit-backdrop-filter:blur(18px) saturate(1.4);
+    backdrop-filter:blur(18px) saturate(1.4);
+    border:1px solid rgba(255,255,255,.45) !important; color:#fff;
+    box-shadow:0 12px 32px rgba(34,18,63,.28), inset 0 1px 0 rgba(255,255,255,.4) !important;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-card b,
+  html:not([data-theme="dark"]) .dash-scope .stat b,
+  html:not([data-theme="dark"]) .dash-scope .ceo-att b { color:#22123F; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-card span,
+  html:not([data-theme="dark"]) .dash-scope .stat span,
+  html:not([data-theme="dark"]) .dash-scope .ceo-att span { color:#3A4A73; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-card.hero b,
+  html:not([data-theme="dark"]) .dash-scope .ceo-card.hero span { color:#fff; }
+
+  /* Sidebar glass */
+  html:not([data-theme="dark"]) .dash-scope .ceo-sidebar,
+  html:not([data-theme="dark"]) .dash-scope .shell .sidebar {
+    background:rgba(255,255,255,.5) !important;
+    -webkit-backdrop-filter:blur(20px) saturate(1.5);
+    backdrop-filter:blur(20px) saturate(1.5);
+    border-right:1px solid rgba(255,255,255,.7); color:#22123F;
+    box-shadow:12px 0 32px rgba(34,18,63,.12);
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-fav-link,
+  html:not([data-theme="dark"]) .dash-scope .ceo-section-btn,
+  html:not([data-theme="dark"]) .dash-scope .ceo-sub-link,
+  html:not([data-theme="dark"]) .dash-scope .shell .nav-link { border-radius:14px; color:#2E3D63; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-fav-link:hover,
+  html:not([data-theme="dark"]) .dash-scope .ceo-section-btn:hover,
+  html:not([data-theme="dark"]) .dash-scope .ceo-sub-link:hover,
+  html:not([data-theme="dark"]) .dash-scope .shell .nav-link:hover {
+    background:rgba(255,255,255,.65); color:#22123F; box-shadow:none;
+  }
+  /* Active nav: dusk glass */
+  html:not([data-theme="dark"]) .dash-scope .ceo-fav-link.active,
+  html:not([data-theme="dark"]) .dash-scope .ceo-section-btn.active,
+  html:not([data-theme="dark"]) .dash-scope .ceo-sub-link.active,
+  html:not([data-theme="dark"]) .dash-scope .shell .nav-link.active {
+    background:rgba(62,79,126,.85); color:#fff;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,.4);
+    box-shadow:0 8px 20px rgba(34,18,63,.25), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .dash-scope .ceo-chip, .dash-scope .ceo-chip.dark {
+    background:rgba(255,255,255,.65) !important; color:#3E4F7E !important;
+    border:1px solid rgba(255,255,255,.8); box-shadow:none;
+  }
+  .dash-scope .ceo-section-btn.active .ceo-chip,
+  .dash-scope .ceo-fav-link.active .ceo-chip {
+    background:#FF7A29 !important; color:#22123F !important; box-shadow:none;
+  }
+
+  /* Glass inputs / search */
+  html:not([data-theme="dark"]) .dash-scope input,
+  html:not([data-theme="dark"]) .dash-scope select,
+  html:not([data-theme="dark"]) .dash-scope textarea,
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-search,
+  html:not([data-theme="dark"]) .dash-scope .ceo-side-search,
+  html:not([data-theme="dark"]) .dash-scope .set-search,
+  html:not([data-theme="dark"]) .dash-scope .stk-search,
+  html:not([data-theme="dark"]) .dash-scope .ceo-ask input {
+    background:rgba(255,255,255,.62) !important;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,.8) !important;
+    border-radius:14px; color:#22123F;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 4px 14px rgba(34,18,63,.08) !important;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-search input,
+  html:not([data-theme="dark"]) .dash-scope .ceo-side-search input {
+    background:transparent !important; border:0 !important; box-shadow:none !important;
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+  html:not([data-theme="dark"]) .dash-scope input:focus,
+  html:not([data-theme="dark"]) .dash-scope select:focus,
+  html:not([data-theme="dark"]) .dash-scope textarea:focus {
+    border-color:#FF7A29 !important;
+    box-shadow:0 0 0 3px rgba(255,122,41,.35) !important; outline:none;
+  }
+  html:not([data-theme="dark"]) .dash-scope ::placeholder { color:#55678F; }
+
+  /* Ghost buttons glass, CTA solid orange */
+  html:not([data-theme="dark"]) .dash-scope .btn.ghost,
+  html:not([data-theme="dark"]) .dash-scope .ceo-btn.ghost,
+  html:not([data-theme="dark"]) .dash-scope .ceo-controls button,
+  html:not([data-theme="dark"]) .dash-scope .ceo-controls select,
+  html:not([data-theme="dark"]) .dash-scope .ceo-tabs button,
+  html:not([data-theme="dark"]) .dash-scope .stk-tab,
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-back {
+    background:rgba(255,255,255,.6); color:#2E3D63;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,.8); border-radius:14px;
+    box-shadow:0 4px 14px rgba(34,18,63,.1), inset 0 1px 0 rgba(255,255,255,.85);
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-tabs button.on,
+  html:not([data-theme="dark"]) .dash-scope .stk-tab.on {
+    background:rgba(62,79,126,.88); color:#fff; border-color:rgba(255,255,255,.4);
+    box-shadow:0 6px 16px rgba(34,18,63,.25);
+  }
+  html:not([data-theme="dark"]) .dash-scope .btn:not(.ghost):not(.danger),
+  html:not([data-theme="dark"]) .dash-scope .ceo-btn:not(.ghost),
+  html:not([data-theme="dark"]) .dash-scope .ceo-ask button,
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-new,
+  html:not([data-theme="dark"]) .dash-scope .login-btn {
+    background:#FF7A29; color:#22123F; border-radius:14px; border:0;
+    box-shadow:0 8px 20px rgba(255,122,41,.4), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .dash-scope .pwa-install-btn {
+    background:#FF7A29; color:#22123F;
+    box-shadow:0 8px 20px rgba(255,122,41,.4), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  html:not([data-theme="dark"]) .dash-scope .pwa-ios-tip {
+    background:rgba(255,255,255,.82); color:#22123F;
+    -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 14px 34px rgba(34,18,63,.22);
+  }
+
+  /* Tables on glass */
+  html:not([data-theme="dark"]) .dash-scope table.list,
+  html:not([data-theme="dark"]) .dash-scope .ceo-table { background:transparent; color:#22123F; }
+  html:not([data-theme="dark"]) .dash-scope .list th,
+  html:not([data-theme="dark"]) .dash-scope .ceo-table th {
+    background:rgba(255,255,255,.45); color:#2E3D63;
+    border-bottom:1px solid rgba(255,255,255,.7);
+  }
+  html:not([data-theme="dark"]) .dash-scope .list td,
+  html:not([data-theme="dark"]) .dash-scope .ceo-table td { border-bottom-color:rgba(62,79,126,.16); }
+  html:not([data-theme="dark"]) .dash-scope .list tbody tr:hover,
+  html:not([data-theme="dark"]) .dash-scope .ceo-table tbody tr:hover { background:rgba(255,255,255,.5); }
+
+  /* Login: glass card over the same backdrop */
+  .dash-scope .login-wrap { background:transparent !important; }
+  html:not([data-theme="dark"]) .dash-scope .login-card { border-radius:24px; }
+  html:not([data-theme="dark"]) .dash-scope .login-title { color:#22123F; }
+  html:not([data-theme="dark"]) .dash-scope .login-sub,
+  html:not([data-theme="dark"]) .dash-scope .login-note,
+  html:not([data-theme="dark"]) .dash-scope .login-foot { color:#3A4A73; }
+
+  /* Dark theme: deep glass, light text */
+  html[data-theme="dark"] .dash-scope .ceo-panel,
+  html[data-theme="dark"] .dash-scope .ceo-card,
+  html[data-theme="dark"] .dash-scope .ceo-att,
+  html[data-theme="dark"] .dash-scope .ceo-ask,
+  html[data-theme="dark"] .dash-scope .panel,
+  html[data-theme="dark"] .dash-scope .form,
+  html[data-theme="dark"] .dash-scope .stat,
+  html[data-theme="dark"] .dash-scope .table-card,
+  html[data-theme="dark"] .dash-scope .tile,
+  html[data-theme="dark"] .dash-scope .ceo-home .ceo-greet,
+  html[data-theme="dark"] .dash-scope .ceo-topbar,
+  html[data-theme="dark"] .dash-scope .ceo-sidebar,
+  html[data-theme="dark"] .dash-scope .login-card {
+    background:rgba(38,49,84,.55) !important;
+    -webkit-backdrop-filter:blur(18px) saturate(1.4);
+    backdrop-filter:blur(18px) saturate(1.4);
+    border:1px solid rgba(255,255,255,.18) !important; border-radius:20px;
+    box-shadow:0 12px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14) !important;
+    color:#EEF2F8;
+  }
+  html[data-theme="dark"] .dash-scope input,
+  html[data-theme="dark"] .dash-scope select,
+  html[data-theme="dark"] .dash-scope textarea {
+    background:rgba(20,27,51,.6) !important; color:#EEF2F8;
+    border:1px solid rgba(255,255,255,.2) !important;
+  }
+
+  /* Mobile bottom nav: floating glass */
+  @media (max-width:800px) {
+    .dash-scope .mobile-bottom-nav {
+      background:rgba(255,255,255,.62);
+      -webkit-backdrop-filter:blur(20px) saturate(1.6);
+      backdrop-filter:blur(20px) saturate(1.6);
+      border:1px solid rgba(255,255,255,.8); border-radius:22px;
+      box-shadow:0 14px 34px rgba(34,18,63,.24), inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    html[data-theme="dark"] .dash-scope .mobile-bottom-nav {
+      background:rgba(38,49,84,.62); border-color:rgba(255,255,255,.2);
+    }
+    .dash-scope .mbn-item.active {
+      background:rgba(62,79,126,.88); color:#fff; box-shadow:0 6px 16px rgba(34,18,63,.3);
+    }
+    .dash-scope .mbn-item.active svg { color:#FF7A29; }
+    html[data-theme="dark"] .dash-scope .mbn-item { color:#C7D3EE; }
+  }
+}
