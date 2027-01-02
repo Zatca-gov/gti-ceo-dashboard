@@ -126,6 +126,7 @@ export function ProgressButton({ state, children, className, ...rest }) {
 export function HoldConfirmSheet({ open, title, body, confirmLabel, onConfirm, onClose }) {
   const [hold, setHold] = useState(0); // 0..1
   const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const holdRef = useRef(null);
   const dragRef = useRef(null);
   const sheetRef = useRef(null);
@@ -167,6 +168,7 @@ export function HoldConfirmSheet({ open, title, body, confirmLabel, onConfirm, o
     setHold(0); // letting go early empties it, nothing happens
   }
   function onDragStart(e) {
+    setDragging(true);
     dragRef.current = { y: e.clientY, t: performance.now(), lastY: e.clientY, lastT: performance.now(), v: 0 };
   }
   function onDragMove(e) {
@@ -179,7 +181,7 @@ export function HoldConfirmSheet({ open, title, body, confirmLabel, onConfirm, o
   }
   function onDragEnd() {
     const d = dragRef.current;
-    dragRef.current = null;
+    dragRef.current = null; setDragging(false);
     // Settle by speed first, then distance.
     if (d && (d.v > 0.45 || dragY > 120)) { setDragY(0); onClose(); }
     else setDragY(0);
@@ -189,7 +191,7 @@ export function HoldConfirmSheet({ open, title, body, confirmLabel, onConfirm, o
     <div className="sheet-backdrop" role="presentation" onClick={onClose}>
       <div className="sheet" role="alertdialog" aria-modal="true" aria-label={title}
         ref={sheetRef} tabIndex={-1}
-        style={{ transform: 'translateY(' + dragY + 'px)', transition: dragRef.current ? 'none' : undefined }}
+        style={{ transform: 'translateY(' + dragY + 'px)', transition: dragging ? 'none' : undefined }}
         onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grab" aria-hidden="true"
           onPointerDown={onDragStart} onPointerMove={onDragMove}
@@ -233,6 +235,7 @@ export function SkeletonCards({ count = 5, className }) {
 export function useDelayed(active, ms = 200) {
   const [show, setShow] = useState(false);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- delayed-skeleton gate
     if (!active) { setShow(false); return undefined; }
     const t = setTimeout(() => setShow(true), ms);
     return () => clearTimeout(t);
