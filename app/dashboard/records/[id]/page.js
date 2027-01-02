@@ -87,7 +87,7 @@ export default function RecordPage() {
   return (
     <div>
       <div className="screen-view">
-        <h1>{equipment ? rec.trade : rec.name}</h1>
+        <h1 style={{ viewTransitionName: 'gti-shared-record' }}>{equipment ? rec.trade : rec.name}</h1>
         <p className="lead">{rec.trade} · {rec.company} · {rec.certNo} · Sticker {rec.stickerNo || '—'} · Reference {rec.referenceId || '—'} · Issued {fmtDate(rec.issueDate)} · Expiry {fmtDate(rec.expiryDate)} · Examiner {rec.examiner} · Verification {verificationCode(rec)}</p>
 
         {isNew && (
