@@ -92,14 +92,14 @@ export default function CeoTopbar({ initialSession = null }) {
   const [highlight, setHighlight] = useState(0);
   const [data, setData] = useState(null); // { records, billing: {kind: []} }
   const [loading, setLoading] = useState(false);
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState('light');
   const [session, setSession] = useState(initialSession);
   useEffect(() => { getSession().then(setSession).catch(() => {}); }, []);
   const inputRef = useRef(null);
   const loadStarted = useRef(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('gti-theme') === 'light' ? 'light' : 'dark';
+    const saved = localStorage.getItem('gti-theme-v2') === 'dark' ? 'dark' : 'light';
     setTheme(saved);
     document.documentElement.dataset.theme = saved;
   }, []);
@@ -107,7 +107,7 @@ export default function CeoTopbar({ initialSession = null }) {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
     document.documentElement.dataset.theme = next;
-    try { localStorage.setItem('gti-theme', next); } catch {}
+    try { localStorage.setItem('gti-theme-v2', next); } catch {}
   };
 
   // "/" focuses search from anywhere (unless already typing somewhere).
