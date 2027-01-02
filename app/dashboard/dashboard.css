@@ -2293,3 +2293,273 @@ html[data-theme="light"] .dash-scope .password-toggle:hover{color:#1c2b26;backgr
   /* Chart bars in brand dusk, received in soft dusk tint */
   .dash-scope .ceo-home .ceo-bar i { background:#3E4F7E !important; }
 }
+
+/* ============================================================
+   Polish fix (2027-01-02, Sameer screenshot "its not looking
+   good"): whole app light #EEF2F8 (old #0a0f0d .ceo-main bg
+   was never overridden), topbar no longer overlaps heading,
+   money amounts readable violet, sidebar chips one dusk
+   style, attention stripes -> small status dot.
+   Screen only — print/certificate/card/sticker/checklist safe.
+   ============================================================ */
+@media screen {
+  /* Whole app background, no black gaps */
+  html:not([data-theme="dark"]) body:has(.dash-scope) { background:#EEF2F8; }
+  html:not([data-theme="dark"]) .dash-scope,
+  html:not([data-theme="dark"]) .dash-scope .ceo-scope,
+  html:not([data-theme="dark"]) .dash-scope .ceo-shell,
+  html:not([data-theme="dark"]) .dash-scope .shell,
+  html:not([data-theme="dark"]) .dash-scope .ceo-main,
+  html:not([data-theme="dark"]) .dash-scope .shell .main {
+    background:#EEF2F8 !important; color:#22123F;
+  }
+  html[data-theme="dark"] body:has(.dash-scope) { background:#1B2440; }
+  html[data-theme="dark"] .dash-scope .ceo-main,
+  html[data-theme="dark"] .dash-scope .shell .main { background:#1B2440 !important; }
+
+  /* Layout rhythm: 8px scale, content inset from edges */
+  .dash-scope .ceo-main { padding:16px 24px 48px; }
+  .dash-scope .ceo-home .ceo-greet { margin-bottom:24px; padding:24px; border-radius:16px; }
+  .dash-scope .ceo-home .ceo-panel { margin-bottom:24px; }
+  .dash-scope .ceo-home .ceo-cards { gap:16px; margin-bottom:24px; }
+  .dash-scope .ceo-home .ceo-ask { margin-bottom:24px; }
+  /* Anchor jumps land below the sticky topbar, heading visible */
+  .dash-scope .ceo-greet, .dash-scope .ceo-panel[id], .dash-scope [id] { scroll-margin-top:104px; }
+
+  /* Topbar: floating white bar, sticky with breathing room */
+  .dash-scope .ceo-topbar {
+    position:sticky; top:16px; z-index:40;
+    margin:0 0 24px; padding:12px 16px; border-radius:16px;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar {
+    background:#ffffff !important; border:1px solid #D8E0EE; color:#22123F;
+    box-shadow:0 8px 24px rgba(62,79,126,.12);
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-title { color:#22123F; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-back {
+    background:#EEF2F8; color:#3E4F7E; border:1px solid #D8E0EE;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-back:hover { background:#E3EAF6; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-msg,
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-icon { color:#3E4F7E; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-icon:hover { background:#EEF2F8; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-avatar {
+    background:#3E4F7E; color:#fff; border:2px solid #D8E0EE;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-search kbd { border-color:#C3CBE0; color:#55627F; }
+
+  /* Money / KPI cards: amounts + labels readable (was near-white) */
+  html:not([data-theme="dark"]) .dash-scope .ceo-card { background:#ffffff; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-card b,
+  html:not([data-theme="dark"]) .dash-scope .stat b,
+  html:not([data-theme="dark"]) .dash-scope .tile-body b { color:#22123F; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-card span,
+  html:not([data-theme="dark"]) .dash-scope .stat span { color:#44557E; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-card.hero b,
+  html:not([data-theme="dark"]) .dash-scope .ceo-card.hero span { color:#ffffff; }
+  html[data-theme="dark"] .dash-scope .ceo-card b,
+  html[data-theme="dark"] .dash-scope .stat b { color:#EEF2F8; }
+  html[data-theme="dark"] .dash-scope .ceo-card span { color:#A9B6D6; }
+  .dash-scope .ceo-card, .dash-scope .ceo-panel, .dash-scope .ceo-att {
+    border-radius:16px; box-shadow:0 4px 16px rgba(62,79,126,.08);
+  }
+  .dash-scope .ceo-card { padding:16px; }
+
+  /* Sidebar icon chips: one dusk style, no rainbow (inline
+     per-section colours overridden), orange only on active */
+  .dash-scope .ceo-chip, .dash-scope .ceo-chip.dark {
+    background:#E3EAF6 !important; color:#3E4F7E !important;
+    border:1px solid #C9D7EF; border-radius:8px;
+  }
+  html[data-theme="dark"] .dash-scope .ceo-chip,
+  html[data-theme="dark"] .dash-scope .ceo-chip.dark {
+    background:#2E3B64 !important; color:#9DB2D8 !important; border-color:#3A4870;
+  }
+  .dash-scope .ceo-section-btn.active .ceo-chip,
+  .dash-scope .ceo-fav-link.active .ceo-chip {
+    background:#FF7A29 !important; color:#22123F !important; border-color:#FF7A29;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-fav-label { color:#55627F; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-fav-label .ceo-star,
+  html:not([data-theme="dark"]) .dash-scope .ceo-star { color:#3E4F7E; }
+
+  /* Attention cards: no coloured stripe, small status dot only */
+  .dash-scope .ceo-home .ceo-att::before { content:none !important; display:none !important; }
+  .dash-scope .ceo-home .ceo-att { padding:16px; }
+  .dash-scope .ceo-home .ceo-att::after {
+    content:''; position:absolute; top:16px; right:16px;
+    width:8px; height:8px; border-radius:50%; background:#3E4F7E;
+  }
+  .dash-scope .ceo-home .ceo-att.bad::after { background:#B42318; }
+  .dash-scope .ceo-home .ceo-att.warn::after { background:#935705; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-att span { color:#44557E; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-att b { color:#22123F; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-att.bad b { color:#B42318; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-att.warn b { color:#935705; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-att.ok b { color:#3E4F7E; }
+
+  @media (max-width:800px) {
+    .dash-scope .ceo-main { padding:8px 16px 48px; }
+    .dash-scope .ceo-topbar { top:8px; margin:0 0 16px; }
+    .dash-scope .ceo-home .ceo-greet { padding:16px; }
+  }
+}
+
+/* ============================================================
+   Neumorphism (2027-01-02, Sameer direction): soft grey-blue
+   #E6EBF2 everywhere, cards same colour as background with
+   double shadow (light top-left, shade bottom-right), inset
+   pressed inputs/search, rounded 16-24px, clean sidebar.
+   Text stays dark violet/dusk for contrast; orange CTA only.
+   Screen only — print/certificate/card/sticker/checklist safe.
+   ============================================================ */
+@media screen {
+  html:not([data-theme="dark"]) body:has(.dash-scope) { background:#E6EBF2; }
+  html:not([data-theme="dark"]) .dash-scope,
+  html:not([data-theme="dark"]) .dash-scope .ceo-scope,
+  html:not([data-theme="dark"]) .dash-scope .ceo-shell,
+  html:not([data-theme="dark"]) .dash-scope .shell,
+  html:not([data-theme="dark"]) .dash-scope .ceo-main,
+  html:not([data-theme="dark"]) .dash-scope .shell .main {
+    background:#E6EBF2 !important; color:#22123F;
+  }
+
+  /* Raised surfaces: same colour as bg, soft double shadow */
+  html:not([data-theme="dark"]) .dash-scope .ceo-panel,
+  html:not([data-theme="dark"]) .dash-scope .ceo-card,
+  html:not([data-theme="dark"]) .dash-scope .ceo-att,
+  html:not([data-theme="dark"]) .dash-scope .ceo-ask,
+  html:not([data-theme="dark"]) .dash-scope .panel,
+  html:not([data-theme="dark"]) .dash-scope .form,
+  html:not([data-theme="dark"]) .dash-scope .stat,
+  html:not([data-theme="dark"]) .dash-scope .table-card,
+  html:not([data-theme="dark"]) .dash-scope .tile,
+  html:not([data-theme="dark"]) .dash-scope .ceo-home .ceo-greet,
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar,
+  html:not([data-theme="dark"]) .dash-scope .set-nav,
+  html:not([data-theme="dark"]) .dash-scope .set-bank-card {
+    background:#E6EBF2 !important; border:1px solid rgba(255,255,255,.55) !important;
+    border-radius:20px;
+    box-shadow:8px 8px 16px rgba(163,177,198,.55),-8px -8px 16px rgba(255,255,255,.9) !important;
+    color:#22123F;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-card.hero,
+  html:not([data-theme="dark"]) .dash-scope .ceo-home .ceo-card.hero {
+    background:linear-gradient(135deg,#3E4F7E,#5B72A8) !important; color:#fff;
+    box-shadow:8px 8px 16px rgba(163,177,198,.6),-8px -8px 16px rgba(255,255,255,.85) !important;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-att:hover,
+  html:not([data-theme="dark"]) .dash-scope .ceo-card:hover {
+    box-shadow:10px 10px 20px rgba(163,177,198,.6),-10px -10px 20px rgba(255,255,255,.95) !important;
+  }
+
+  /* Sidebar: clean, same soft surface, raised active pill */
+  html:not([data-theme="dark"]) .dash-scope .ceo-sidebar,
+  html:not([data-theme="dark"]) .dash-scope .shell .sidebar {
+    background:#E6EBF2 !important; border-right:1px solid rgba(255,255,255,.6); color:#22123F;
+    box-shadow:8px 0 16px rgba(163,177,198,.35);
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-fav-link,
+  html:not([data-theme="dark"]) .dash-scope .ceo-section-btn,
+  html:not([data-theme="dark"]) .dash-scope .ceo-sub-link,
+  html:not([data-theme="dark"]) .dash-scope .shell .nav-link { border-radius:14px; color:#2E3D63; }
+  html:not([data-theme="dark"]) .dash-scope .ceo-fav-link:hover,
+  html:not([data-theme="dark"]) .dash-scope .ceo-section-btn:hover,
+  html:not([data-theme="dark"]) .dash-scope .ceo-sub-link:hover,
+  html:not([data-theme="dark"]) .dash-scope .shell .nav-link:hover {
+    background:#E6EBF2; color:#22123F;
+    box-shadow:5px 5px 10px rgba(163,177,198,.5),-5px -5px 10px rgba(255,255,255,.9);
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-fav-link.active,
+  html:not([data-theme="dark"]) .dash-scope .ceo-section-btn.active,
+  html:not([data-theme="dark"]) .dash-scope .ceo-sub-link.active,
+  html:not([data-theme="dark"]) .dash-scope .shell .nav-link.active {
+    background:#3E4F7E; color:#fff;
+    box-shadow:5px 5px 10px rgba(163,177,198,.55),-5px -5px 10px rgba(255,255,255,.85);
+  }
+  .dash-scope .ceo-chip, .dash-scope .ceo-chip.dark {
+    background:#E6EBF2 !important; color:#3E4F7E !important; border:0;
+    box-shadow:3px 3px 6px rgba(163,177,198,.55),-3px -3px 6px rgba(255,255,255,.9);
+  }
+  .dash-scope .ceo-section-btn.active .ceo-chip,
+  .dash-scope .ceo-fav-link.active .ceo-chip {
+    background:#FF7A29 !important; color:#22123F !important;
+    box-shadow:3px 3px 6px rgba(0,0,0,.25);
+  }
+
+  /* Inset pressed inputs / search */
+  html:not([data-theme="dark"]) .dash-scope input,
+  html:not([data-theme="dark"]) .dash-scope select,
+  html:not([data-theme="dark"]) .dash-scope textarea,
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-search,
+  html:not([data-theme="dark"]) .dash-scope .ceo-side-search,
+  html:not([data-theme="dark"]) .dash-scope .set-search,
+  html:not([data-theme="dark"]) .dash-scope .stk-search {
+    background:#E6EBF2 !important; border:1px solid rgba(255,255,255,.5) !important;
+    border-radius:14px; color:#22123F;
+    box-shadow:inset 4px 4px 8px rgba(163,177,198,.55),inset -4px -4px 8px rgba(255,255,255,.9) !important;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-search input,
+  html:not([data-theme="dark"]) .dash-scope .ceo-side-search input,
+  html:not([data-theme="dark"]) .dash-scope .ceo-ask input {
+    background:transparent !important; border:0 !important; box-shadow:none !important;
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-ask { padding:12px; }
+  html:not([data-theme="dark"]) .dash-scope input:focus,
+  html:not([data-theme="dark"]) .dash-scope select:focus,
+  html:not([data-theme="dark"]) .dash-scope textarea:focus {
+    border-color:#FF7A29 !important;
+    box-shadow:inset 4px 4px 8px rgba(163,177,198,.5),inset -4px -4px 8px rgba(255,255,255,.9),0 0 0 3px rgba(255,122,41,.3) !important;
+  }
+
+  /* Buttons: ghost raised soft, orange CTA raised */
+  html:not([data-theme="dark"]) .dash-scope .btn.ghost,
+  html:not([data-theme="dark"]) .dash-scope .ceo-btn.ghost,
+  html:not([data-theme="dark"]) .dash-scope .ceo-controls button,
+  html:not([data-theme="dark"]) .dash-scope .ceo-controls select,
+  html:not([data-theme="dark"]) .dash-scope .ceo-tabs button,
+  html:not([data-theme="dark"]) .dash-scope .stk-tab {
+    background:#E6EBF2; color:#2E3D63; border:1px solid rgba(255,255,255,.55); border-radius:14px;
+    box-shadow:5px 5px 10px rgba(163,177,198,.5),-5px -5px 10px rgba(255,255,255,.9);
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-tabs button.on,
+  html:not([data-theme="dark"]) .dash-scope .stk-tab.on {
+    background:#3E4F7E; color:#fff; border-color:#3E4F7E;
+    box-shadow:inset 3px 3px 6px rgba(0,0,0,.3),5px 5px 10px rgba(163,177,198,.45);
+  }
+  html:not([data-theme="dark"]) .dash-scope .btn,
+  html:not([data-theme="dark"]) .dash-scope .ceo-btn,
+  html:not([data-theme="dark"]) .dash-scope .ceo-ask button,
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-new {
+    border-radius:14px;
+    box-shadow:5px 5px 10px rgba(163,177,198,.55),-5px -5px 10px rgba(255,255,255,.85);
+  }
+  html:not([data-theme="dark"]) .dash-scope .ceo-topbar-back {
+    background:#E6EBF2; border:0; border-radius:12px;
+    box-shadow:4px 4px 8px rgba(163,177,198,.5),-4px -4px 8px rgba(255,255,255,.9);
+  }
+
+  /* Tables sit soft on the surface, readable rows */
+  html:not([data-theme="dark"]) .dash-scope table.list,
+  html:not([data-theme="dark"]) .dash-scope .ceo-table { background:transparent; color:#22123F; }
+  html:not([data-theme="dark"]) .dash-scope .list th,
+  html:not([data-theme="dark"]) .dash-scope .ceo-table th {
+    background:transparent; color:#3E4F7E; border-bottom:1px solid rgba(163,177,198,.5);
+  }
+  html:not([data-theme="dark"]) .dash-scope .list td,
+  html:not([data-theme="dark"]) .dash-scope .ceo-table td { border-bottom-color:rgba(163,177,198,.35); }
+  html:not([data-theme="dark"]) .dash-scope .list tbody tr:hover,
+  html:not([data-theme="dark"]) .dash-scope .ceo-table tbody tr:hover { background:rgba(255,255,255,.45); }
+
+  /* Login card soft raised on dusk backdrop */
+  html:not([data-theme="dark"]) .dash-scope .login-card {
+    background:#E6EBF2; border-radius:24px; border:1px solid rgba(255,255,255,.6);
+    box-shadow:12px 12px 24px rgba(34,18,63,.35),-8px -8px 20px rgba(255,255,255,.35);
+  }
+}
+@media screen {
+  html:not([data-theme="dark"]) .dash-scope .ceo-ask input {
+    background:#E6EBF2 !important; border:1px solid rgba(255,255,255,.5) !important; border-radius:14px;
+    box-shadow:inset 4px 4px 8px rgba(163,177,198,.55),inset -4px -4px 8px rgba(255,255,255,.9) !important;
+  }
+}
