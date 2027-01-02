@@ -276,6 +276,12 @@ export default function CeoSidebar({ pathname = '', signedIn = false, initialSes
   const [open, setOpen] = useState(activeSection >= 0 ? activeSection : -1);
 
   useEffect(() => {
+    const openMenu = () => setMobileOpen(true);
+    window.addEventListener('gti-open-menu', openMenu);
+    return () => window.removeEventListener('gti-open-menu', openMenu);
+  }, []);
+
+  useEffect(() => {
     let alive = true;
     getSession().then((s) => {
       if (!alive) return;
@@ -305,6 +311,8 @@ export default function CeoSidebar({ pathname = '', signedIn = false, initialSes
   const countOf = (key) => (key && typeof counts[key] === 'number' ? counts[key] : null);
 
   return (
+    <>
+    {mobileOpen && <button type="button" className="ceo-drawer-backdrop" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
     <aside className={'ceo-sidebar' + (collapsed ? ' collapsed' : '') + (mobileOpen ? ' mobile-open' : '')}>
       <div className="ceo-side-top">
         <img className="ceo-side-shield" src="/card-logos/gti-shield.png" alt="GTI shield" />
@@ -376,5 +384,6 @@ export default function CeoSidebar({ pathname = '', signedIn = false, initialSes
         {signedIn && <div style={{ marginTop: 10 }}><a href="/dashboard/api/logout" className="ceo-signout">Sign out</a></div>}
       </div>
     </aside>
+    </>
   );
 }

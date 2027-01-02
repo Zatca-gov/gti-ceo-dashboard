@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CeoNotifications from './CeoNotifications';
+import { InstallAppButton } from './PwaClient';
 import { loadRecords } from '../../lib/dashboard/store';
 import { loadBilling, fmtSAR } from '../../lib/dashboard/billing';
 import {
@@ -319,6 +320,7 @@ export default function CeoTopbar({ initialSession = null }) {
         <Link href="/dashboard/ceo/settings" className="ceo-topbar-icon" aria-label="Settings" title="Settings">
           <TIcon d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2 2M16.5 16.5l2 2M18.5 5.5l-2 2M7.5 16.5l-2 2" />
         </Link>)}
+        <InstallAppButton className="pwa-install-topbar" />
         <button type="button" className="ceo-theme-toggle" onClick={toggleTheme} aria-label="Toggle dark and light mode" title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? '☀' : '☾'}</button>
         <span className="ceo-topbar-avatar" title={session && session.role === 'employee' ? session.name : 'Mehtab (CEO)'}>{session && session.role === 'employee' ? (session.name || 'E').slice(0, 1).toUpperCase() : 'M'}</span>
       </div>

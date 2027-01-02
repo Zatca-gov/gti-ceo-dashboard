@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PasswordInput from '../../../components/dashboard/PasswordInput';
+import { InstallAppButton } from '../../../components/dashboard/PwaClient';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -54,6 +55,7 @@ export default function LoginPage() {
           {error && <div className="login-error">{error}</div>}
           <button className="btn login-btn" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
+        <div style={{ marginTop: 18 }}><InstallAppButton /></div>
         <div className="login-foot">+966 50 962 4697 · info@gulftechnicalinspection.com<br />Dammam · Riyadh · Jeddah · Jubail</div>
       </div>
     </div>

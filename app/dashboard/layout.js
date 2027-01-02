@@ -3,6 +3,8 @@ import { headers, cookies } from 'next/headers';
 import './dashboard.css';
 import CeoSidebar from '../../components/dashboard/CeoSidebar';
 import CeoTopbar from '../../components/dashboard/CeoTopbar';
+import MobileBottomNav from '../../components/dashboard/MobileBottomNav';
+import { PwaRegister } from '../../components/dashboard/PwaClient';
 import { redirect } from 'next/navigation';
 import { getApiSession } from '../../lib/dashboard/server-auth';
 import { canAccessPath } from '../../lib/dashboard/permissions';
@@ -13,7 +15,18 @@ import { canAccessPath } from '../../lib/dashboard/permissions';
 // DashboardShell below), per the Next 16 auth-with-cache-components guide.
 export const instant = false;
 
-export const metadata = { title: 'GTI Dashboard — Gulf Technical Inspection', description: 'Enter data once, get a Card and a Certificate.' };
+export const metadata = {
+  title: 'GTI Dashboard — Gulf Technical Inspection',
+  description: 'Enter data once, get a Card and a Certificate.',
+  manifest: '/manifest.webmanifest',
+  applicationName: 'GTI Dashboard',
+  appleWebApp: { capable: true, title: 'GTI', statusBarStyle: 'default' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
+};
+export const viewport = {
+  width: 'device-width', initialScale: 1, viewportFit: 'cover',
+  themeColor: '#E6EBF2',
+};
 
 export default function DashboardLayout({ children }) {
   return (
@@ -38,7 +51,7 @@ async function DashboardShell({ children }) {
   const cookieStore = await cookies();
   const signedIn = Boolean(cookieStore.get('gti_session')?.value);
   if (bare) {
-    return <>{children}</>;
+    return <><PwaRegister />{children}</>;
   }
   // Direct-URL permission guard: an employee opening a page the CEO did
   // not grant goes back to their own dashboard (APIs also return 403).
@@ -57,6 +70,8 @@ async function DashboardShell({ children }) {
       <div className="ceo-shell">
         <CeoSidebar pathname={pathname} signedIn={signedIn} initialSession={session} />
         <main className="ceo-main"><CeoTopbar initialSession={session} />{children}</main>
+        <MobileBottomNav initialSession={session} />
+        <PwaRegister />
       </div>
     </div>
   );
