@@ -130,6 +130,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
   const [errors, setErrors] = useState([]);
   const [checked, setChecked] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [photoMsg, setPhotoMsg] = useState('');
   const [draftMsg, setDraftMsg] = useState('');
   const [stickerHint, setStickerHint] = useState('');
@@ -309,7 +310,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
     } else payload = payloadFor();
     try {
       const r = onSubmit(payload);
-      if (r && typeof r.then === 'function') r.catch((err) => { setSaving(false); setErrors([(err && err.message) || 'Save failed. Try again.']); });
+      if (r && typeof r.then === 'function') r.then(() => { setSaved(true); }).catch((err) => { setSaving(false); setSaved(false); setErrors([(err && err.message) || 'Save failed. Try again.']); });
     } catch { setSaving(false); }
   }
   function saveDraft() {
@@ -739,7 +740,7 @@ export default function EquipmentEntryForm({ initial, typeId, submitLabel, onSub
 
       <FormFooter errors={errors} checked={checked} onCheck={checkEntries}
         summary={displayName + ' · ' + (form.priceSar == null || form.priceSar === '' ? '—' : Number(form.priceSar).toFixed(2)) + ' SAR · ' + (form.issueDate || '—')}
-        submitLabel={submitLabel || 'Generate Certificate'} saving={saving} />
+        submitLabel={submitLabel || 'Generate Certificate'} saving={saving} saved={saved} />
     </form>
   );
 }

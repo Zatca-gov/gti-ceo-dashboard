@@ -23,6 +23,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { deleteCeoData, loadCeoData, saveCeoData } from '../../lib/dashboard/ceo-data';
 import { ceoItemsToCsv, filterCeoItems, whatsappHref } from '../../lib/dashboard/ceo-crud-helpers';
+import { ProgressButton } from './motion';
 
 export { whatsappHref };
 
@@ -111,6 +112,7 @@ export default function CeoCrud({
   const [filterValues, setFilterValues] = useState({});
   const [shown, setShown] = useState(PAGE_SIZE);
   const [busy, setBusy] = useState(false);
+  const [saveState, setSaveState] = useState('idle');
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
@@ -182,7 +184,7 @@ export default function CeoCrud({
         return;
       }
     }
-    setBusy(true);
+    setBusy(true); setSaveState('busy');
     setMsg('');
     setError('');
     try {
@@ -198,8 +200,10 @@ export default function CeoCrud({
           String(a[primary.key] || '').localeCompare(String(b[primary.key] || '')));
       });
       setMsg((form.id ? 'Updated: ' : 'Added: ') + (saved[primary.key] || title));
-      setForm(null);
+      setSaveState('done'); // check only after server said yes
+      setTimeout(() => { setForm(null); setSaveState('idle'); }, 650);
     } catch (err) {
+      setSaveState('idle');
       setError(err.message || 'Could not save. Try again.');
     } finally {
       setBusy(false);
@@ -339,9 +343,9 @@ export default function CeoCrud({
               </label>
             ))}
             <div className="ceo-btn-row" style={{ gridColumn: '1 / -1' }}>
-              <button type="submit" className="ceo-btn" disabled={busy}>
-                {busy ? 'Saving…' : form.id ? 'Save changes' : addLabel || 'Add'}
-              </button>
+              <ProgressButton type="submit" className="ceo-btn" state={saveState}>
+                {form.id ? 'Save changes' : addLabel || 'Add'}
+              </ProgressButton>
               <button type="button" className="ceo-btn ghost" disabled={busy} onClick={() => setForm(null)}>
                 Cancel
               </button>

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { ProgressButton } from './motion';
 
 /**
  * Shared certificate-form chrome (Sameer's reference screenshots):
@@ -76,7 +77,7 @@ export function ValidityPills({ months }) {
   );
 }
 
-export function FormFooter({ errors, checked, onCheck, submitLabel, saving, cancelHref, summary }) {
+export function FormFooter({ errors, checked, onCheck, submitLabel, saving, saved, cancelHref, summary }) {
   return (
     <div className="cf-footer">
       {errors && errors.length > 0 && (
@@ -92,9 +93,8 @@ export function FormFooter({ errors, checked, onCheck, submitLabel, saving, canc
         {summary && <span className="cf-footer-summary">{summary}</span>}
         <button type="button" className="btn ghost cf-check-btn" onClick={onCheck}>◎ Check entries</button>
         {cancelHref && <Link className="btn ghost" href={cancelHref}>Cancel</Link>}
-        <button className="btn cf-submit" type="submit" disabled={saving}>
-          {saving ? 'Saving…' : submitLabel}
-        </button>
+        <ProgressButton className="btn cf-submit" type="submit"
+          state={saved ? 'done' : saving ? 'busy' : 'idle'}>{submitLabel}</ProgressButton>
       </div>
     </div>
   );

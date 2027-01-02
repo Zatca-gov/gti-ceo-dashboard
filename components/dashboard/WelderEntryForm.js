@@ -64,6 +64,7 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
   // Double-click guard: while a save is in flight the button is disabled,
   // so one entry can never be saved twice (that made a duplicate card).
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   // An employee is signed in under their own login name: "Created by" is
   // locked to that name, so their cards always land under them in the CEO
   // dashboard. The CEO still types the name by hand.
@@ -198,7 +199,7 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
         employeeNo: 'NA',
         city: 'Dammam',
       });
-      if (r && typeof r.then === 'function') r.catch((err) => { setSaving(false); setErrors([(err && err.message) || 'Save failed. Try again.']); setChecked(true); });
+      if (r && typeof r.then === 'function') r.then(() => { setSaved(true); }).catch((err) => { setSaving(false); setSaved(false); setErrors([(err && err.message) || 'Save failed. Try again.']); setChecked(true); });
     } catch { setSaving(false); }
   }
 
@@ -414,7 +415,7 @@ export default function WelderEntryForm({ initial, submitLabel, onSubmit }) {
         checked={checked}
         onCheck={checkEntries}
         submitLabel={submitLabel || 'Generate certificate'}
-        saving={saving}
+        saving={saving} saved={saved}
       />
     </form>
   );
