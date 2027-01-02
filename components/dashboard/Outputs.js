@@ -524,7 +524,10 @@ export function StickerView({ rec }) {
           <span>Scan to verify</span>
         </div>
       </div>
-      <div className="gti-sticker-foot">Verify at gulftechnicalinspection.com/verification</div>
+      <div className="gti-sticker-foot">
+        <div>Verify at gulftechnicalinspection.com/verification</div>
+        <div className="gti-sticker-contact">+966 50 962 4697&nbsp;&nbsp;|&nbsp;&nbsp;info@gulftechnicalinspection.com</div>
+      </div>
     </div>
   );
 }
