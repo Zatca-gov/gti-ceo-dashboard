@@ -6,6 +6,7 @@ import { loadTodos } from '../../../lib/dashboard/todos';
 import { loadBilling, billingTotals, fmtSAR, grandTotal } from '../../../lib/dashboard/billing';
 import { loadCeoData } from '../../../lib/dashboard/ceo-data';
 import { getSession } from '../../../lib/dashboard/session';
+import { NumberRoll, TabPill, SkeletonCards, useDelayed } from '../../../components/dashboard/motion';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -89,6 +90,7 @@ export default function CeoDashboard() {
   const [invoices, setInvoices] = useState([]);
   const [showMoney, setShowMoney] = useState(false);
   const [isCeo, setIsCeo] = useState(false);
+  const showSkeleton = useDelayed(records === null, 200);
   useEffect(() => { getSession().then((s) => setIsCeo(!!s && s.role === 'ceo')).catch(() => {}); }, []);
 
   function refresh() {
@@ -133,10 +135,16 @@ export default function CeoDashboard() {
   }
 
   if (records === null) {
+    // Skeleton only if data takes >200ms; shapes match the real
+    // attention + KPI cards so nothing moves when content arrives.
     return (
-      <div className="ceo-page">
-        <h1>CEO Dashboard</h1>
-        <p className="ceo-note">Loading your dashboard…</p>
+      <div className="ceo-page ceo-home" aria-busy="true">
+        <div className="ceo-greet"><div><h1>CEO Dashboard</h1>
+        <p className="ceo-note">Gulf Technical Inspection</p></div></div>
+        {showSkeleton && <>
+          <div className="ceo-panel"><h2>Needs attention today</h2><SkeletonCards count={5} /></div>
+          <SkeletonCards count={5} />
+        </>}
       </div>
     );
   }
@@ -378,10 +386,10 @@ export default function CeoDashboard() {
       {visible.attention && (
       <div className="ceo-panel">
         <h2>Needs attention today</h2>
-        <div className="ceo-attention five">
+        <div className="ceo-attention five content-in">
           {attention.map((a) => (
             <Link key={a.label} className={'ceo-att ' + a.tone} href={a.href}>
-              <b>{a.n}</b><span>{a.label}</span>
+              <b><NumberRoll value={a.n} /></b><span>{a.label}</span>
             </Link>
           ))}
         </div>
@@ -390,21 +398,21 @@ export default function CeoDashboard() {
       )}
 
       {visible.kpis && (
-      <div className="ceo-cards five ceo-kpis">
+      <div className="ceo-cards five ceo-kpis content-in">
         <div className="ceo-card hero"><span>Revenue (billed) · {bounds.label}</span><b>{rangeMoney ? fmtMoney(rangeMoney.billed) : '—'}</b><span>issued invoices in range</span></div>
         <div className="ceo-card"><span>Received · {bounds.label}</span><b>{rangeMoney ? fmtMoney(rangeMoney.received) : '—'}</b><span>payments received in range</span></div>
         <div className="ceo-card"><span>Pending · {bounds.label}</span><b>{rangeMoney ? fmtMoney(rangeMoney.pending) : '—'}</b><span>billed in range, not yet paid</span></div>
         <div className="ceo-card"><span>Overdue · {bounds.label}</span><b>{rangeMoney ? fmtMoney(rangeMoney.overdue) : '—'}</b><span>invoices in range past due</span></div>
-        <div className="ceo-card"><span>CEO portal certificates</span><b>{total}</b><span>generated in this portal</span></div>
+        <div className="ceo-card"><span>CEO portal certificates</span><b><NumberRoll value={total} /></b><span>generated in this portal</span></div>
       </div>
       )}
       {visible.stats && (
-      <div className="ceo-cards ceo-stats">
-        <div className="ceo-card hero"><span>CEO portal certificates · {bounds.label}</span><b>{issuedShown}</b><span>records created in range</span></div>
+      <div className="ceo-cards ceo-stats content-in">
+        <div className="ceo-card hero"><span>CEO portal certificates · {bounds.label}</span><b><NumberRoll value={issuedShown} /></b><span>records created in range</span></div>
         <div className="ceo-card"><span>Inspectors · {bounds.label}</span><b>{rangeInspectors.length}</b><span>on records in range</span></div>
         <div className="ceo-card"><span>Companies · {bounds.label}</span><b>{rangeCompanies.length}</b><span>on records in range</span></div>
         <div className="ceo-card"><span>Certificates uploaded · {bounds.label}</span><b>{rangeCerts}</b><span>records in range with a file</span></div>
-        <div className="ceo-card"><span>Valid</span><b>{valid}</b><span>not expired</span></div>
+        <div className="ceo-card"><span>Valid</span><b><NumberRoll value={valid} /></b><span>not expired</span></div>
         <div className="ceo-card"><span>Expiring in 30 days</span><b>{expiringSoon.length}</b><span>need renewal soon</span></div>
         <div className="ceo-card"><span>Expired</span><b>{expired.length}</b><span>past expiry date</span></div>
       </div>
@@ -448,16 +456,10 @@ export default function CeoDashboard() {
         <div className="ceo-panel">
           <div className="ceo-panel-head">
             <h2>{chartKind === 'revenue' ? chartTitle.replace('Records overview', 'Revenue overview') : chartTitle}</h2>
-            <div className="ceo-tabs" role="group" aria-label="Chart type">
-              <button type="button" className={chartKind === 'revenue' ? 'on' : ''} onClick={() => setChartKind('revenue')}>Revenue</button>
-              <button type="button" className={chartKind === 'records' ? 'on' : ''} onClick={() => setChartKind('records')}>Records</button>
-            </div>
-            <div className="ceo-tabs" role="group" aria-label="Chart period">
-              <button type="button" className={chartMode === 'daily' ? 'on' : ''} onClick={() => setChartMode('daily')}>Daily</button>
-              <button type="button" className={chartMode === 'weekly' ? 'on' : ''} onClick={() => setChartMode('weekly')}>Weekly</button>
-              <button type="button" className={chartMode === 'monthly' ? 'on' : ''} onClick={() => setChartMode('monthly')}>Monthly</button>
-              <button type="button" className={chartMode === 'yearly' ? 'on' : ''} onClick={() => setChartMode('yearly')}>Yearly</button>
-            </div>
+            <TabPill label="Chart type" value={chartKind} onChange={setChartKind}
+              items={[{ value: 'revenue', label: 'Revenue' }, { value: 'records', label: 'Records' }]} />
+            <TabPill label="Chart period" value={chartMode} onChange={setChartMode}
+              items={[{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }]} />
           </div>
           {chartKind === 'records' ? (
             <>
